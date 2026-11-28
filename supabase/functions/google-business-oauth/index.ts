@@ -776,7 +776,9 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     if (reviewIdentity(review) !== item.review_id) throw new GoogleApiError('Google yorum kimliği doğrulanamadı.', 502, 'INVALID_GOOGLE_RESPONSE');
     replySnapshot = withReviewReplyUrl({ ...replySnapshot, verification_diagnostics: { get: replyDiagnostics(review) } }, review.reviewReplyUrl);
     const needsModerationState = replySnapshot.google_reply_state === 'PENDING' && !review.reviewReply?.reviewReplyState;
-    if (review.reviewReply?.comment && !needsModerationState) {
+    const acceptedReplacementNotVisible = replySnapshot.google_reply_accepted === true &&
+      Boolean(item.expected_reply) && sameGoogleReply(review.reviewReply?.comment || '', item.expected_reply);
+    if (review.reviewReply?.comment && !needsModerationState && !acceptedReplacementNotVisible) {
       replySnapshot = { ...replySnapshot, verification_source: 'reviews.get', verification_at: new Date().toISOString() };
       return review;
     }
@@ -789,6 +791,11 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     if (matches.length !== 1) throw new GoogleApiError('Google yorum listesinde bu kayıt kesin olarak doğrulanamadı. Yeniden gönderim yapılmadı.', 502, 'REVIEW_NOT_CONFIRMED');
     replySnapshot = withReviewReplyUrl({ ...replySnapshot, verification_source: 'reviews.list', verification_at: new Date().toISOString(), verification_diagnostics: { ...replySnapshot.verification_diagnostics, list: replyDiagnostics(matches[0]) } }, matches[0].reviewReplyUrl);
     const directComment = review.reviewReply?.comment, listedComment = matches[0].reviewReply?.comment;
+    // The direct endpoint can retain the previous reply while the list
+    // shows the accepted replacement and its explicit moderation status.
+    if (acceptedReplacementNotVisible && !review.reviewReply?.reviewReplyState &&
+        sameGoogleReply(listedComment || '', item.reply_text) &&
+        ['PENDING', 'APPROVED', 'REJECTED'].includes(matches[0].reviewReply?.reviewReplyState)) return matches[0];
     if (directComment && listedComment && !sameGoogleReply(directComment, listedComment) && !sameGoogleReply(listedComment, directComment)) throw new GoogleApiError('Google yanıt metni okumalar arasında farklı. Yeniden göndermeden sonucu tekrar kontrol edin.', 409, 'GOOGLE_REPLY_CONTENT_CONFLICT');
     const directState = review.reviewReply?.reviewReplyState;
     if (directState && directState !== 'APPROVED' && directState !== matches[0].reviewReply?.reviewReplyState) throw new GoogleApiError('Google yanıtının moderasyon durumu okumalar arasında farklı. Yeniden göndermeden sonucu tekrar kontrol edin.', 409, 'GOOGLE_REPLY_STATE_CONFLICT');

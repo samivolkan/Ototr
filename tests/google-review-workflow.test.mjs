@@ -1090,3 +1090,19 @@ test('an explicit replacement can save under the verified account for the same G
   assert.equal(result.data.item.review_snapshot.manual_replacement, true);
   assert.equal(result.data.item.review_snapshot.edited_review, undefined);
 });
+
+test('accepted replacement consults Google moderation despite a stale direct reply without resending', async () => {
+  const previous = 'Previous Google reply';
+  for (const [state, status] of [['APPROVED','published'], ['PENDING','publish_unknown'], ['REJECTED','publish_failed']]) {
+    const f = workflowFixture();
+    const verify = await approvedVerification(f);
+    f.rows[0].expected_reply = previous;
+    f.rows[0].review_snapshot.google_reply_accepted = true;
+    f.setRemoteReply(previous);
+    f.state.listResponse = (_, remote) => Response.json({reviews:[{...remote, reviewReply:{comment:REPLY, reviewReplyState:state}}]});
+    const result = await f.request(verify);
+    assert.equal(result.data.item.status, status);
+    assert.equal(result.data.item.review_snapshot.verification_source, 'reviews.list');
+    assert.equal(f.state.putCount, 0);
+  }
+});
