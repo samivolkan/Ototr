@@ -19,12 +19,12 @@ orbit.innerHTML='<defs><clipPath id="coordinatorFloorVisible"><rect x="35" y="49
 scene.append(orbit);
 // Embed the original Radar itself: no copied, invented or relayed business data.
 const radar=document.createElement('div');radar.className='office-wall-radar';
-radar.innerHTML='<div class="radar-mini-viewport"><iframe title="OTOTR Radar — hareketli Türkiye haritası" src="https://samivolkan.github.io/Ototr/radar/index.html#mp" loading="eager" tabindex="-1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="radar-open" href="https://samivolkan.github.io/Ototr/index.html#radar" target="_blank" rel="noopener noreferrer" aria-label="Radar ekranını büyüt veya ERP oturumu aç"></a>';
+radar.innerHTML='<div class="radar-mini-viewport"><iframe title="OTOTR Radar — hareketli Türkiye haritası" src="https://samivolkan.github.io/Ototr/radar/index.html#mp" loading="eager" tabindex="-1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><span class="radar-notification" hidden></span><a class="radar-open" href="https://samivolkan.github.io/Ototr/index.html#radar" target="_blank" rel="noopener noreferrer" aria-label="Radar ekranını büyüt veya ERP oturumu aç"></a>';
 scene.append(radar);
 // The auth gate initially hides the map, so native fragment scrolling may run too early.
 // Align only after the original same-origin page unlocks; never read or transfer credentials.
-const radarFrame=radar.querySelector('iframe');let radarAlignTimer;
-radarFrame.addEventListener('load',()=>{clearInterval(radarAlignTimer);let attempts=0;radarAlignTimer=setInterval(()=>{try{const doc=radarFrame.contentDocument,map=doc?.querySelector('#mp');if(map&&map.getBoundingClientRect().height>0&&!doc.documentElement.classList.contains('ototr-access-locked')){doc.documentElement.classList.add('office-map-mode');
+const radarFrame=radar.querySelector('iframe');let radarAlignTimer,radarLabelObserver;
+radarFrame.addEventListener('load',()=>{clearInterval(radarAlignTimer);radarLabelObserver?.disconnect();radar.querySelector('.radar-notification').hidden=true;let attempts=0;radarAlignTimer=setInterval(()=>{try{const doc=radarFrame.contentDocument,map=doc?.querySelector('#mp');if(map&&map.getBoundingClientRect().height>0&&!doc.documentElement.classList.contains('ototr-access-locked')){doc.documentElement.classList.add('office-map-mode');
 const style=doc.createElement('style');style.id='office-map-only';style.textContent=`
 html.office-map-mode,html.office-map-mode body{margin:0!important;padding:0!important;width:100%!important;height:390px!important;overflow:hidden!important;min-height:0!important}
 .office-map-mode .w{width:100%!important;max-width:none!important;margin:0!important;height:390px!important}
@@ -35,9 +35,12 @@ html.office-map-mode,html.office-map-mode body{margin:0!important;padding:0!impo
 .office-map-mode #mapw{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;height:390px!important}
 .office-map-mode #mp{width:100%!important;max-width:none!important;margin:0!important;height:390px!important}
 .office-map-mode #map{display:block!important;width:100%!important;height:390px!important;overflow:hidden!important}
-.office-map-mode #labs{overflow:hidden}
+.office-map-mode #labs{visibility:hidden}
 .office-map-mode body:not(.google-live)::after{content:'DEMO';position:fixed;right:8px;bottom:5px;color:#ffcf77;background:#07112eaa;padding:2px 5px;font:700 13px system-ui;z-index:999}
-`;if(!doc.getElementById(style.id))doc.head.append(style);radarFrame.contentWindow.scrollTo(0,0);clearInterval(radarAlignTimer);}}catch{clearInterval(radarAlignTimer);}if(++attempts>=60)clearInterval(radarAlignTimer);},250);});
+`;if(!doc.getElementById(style.id))doc.head.append(style);radarFrame.contentWindow.scrollTo(0,0);
+const labels=doc.querySelector('#labs'),notice=radar.querySelector('.radar-notification');
+if(labels){const syncNotice=()=>{const latest=[...labels.querySelectorAll('.lab:not(.out)')].at(-1);notice.textContent=latest?.textContent?.trim()||'';notice.hidden=!notice.textContent;};radarLabelObserver=new MutationObserver(syncNotice);radarLabelObserver.observe(labels,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});syncNotice();}
+clearInterval(radarAlignTimer);}}catch{clearInterval(radarAlignTimer);}if(++attempts>=60)clearInterval(radarAlignTimer);},250);});
 const radarViewport=radar.querySelector('.radar-mini-viewport');
 new ResizeObserver(()=>{radarViewport.style.setProperty('--radar-mini-x',String(radarViewport.clientWidth/900));radarViewport.style.setProperty('--radar-mini-y',String(radarViewport.clientHeight/390));}).observe(radarViewport);
 const panel=document.createElement('aside');panel.id='stationPanel';panel.className='office-operation-panel office-station-panel';panel.setAttribute('aria-label','Seçili birimin işleri');host.append(panel);
