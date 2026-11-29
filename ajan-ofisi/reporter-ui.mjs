@@ -29,3 +29,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(bu
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 let attempts=0;const boot=setInterval(()=>{let ready=false;try{ready=!!(window.OTOTRGetERPAuthSession||window.parent.OTOTRGetERPAuthSession||window.top.OTOTRGetERPAuthSession);}catch{}if(ready||++attempts>=12){clearInterval(boot);load();}},500);
 setInterval(()=>{if(!document.hidden)load(true);},30000);
+// Print the dialog in document flow so long reports can span multiple pages.
+let printState=null;
+window.addEventListener('beforeprint',()=>{const dialog=$('#detail');if(dialog.open&&dialog.matches(':modal')){printState={scroll:dialog.scrollTop,focus:document.activeElement};dialog.close();dialog.setAttribute('open','');}});
+window.addEventListener('afterprint',()=>{if(!printState)return;const saved=printState;printState=null;const dialog=$('#detail');dialog.removeAttribute('open');dialog.showModal();dialog.scrollTop=saved.scroll;if(saved.focus?.isConnected)saved.focus.focus({preventScroll:true});});
