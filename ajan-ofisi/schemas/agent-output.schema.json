@@ -1,0 +1,272 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ototr:agent-output",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "agent_id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "run_at": {
+      "$ref": "ototr:common#/definitions/zaman"
+    },
+    "kaynak": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ad": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150,
+            "pattern": "\\S"
+          },
+          "url_veya_yol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500,
+            "pattern": "\\S"
+          },
+          "veri_zamani": {
+            "$ref": "ototr:common#/definitions/zaman"
+          }
+        },
+        "required": [
+          "ad",
+          "url_veya_yol",
+          "veri_zamani"
+        ]
+      },
+      "maxItems": 100
+    },
+    "durum": {
+      "enum": [
+        "SORUN_VAR",
+        "SORUN_YOK",
+        "VERI_YOK",
+        "BAGLI_DEGIL"
+      ]
+    },
+    "bulgular": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "baslik": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "ozet": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3000,
+            "pattern": "\\S"
+          },
+          "onem": {
+            "enum": [
+              "dusuk",
+              "orta",
+              "yuksek",
+              "kritik"
+            ]
+          },
+          "guven": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "kanit_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500,
+            "pattern": "\\S"
+          },
+          "bayat": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "baslik",
+          "ozet",
+          "onem",
+          "guven",
+          "kanit_ref"
+        ]
+      },
+      "maxItems": 100
+    },
+    "onerilen_aksiyon": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "aciklama": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "sorumlu_rol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "onerilen_bitis": {
+            "$ref": "ototr:common#/definitions/zaman"
+          },
+          "karar_gerekli": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "aciklama",
+          "sorumlu_rol",
+          "onerilen_bitis",
+          "karar_gerekli"
+        ]
+      },
+      "maxItems": 100
+    },
+    "girdi_hash": {
+      "$ref": "ototr:common#/definitions/hash"
+    },
+    "kapsam_id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "skipped_unchanged": {
+      "type": "boolean"
+    },
+    "onceki_cikti_id": {
+      "anyOf": [
+        {
+          "$ref": "ototr:common#/definitions/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notlar": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "pattern": "\\S"
+      },
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "id",
+    "agent_id",
+    "run_at",
+    "kaynak",
+    "durum",
+    "bulgular",
+    "onerilen_aksiyon",
+    "girdi_hash",
+    "kapsam_id",
+    "skipped_unchanged",
+    "onceki_cikti_id",
+    "notlar"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "durum": {
+            "enum": [
+              "VERI_YOK",
+              "BAGLI_DEGIL"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "bulgular": {
+            "maxItems": 0,
+            "type": "array"
+          },
+          "onerilen_aksiyon": {
+            "maxItems": 0,
+            "type": "array"
+          },
+          "skipped_unchanged": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "durum": {
+            "enum": [
+              "SORUN_VAR",
+              "SORUN_YOK"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "kaynak": {
+            "minItems": 1,
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "durum": {
+            "const": "SORUN_VAR"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "bulgular": {
+            "minItems": 1,
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "skipped_unchanged": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "onceki_cikti_id": {
+            "$ref": "ototr:common#/definitions/id"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "onceki_cikti_id": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}

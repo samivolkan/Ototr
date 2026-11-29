@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ototr:common",
+  "definitions": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9_:.\\-]+$"
+    },
+    "metin": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S"
+    },
+    "zaman": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "kategori": {
+      "enum": [
+        "bütçe",
+        "indirim_telafi",
+        "finansal_kural",
+        "franchise",
+        "ik_ucret",
+        "yetki",
+        "yayin_iletisim",
+        "ciddi_risk",
+        "hedef"
+      ]
+    },
+    "kanit_tipi": {
+      "enum": [
+        "ekran_goruntusu",
+        "kayit_linki",
+        "rapor",
+        "diger"
+      ]
+    }
+  }
+}

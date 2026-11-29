@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ototr:run",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "agent_id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "kapsam_id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "zaman": {
+      "$ref": "ototr:common#/definitions/zaman"
+    },
+    "girdi_hash": {
+      "$ref": "ototr:common#/definitions/hash"
+    },
+    "cikti_id": {
+      "anyOf": [
+        {
+          "$ref": "ototr:common#/definitions/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sure_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "durum": {
+      "enum": [
+        "tamamlandi",
+        "degismedi",
+        "baglanti_eksik",
+        "basarisiz"
+      ]
+    },
+    "not": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "id",
+    "agent_id",
+    "kapsam_id",
+    "zaman",
+    "girdi_hash",
+    "cikti_id",
+    "sure_ms",
+    "durum",
+    "not"
+  ]
+}

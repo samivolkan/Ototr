@@ -42,3 +42,6 @@ Yeni kosularin durumlari koordinator tarafindan yayinlanmalidir.
 ERP yazma, gercek veri, ticari karar ve dis mesaj yetkileri kapali kalir.
 
 Yorum masasi: review-specialist.html. Tek uzman REV-01; gorev karti sunucuda surumlu kayit. Musteri metni ofise tasinmaz. Canli yorum islemleri mevcut yetkili ERP yorum ekranindadir.
+
+Standart ajan çıktısı ve görev kayıt katmanı (Faz 1): STANDARD-RECORDS.md
+Yerel kullanım: ajan-ofisi içinde npm run records -- ozet
