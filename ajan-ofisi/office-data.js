@@ -165,7 +165,7 @@ window.OFFICE_DATA = {
         {
           "id": "SEO-03",
           "name": "Sosyal Medya ve SEO İçerik Ajanı",
-          "scope": "Doğrulanmış saha vakalarından blog ve LinkedIn taslakları; Codex’te talep üzerine"
+          "scope": "Instagram, Facebook, X, LinkedIn ve blog: içerik, görsel/video, takvim, yorum/DM taslakları, performans; Meta reklam hazırlığı ayrı bütçe onayıyla. İçerik inceleme masası açık; yayın yürütücüsü kapalı."
         },
         {
           "id": "SEO-04",
