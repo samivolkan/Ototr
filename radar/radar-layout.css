@@ -1,0 +1,41 @@
+/* Map-first layout; data and map coordinates remain unchanged. */
+body{padding:10px 16px 24px}
+.w{max-width:1600px}
+.radar-demo{position:relative;max-width:1600px;margin:0 auto 8px;padding:5px 10px;border-radius:7px;font-size:11px;background:#ffb43a0b;border-color:#ffb43a40}
+.radar-header{display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
+.bar2{margin:0;gap:14px}.brand span{font-size:12px}.tvb{padding:5px 10px;font-size:12px}
+#vw{grid-column:2;grid-row:1;margin:0;justify-self:end}
+#eb{display:none}
+h1{text-align:left;font-size:21px;line-height:1.2;margin:0;letter-spacing:-.4px}
+.sub{margin:0;text-align:right;font-size:11px}
+.seg,.seg.sm{max-width:100%;width:fit-content;margin:0;padding:3px;border-radius:10px;justify-content:flex-start}
+.seg button,.seg.sm button{font-size:12px;padding:6px 10px;border-radius:7px}
+#seg{grid-column:1 / -1}#rgs{grid-column:1 / -1;background:transparent;border:0;padding:0}
+#rgs button{padding:4px 10px;font-size:11px}#rgs button.on{background:#233e70;box-shadow:none}
+#mapw{margin:8px 0 10px;padding:28px 12px 0;border:1px solid #294773;border-radius:16px;background:radial-gradient(ellipse at center,#15346955,transparent 75%)}
+#mp{width:100%;max-width:1200px;margin:auto}
+#toast{top:4px;padding:4px 12px;font-size:12px}
+.lg{padding:0 0 5px;font-size:10px}.lg i{height:5px;width:100px}
+.k{gap:8px;margin-bottom:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.c{padding:10px 12px;border-radius:12px}.c small{font-size:12px}.c strong{font-size:25px;margin:4px 0}.chip{font-size:11px;padding:2px 8px}
+.strip{gap:8px;margin-bottom:10px}.gz{width:54px;height:54px}.gz span{font-size:14px}#tgt{gap:10px}#champ strong{font-size:22px}
+h2{font-size:16px;margin:10px 0 8px}.radar-secondary{display:grid;grid-template-columns:1fr 1fr;gap:16px}.radar-secondary section{min-width:0}#feed{height:250px}.tc{width:145px;padding:10px}.tc .v{font-size:22px}.hs{padding-bottom:6px}
+body.tv{zoom:1}body.tv .w{max-width:1600px}body.tv h1{font-size:22px}body.tv .kc strong{font-size:30px}
+@media(min-width:1500px){#seg{grid-column:1}#rgs{grid-column:2;grid-row:3;justify-self:end}}
+@media(max-width:760px){body{padding:8px}.radar-header{grid-template-columns:minmax(0,1fr)}.bar2{grid-row:1}#vw{grid-column:1;grid-row:3;justify-self:start;width:100%}h1{grid-row:2;font-size:19px}.sub{display:none}#seg,#rgs{grid-column:1;width:100%}.seg button,.seg.sm button{min-height:34px}#mapw{padding:28px 0 0;margin-top:6px;border-radius:10px}.k{grid-template-columns:repeat(2,minmax(0,1fr))}.c strong{font-size:23px}.radar-secondary{grid-template-columns:1fr;gap:0}.strip{grid-template-columns:1fr 1fr}#champ strong{font-size:18px}.gz{width:42px;height:42px}.radar-demo{font-size:10px;text-align:left}.brand span{font-size:11px}}
+
+.radar-header .sub{grid-column:1 / -1;text-align:right}.radar-header #seg{grid-row:auto}@media(max-width:760px){#vw{grid-row:2}}
+
+/* 70/30 desktop dashboard; keep the full SVG visible on narrow screens. */
+.radar-main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:12px;margin-top:8px;align-items:start}
+.radar-map-column,.radar-side{min-width:0}
+.radar-main #mapw{margin-top:0;padding-left:0;padding-right:0}
+.radar-main #mp{max-width:none}
+.radar-side .k{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.radar-side .c{padding:9px 10px}.radar-side .c small{font-size:11px}.radar-side .c strong{font-size:clamp(19px,1.8vw,27px);overflow-wrap:anywhere}
+.radar-side .chip{font-size:10px}.radar-side .strip{gap:6px;margin-bottom:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.radar-side .strip.one{grid-template-columns:1fr}
+.radar-side #tgt{gap:6px;flex-wrap:wrap}.radar-side .gz{width:42px;height:42px}.radar-side #champ strong{font-size:19px}.radar-side #feed{height:220px}
+.radar-side #feed .it{gap:7px;padding:0 8px;font-size:12px}.radar-side #feed .m small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.radar-side #feed .pl{min-width:38px;font-size:12px;border-left-width:6px}.radar-side #feed .r{flex:none}
+.radar-alerts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+@media(max-width:900px){.radar-main{grid-template-columns:minmax(0,1fr)}.radar-main #map{width:100%;height:auto}.radar-side .k{grid-template-columns:repeat(4,minmax(0,1fr))}.radar-side #tgt{flex-wrap:nowrap}}
+@media(max-width:540px){.radar-side .k{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-side .c strong{font-size:23px}.radar-main{gap:8px}.radar-main #toast{max-width:95%;font-size:11px;white-space:normal;text-align:center}}
