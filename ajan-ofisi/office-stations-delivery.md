@@ -55,3 +55,11 @@ ERP operasyon verisi, kullanıcının açtığı mevcut ERP kaynak sekmesinden o
 ## Görsel üretimi
 
 Yerleşim görseli built-in ImageGen ile kullanıcının referansından üretildi. Özet üretim talimatı: aynı düz antrasit zeminde 4 arka masa, 3 orta istasyon ve 5 ön istasyon; ortada dairesel Koordinatör konsolu; yalnız ekspertiz liftinde mor ışık; yazısız/etiketsiz arka plan; merdiven ve yükseltilmiş platform yok. Resmi `ototr-official-logo.png` uygulamada duvar ve üst menüde ayrıca kullanılır. Kaynak görsel korunur.
+
+## 29 Kasım 2026 — Gerçek 3D ofis (v2026.11.29.2)
+
+- `office-command-3d.mjs` ve `office-command-3d.css`: yerel Three.js ile döndürülebilen tek katlı, 12 istasyonlu ofis. Resmi logo, dairesel Koordinatör konsolu, iki lift; mobil kısa adların tam karşılıkları erişilebilir istasyon dizininde korunur.
+- `index.html`: yeni 3D varsayılan, resimli ofis yedek görünüm. WebGL açılamaz/kaybolursa otomatik resimli görünüm. Görünür sürüm etiketi eklenmiştir.
+- Oklar yalnız mevcut `office-handoffs-updated` kaynağındaki doğrulanmış, güncel tekil devirlerden gelir. Kaynaktan hedefe hareket eder. Ok veya etiketi aynı mevcut iş panelini açar; tamamlanan/eski kayıtlar mevcut kaynak kurallarıyla kaldırılır. HTML referansının örnek trafiği veya yorumları aktarılmamıştır.
+- Kontroller: 100 model/yetki/navigasyon testi başarılı. İzole Chromium ile 1672/1024/390 genişliklerinde 12 istasyon ve sabit panel; 1600/390 genişliklerinde iki doğrulanmış devir, doğru detay/yorum paneli, kayıt tamamlanınca ok temizleme; kamera döndürme, sıfırlama, yakınlaşma, görünüm değiştirme, WebGL kaybında yedek görünüm başarılı. Gerçek sistemde test yazması yapılmadı.
+- Eksik veri bağlantıları önceki teslimdeki gibi açıkça belirtilir. 3D sahne temsili geometridir; çalışanların fiziksel hareketlerini veya otomatik iş tamamlamayı iddia etmez.
