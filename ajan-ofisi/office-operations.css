@@ -29,3 +29,10 @@
 .ops-simulation{border:1px solid #e1d3be;background:#f8f3e9;border-radius:10px;padding:12px;margin:14px 0}
 .ops-simulation p{font-size:11px;line-height:1.6}.ops-simulation>div{display:flex;gap:5px;flex-wrap:wrap}.ops-simulation button{font-size:11px;padding:7px}.ops-journey{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10px}.ops-journey li{padding:7px;border-radius:5px;background:#e9e6df}.ops-journey .current{background:#244f43;color:white}.ops-journey .done{color:#276643;background:#e1edde}.ops-handoff{font-weight:650;color:#385a43}.ops-simulation details{font-size:11px}.ops-simulation summary{cursor:pointer}
 @media(prefers-reduced-motion:reduce){.room-label.team-has-work,.activity-marker,.office-master.is-demo-working{animation:none;outline:2px solid #b91c1c}}
+
+/* Review desk is live independently of the operations demo. */
+.room-label[data-team=REV] .room-live-source{grid-column:1/-1;grid-row:2;color:#17613d;font-size:8px;font-weight:750;letter-spacing:.5px}
+.room-label[data-team=REV] .room-work-status{grid-row:3}
+.room-label[data-team=REV] .activity-marker{grid-row:4}
+.room-label[data-team=REV] .room-live-time{grid-column:1/-1;grid-row:5;font-size:7px;color:#6d746d}
+.room-label[data-team=REV][data-source=unavailable] .room-live-source{color:#8a651e}
