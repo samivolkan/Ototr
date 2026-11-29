@@ -238,7 +238,7 @@ export default {
         {
           "id": "SEO-03",
           "name": "Sosyal Medya ve SEO İçerik Ajanı",
-          "scope": "Saha vakalarından blog ve LinkedIn taslakları",
+          "scope": "Instagram, Facebook, X, LinkedIn ve blog: içerik, görsel/video, takvim, yorum/DM taslakları, performans; Meta reklam hazırlığı ayrı bütçe onayıyla. İçerik inceleme masası açık; yayın yürütücüsü kapalı.",
           "deliverable": "Uzman incelemesine ve yayın onayına sunulan içerik"
         },
         {
