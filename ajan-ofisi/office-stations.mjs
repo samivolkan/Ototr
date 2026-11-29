@@ -24,7 +24,20 @@ scene.append(radar);
 // The auth gate initially hides the map, so native fragment scrolling may run too early.
 // Align only after the original same-origin page unlocks; never read or transfer credentials.
 const radarFrame=radar.querySelector('iframe');let radarAlignTimer;
-radarFrame.addEventListener('load',()=>{clearInterval(radarAlignTimer);let attempts=0;radarAlignTimer=setInterval(()=>{try{const doc=radarFrame.contentDocument,map=doc?.querySelector('#mp');if(map&&map.getBoundingClientRect().height>0&&!doc.documentElement.classList.contains('ototr-access-locked')){radarFrame.contentWindow.scrollTo(0,map.getBoundingClientRect().top+radarFrame.contentWindow.scrollY);clearInterval(radarAlignTimer);}}catch{clearInterval(radarAlignTimer);}if(++attempts>=60)clearInterval(radarAlignTimer);},250);});
+radarFrame.addEventListener('load',()=>{clearInterval(radarAlignTimer);let attempts=0;radarAlignTimer=setInterval(()=>{try{const doc=radarFrame.contentDocument,map=doc?.querySelector('#mp');if(map&&map.getBoundingClientRect().height>0&&!doc.documentElement.classList.contains('ototr-access-locked')){doc.documentElement.classList.add('office-map-mode');
+const style=doc.createElement('style');style.id='office-map-only';style.textContent=`
+html.office-map-mode,html.office-map-mode body{margin:0!important;padding:0!important;width:100%!important;height:390px!important;overflow:hidden!important;min-height:0!important}
+.office-map-mode .w{width:100%!important;max-width:none!important;margin:0!important;height:390px!important}
+.office-map-mode body> :not(.w):not(script):not(style),.office-map-mode .w> :not(.radar-main),.office-map-mode .radar-header,.office-map-mode .radar-side,.office-map-mode .radar-alerts{display:none!important}
+.office-map-mode .radar-main{display:block!important;margin:0!important;height:390px!important}
+.office-map-mode .radar-map-column{width:100%!important;height:390px!important}
+.office-map-mode .radar-map-column> :not(#mapw),.office-map-mode #mapw> :not(#mp){display:none!important}
+.office-map-mode #mapw{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;height:390px!important}
+.office-map-mode #mp{width:100%!important;max-width:none!important;margin:0!important;height:390px!important}
+.office-map-mode #map{display:block!important;width:100%!important;height:390px!important;overflow:hidden!important}
+.office-map-mode #labs{overflow:hidden}
+.office-map-mode body:not(.google-live)::after{content:'DEMO';position:fixed;right:8px;bottom:5px;color:#ffcf77;background:#07112eaa;padding:2px 5px;font:700 13px system-ui;z-index:999}
+`;if(!doc.getElementById(style.id))doc.head.append(style);radarFrame.contentWindow.scrollTo(0,0);clearInterval(radarAlignTimer);}}catch{clearInterval(radarAlignTimer);}if(++attempts>=60)clearInterval(radarAlignTimer);},250);});
 const radarViewport=radar.querySelector('.radar-mini-viewport');
 new ResizeObserver(()=>{radarViewport.style.setProperty('--radar-mini-x',String(radarViewport.clientWidth/900));radarViewport.style.setProperty('--radar-mini-y',String(radarViewport.clientHeight/390));}).observe(radarViewport);
 const panel=document.createElement('aside');panel.id='stationPanel';panel.className='office-operation-panel office-station-panel';panel.setAttribute('aria-label','Seçili birimin işleri');host.append(panel);
