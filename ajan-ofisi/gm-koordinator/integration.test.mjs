@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createDemo,dispatch,DEPARTMENTS,FIXTURES} from './model.mjs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
-test('Existing office roster owns all seven demo departments and eighteen experts',()=>{
+test('Existing office roster owns all seven demo departments and nineteen experts',()=>{
  const roster=JSON.parse(read('../office-data.json'));
- assert.equal(roster.departments.flatMap(d=>d.agents).length,18);
+ assert.equal(roster.departments.flatMap(d=>d.agents).length,19);
  for(const d of DEPARTMENTS){const existing=roster.departments.find(x=>x.id===d.id);assert.ok(existing);assert.ok(existing.agents.some(a=>a.id===d.owner));assert.equal(existing.manager,'MGR-'+d.id);}
 });
 test('Office entry and all linked module paths resolve',()=>{
