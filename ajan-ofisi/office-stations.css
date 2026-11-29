@@ -166,3 +166,44 @@ html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animatio
  100%{clip-path:polygon(0 0,200% 0,0 200%);filter:brightness(1)}
 }
 @media(prefers-reduced-motion:reduce){html[data-theme-sweep]::view-transition-new(root){animation:none}}
+.command-office .handoff-signal.handoff-to-coordinator{stroke:#ef302b;stroke-width:.4;opacity:1;stroke-dasharray:none;filter:drop-shadow(0 0 1px #ffffff80)}
+/* Follow the platform rim; the desk naturally hides its rear edge. */
+.coordinator-floor-orbit{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.coordinator-floor-orbit ellipse{fill:none;stroke-dasharray:32 18;animation:coordinatorFloorTravel 6s linear infinite}
+.floor-orbit-glow{stroke:#ff302b;stroke-width:.35;filter:blur(.7px);opacity:.7}
+.floor-orbit-light{stroke:#ff302b;stroke-width:.2;filter:drop-shadow(0 0 1px #ff2727)}
+@keyframes coordinatorFloorTravel{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.coordinator-floor-orbit ellipse{animation:none}}
+/* The wall display is a radar; existing brand remains in the page header. */
+.office-wall-radar{position:absolute;left:42%;top:3.5%;width:16%;height:10%;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 5px;background:#11191e;border:1px solid #596368;border-radius:2px;color:#eff3f4;cursor:pointer;box-shadow:0 0 9px #0008;overflow:hidden}
+.office-wall-radar svg{width:100%;flex:1;min-height:0;overflow:hidden}
+.radar-title{font-size:clamp(4px,.52vw,10px);letter-spacing:.1em;white-space:nowrap;font-weight:700}
+.radar-caption{font-size:clamp(3px,.42vw,8px);letter-spacing:.04em;color:#aebec5;white-space:nowrap}
+.radar-grid{fill:none;stroke:#4b6269;stroke-width:.6}
+.radar-sweep{animation:officeRadarScan 5s linear infinite}
+.radar-blips circle{fill:#ff514b;stroke:#ffafa8;stroke-width:.6}
+@keyframes officeRadarScan{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.radar-sweep{animation:none}}
+
+.office-wall-radar{text-decoration:none}.office-wall-radar .radar-turkiye{width:100%;flex:1;min-height:0;object-fit:contain;display:block}.office-wall-radar:hover{border-color:#ef302b;box-shadow:0 0 12px #ef302b44}
+
+.radar-mini-viewport{position:relative;width:100%;flex:1;min-height:0;overflow:hidden;background:#050b1f}
+.radar-mini-viewport iframe{position:absolute;top:0;left:0;width:900px;height:1200px;border:0;transform:scale(var(--radar-mini-scale,.18));transform-origin:top left;pointer-events:none}
+.office-wall-radar .radar-open{position:absolute;inset:0;z-index:2;cursor:pointer}
+.office-wall-radar:focus-within{outline:2px solid #ef302b;outline-offset:2px}
+
+.radar-mini-viewport iframe{left:calc((100% - 900px * var(--radar-mini-scale,.18)) / 2)}
+
+/* Fill the physical wall screen with the original map, without extra headings. */
+.office-wall-radar{padding:0;left:42%;top:3.5%;width:16%;height:10%;border-radius:0}
+.radar-mini-viewport{width:100%;height:100%}
+.radar-mini-viewport iframe{left:0;transform:scale(var(--radar-mini-x,.18),var(--radar-mini-y,.18))}
+.command-office .office-handoff-network .handoff-signal{stroke:#ef302b;stroke-width:.3;stroke-dasharray:1.1 1.4;opacity:.9;animation:officeRedTransfer 1.2s linear infinite;filter:drop-shadow(0 0 1px #ff302b55)}
+.command-office .office-handoff-network .handoff-moving-arrow{stroke:#ef302b;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+@keyframes officeRedTransfer{to{stroke-dashoffset:-2.5}}
+@media(prefers-reduced-motion:reduce){.command-office .office-handoff-network .handoff-signal{animation:none}.handoff-moving-arrow{display:none}}
+/* Wall radar expanded to the user's marked display footprint. */
+.office-wall-radar{left:39.2%;top:3%;width:21.6%;height:11%;padding:0}
+
+/* Department buttons without repeated group headings. */
+.command-office .station-directory>div{display:flex;flex-wrap:nowrap;align-items:center;gap:5px}

@@ -8,13 +8,23 @@ import {read as readSeo} from './seo-workspace-store.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scene=document.querySelector('#scene'),host=document.querySelector('.office-command');
 document.body.classList.add('command-office');
-document.querySelector('.architecture').src='assets/office-command-floor.png';
+document.querySelector('.architecture').src='assets/office-command-floor-dark-orbit.png';
 document.querySelector('.architecture').alt='Aynı katta üç sıra: merkez birimleri, dairesel Koordinatör konsolu ve günlük icra istasyonları';
 const stations=document.createElement('div');stations.className='office-stations';stations.setAttribute('aria-label','Birim istasyonları');
 stations.innerHTML=officeStations.map(s=>`<button class="office-station" data-office-station="${s.id}" style="left:${s.point[0]}%;top:${s.point[1]}%" aria-pressed="false" aria-controls="stationPanel"><span>${esc(s.name)}</span><small>${esc(s.row)}</small></button>`).join('');scene.append(stations);
-const logo=document.createElement('img');logo.className='office-wall-logo';logo.src='assets/ototr-official-logo.png';logo.alt='OTOTR Ekspertiz';scene.append(logo);
+// Decorative floor lighting; it does not represent an agent or task status.
+const orbit=document.createElementNS('http://www.w3.org/2000/svg','svg');
+orbit.classList.add('coordinator-floor-orbit');orbit.setAttribute('viewBox','0 0 100 100');orbit.setAttribute('preserveAspectRatio','none');orbit.setAttribute('aria-hidden','true');
+orbit.innerHTML='<defs><clipPath id="coordinatorFloorVisible"><rect x="35" y="49.5" width="30" height="12"/></clipPath></defs><g clip-path="url(#coordinatorFloorVisible)"><ellipse class="floor-orbit-glow" cx="50.2" cy="50.3" rx="13.8" ry="9.7" pathLength="100"/><ellipse class="floor-orbit-light" cx="50.2" cy="50.3" rx="13.8" ry="9.7" pathLength="100"/></g>';
+scene.append(orbit);
+// Embed the original Radar itself: no copied, invented or relayed business data.
+const radar=document.createElement('div');radar.className='office-wall-radar';
+radar.innerHTML='<div class="radar-mini-viewport"><iframe title="OTOTR Radar — hareketli Türkiye haritası" src="https://samivolkan.github.io/Ototr/radar/index.html#mp" loading="eager" tabindex="-1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="radar-open" href="https://samivolkan.github.io/Ototr/index.html#radar" target="_blank" rel="noopener noreferrer" aria-label="Radar ekranını büyüt veya ERP oturumu aç"></a>';
+scene.append(radar);
+const radarViewport=radar.querySelector('.radar-mini-viewport');
+new ResizeObserver(()=>{radarViewport.style.setProperty('--radar-mini-x',String(radarViewport.clientWidth/900));radarViewport.style.setProperty('--radar-mini-y',String(radarViewport.clientHeight/390));}).observe(radarViewport);
 const panel=document.createElement('aside');panel.id='stationPanel';panel.className='office-operation-panel office-station-panel';panel.setAttribute('aria-label','Seçili birimin işleri');host.append(panel);
-const guide=document.createElement('nav');guide.className='station-directory';guide.setAttribute('aria-label','Birimlere hızlı erişim');guide.innerHTML=['Merkez birimleri','Koordinasyon','Günlük icra'].map(row=>`<div><strong>${row}</strong>${officeStations.filter(s=>s.row===row).map(s=>`<button data-office-station="${s.id}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div>`).join('');host.querySelector('.office-command-visual').append(guide);
+const guide=document.createElement('nav');guide.className='station-directory';guide.setAttribute('aria-label','Birimlere hızlı erişim');guide.innerHTML=['Merkez birimleri','Koordinasyon','Günlük icra'].map(row=>`<div aria-label="${row}">${officeStations.filter(s=>s.row===row).map(s=>`<button data-office-station="${s.id}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div>`).join('');host.querySelector('.office-command-visual').append(guide);
 let selected='COO',open=true,cases=[],plate=null,stage=null,operationNote='ERP operasyon kaynağı henüz bağlanmadı.',observedAt=null;
 let handoffs=[],reporterRows=[],reporterAt=0,performanceReports=[],performanceAt=0;const cache=new Map();
 const operation=createOperationSource(d=>{cases=d.cases;observedAt=d.observedAt;operationNote=d.message;if(!cases.some(c=>c.id===plate)){plate=cases[0]?.id||null;stage=null;}if(open&&selected==='OPS')render();});
@@ -59,7 +69,7 @@ function performance(){return renderPerformance(performanceReports,Date.now()-pe
 const themeControl=document.createElement('div');themeControl.className='office-theme-switch';themeControl.setAttribute('role','group');themeControl.setAttribute('aria-label','Ofis teması');
 themeControl.innerHTML='<button type="button" data-office-theme="light">☀ Aydınlık</button><button type="button" data-office-theme="dark">☾ Karanlık</button>';
 document.querySelector('.topbar').append(themeControl);
-function setOfficeTheme(value){const theme=value==='dark'?'dark':'light';document.body.dataset.officeTheme=theme;document.querySelector('.architecture').src=theme==='light'?'assets/office-command-floor-light.png':'assets/office-command-floor.png';for(const button of themeControl.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.officeTheme===theme));}
+function setOfficeTheme(value){const theme=value==='dark'?'dark':'light';document.body.dataset.officeTheme=theme;document.querySelector('.architecture').src=theme==='light'?'assets/office-command-floor-light-orbit.png':'assets/office-command-floor-dark-orbit.png';for(const button of themeControl.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.officeTheme===theme));}
 let savedTheme;try{savedTheme=localStorage.getItem('ototr.office.theme');}catch{}setOfficeTheme(savedTheme);
 let themeTransition=null,themeRequest=0;
 async function changeOfficeTheme(theme){
@@ -67,7 +77,7 @@ async function changeOfficeTheme(theme){
  themeTransition?.skipTransition();
  if(theme===document.body.dataset.officeTheme)return;
  // Decode the destination before taking snapshots to avoid a blank office frame.
- const background=new Image();background.src=theme==='light'?'assets/office-command-floor-light.png':'assets/office-command-floor.png';
+ const background=new Image();background.src=theme==='light'?'assets/office-command-floor-light-orbit.png':'assets/office-command-floor-dark-orbit.png';
  try{await background.decode();}catch{}
  if(request!==themeRequest)return;
  const apply=()=>{setOfficeTheme(theme);try{localStorage.setItem('ototr.office.theme',theme);}catch{}};
