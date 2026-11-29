@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>OTOTR Radar Dashboard · Demo</title>
+<title>OTOTR Radar Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#050b1f;--card:#0d1633;--bd:#1b2a55;--tx:#f2f5ff;--mu:#8795bd;--cy:#4cc9ff;--or:#ffb43a;--bl:#3b6bff;--gr:#35d98b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
@@ -88,7 +88,7 @@ body:not(.sb) #team{display:none}.tm{display:flex;align-items:center;gap:12px;ma
 body.tv .kc strong{font-size:44px}
 
 .radar-demo{position:sticky;top:0;z-index:100;background:#152447;border:1px solid #ffb43a;border-radius:12px;padding:10px 14px;margin:0 auto 14px;max-width:1000px;color:#ffe2a5;font-size:13px;text-align:center}body.tv .radar-demo{display:block!important}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style><link rel="stylesheet" href="radar-layout.css?v=20261129-4"></head><body><div class="w">
+</style><link rel="stylesheet" href="radar-layout.css?v=20261130-1"></head><body><div class="w">
 <header class="radar-header"><div class="bar2"><div class="brand"><b>OTOTR</b><span>Radar Dashboard</span></div><button id="tvb" class="tvb">📺 TV modu</button></div>
 <div class="seg sm" id="vw"></div>
 <div class="eb" id="eb">OTOTR RADAR</div>
@@ -103,8 +103,8 @@ body.tv .kc strong{font-size:44px}
 <h2 id="h-feed">Son ekspertizler</h2><div id="feed"></div>
 </aside></div><div class="radar-alerts"><div class="c" id="alert" style="margin-bottom:16px"></div>
 <div class="c" id="team" style="margin-bottom:16px"></div>
-</div><h2>Saat saat bugün</h2><div class="c" id="hrs" style="margin-bottom:6px"></div>
-<h2>Bulgu istatistikleri</h2><div class="g2"><div class="c st" id="fnd"></div><div class="c st" id="brd"></div></div>
+</div><div class="demo-operational"><h2>Saat saat bugün</h2><div class="c" id="hrs" style="margin-bottom:6px"></div>
+<h2>Bulgu istatistikleri</h2><div class="g2"><div class="c st" id="fnd"></div><div class="c st" id="brd"></div></div></div>
 
 </div>
 <script>
@@ -267,4 +267,4 @@ function route(){var k=location.hash.slice(1),t=false;if(k.indexOf("tv-")===0){t
 window.addEventListener("hashchange",route);
 route();refresh();stream("eks",2500,5500);stream("yor",5000,9000);stream("ig",1500,2500);stream("web",800,1700);
 
-</script></body></html>
+</script><script src="../task-merkezi-v2/js/runtime-config.js"></script><script src="google-live.js?v=20261130-1"></script></body></html>
