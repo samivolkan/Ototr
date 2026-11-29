@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Merkez | İK | HR; gm-ik ayrıntı ekranı |
 | Merkez | Finans | FIN; Franchise–Finans teknik devir kayıtları |
-| Merkez | Partner Yönetimi | FRA; mevcut Franchise uzmanları ve dosyaları |
+| Merkez | Franchise Yönetimi | FRA; mevcut Franchise uzmanları ve dosyaları |
 | Merkez | Raporlama ve Performans | PERF görünümü; Saha Satış hedef kayıt sayıları ve mevcut Raportör dönemsel KPI / hedef kayıtları |
 | Koordinasyon | Raportör | GUARD görsel düğümü, mevcut RAP-01 kayıtları ve reporter.html korunur |
 | Koordinasyon | Koordinatör | COO / COO-01; mevcut karar masası ve doğrulanmış devirler |

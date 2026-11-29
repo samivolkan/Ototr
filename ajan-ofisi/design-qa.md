@@ -26,7 +26,7 @@ The operation fixture uses synthetic ERP protocol messages to match the referenc
 - Layout: 4 rear, 3 middle, 5 front stations on a continuous single floor. No stairs or raised coordinator platform. Stable 360px desktop panel (320px medium, 420px wide); a single column below 800px.
 - Color: anthracite floor and panels, OTOTR red selection/progress, purple environmental lighting only at the inspection lift. Actual company logo reused, not regenerated.
 - Imagery: generated 1536 × 1024 architectural scene; no placeholders, embedded fake percentages or UI screenshot background.
-- Copy/content: existing ERP names/IDs mapped explicitly. Partner Management remains FRA; Raportör retains GUARD/RAP-01 mapping. Missing owners, progress, KPI scope and API access are visible, not assumed zero.
+- Copy/content: existing ERP names/IDs mapped explicitly. Franchise Yönetimi remains FRA; Raportör retains GUARD/RAP-01 mapping. Missing owners, progress, KPI scope and API access are visible, not assumed zero.
 
 ## Interaction checks
 
