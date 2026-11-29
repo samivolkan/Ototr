@@ -31,5 +31,5 @@ let attempts=0;const boot=setInterval(()=>{let ready=false;try{ready=!!(window.O
 setInterval(()=>{if(!document.hidden)load(true);},30000);
 // Print the dialog in document flow so long reports can span multiple pages.
 let printState=null;
-window.addEventListener('beforeprint',()=>{const dialog=$('#detail');if(dialog.open&&dialog.matches(':modal')){printState={scroll:dialog.scrollTop,focus:document.activeElement};dialog.close();dialog.setAttribute('open','');}});
-window.addEventListener('afterprint',()=>{if(!printState)return;const saved=printState;printState=null;const dialog=$('#detail');dialog.removeAttribute('open');dialog.showModal();dialog.scrollTop=saved.scroll;if(saved.focus?.isConnected)saved.focus.focus({preventScroll:true});});
+window.addEventListener('beforeprint',()=>{const dialog=$('#detail');if(dialog.open&&dialog.matches(':modal')){printState={scroll:dialog.scrollTop,focus:document.activeElement,expanded:[...dialog.querySelectorAll('.report-section:not([open]),.rd-task:not([open]),.rd-info:not([open])')]};printState.expanded.forEach(el=>el.open=true);dialog.close();dialog.setAttribute('open','');}});
+window.addEventListener('afterprint',()=>{if(!printState)return;const saved=printState;printState=null;const dialog=$('#detail');saved.expanded.forEach(el=>el.open=false);dialog.removeAttribute('open');dialog.showModal();dialog.scrollTop=saved.scroll;if(saved.focus?.isConnected)saved.focus.focus({preventScroll:true});});
