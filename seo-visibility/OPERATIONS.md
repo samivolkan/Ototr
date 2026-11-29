@@ -48,8 +48,18 @@ Durdurma: yetkili yönetici `cron.unschedule('ototr-seo-gbp-hourly')` çağırı
 
 Prototype testleri ve üretim build'i ayrıca çalıştırılır. Yayın sonrası yetkili ERP'de günlük/aylık grafik, üç gerçek veri alt bölümü, mobil menü ve masaüstü doğrulanır. Özel rapor içeren ekran görüntüsü veya rapor dosyası repoya eklenmez.
 
-## Chat / API ayarları — 29 Kasım 2026
-ERP > SEO ve Görünürlük > Gerçek veri merkezi > Chat / API ayarları.
-`seo-chat-settings` yalnız mevcut Google bağlantı sahibi veya sunucu yönetici listesindeki doğrulanmış ERP kullanıcısına status/save/delete açar. OpenAI anahtarı sunucuda HKDF ile ayrı türetilmiş AES-GCM anahtarıyla şifrelenir; master mevcut GOOGLE_TOKEN_ENCRYPTION_KEY değeridir. Master rotasyonu bu kayıtları da gözetmelidir. Tablo RLS etkindir; anon/authenticated erişimi kaldırılmıştır. API yalnız kayıt var/yok ve zaman bilgisi döndürür; log veya tarayıcı deposuna anahtar yazılmaz.
-Bu sürüm anahtar saklama içindir; OpenAI çağrısı, anahtar geçerlilik testi veya reklam rapor bağlantısı yapmaz. Kayıtlı anahtar, reklam hesabı bağlı demek değildir. Gerçek anahtar kullanıcı tarafından ERP'de girilir. İptal: panelden anahtarı sil. Kod geri alma: ilgili yayın commitini geri al; özel tabloyu silme.
-Doğrulama: node --test tests/seo-chat-settings.test.mjs tests/seo-reporting.test.mjs tests/seo-erp-integration.test.mjs
+## ChatGPT reklam takibi — 29 Kasım 2026
+ERP > SEO ve Görünürlük > Gerçek veri merkezi > ChatGPT reklamları.
+`seo-chat-settings` mevcut Google bağlantı sahibi veya sunucu yönetici listesindeki doğrulanmış ERP kullanıcısına status/save/delete/sync açar. Anahtar HKDF ile ayrı türetilmiş AES-GCM anahtarıyla şifrelenir; master mevcut GOOGLE_TOKEN_ENCRYPTION_KEY değeridir. Master rotasyonu bu kayıtları da gözetmelidir. Anahtar ve rapor tablolarında RLS etkin; anon/authenticated doğrudan erişimi kapalıdır.
+
+Kayıtlı Ads anahtarı yalnız sunucuda çözülür; yalnız https://api.ads.openai.com/v1 üzerinde GET /ad_account, GET /campaigns ve GET /ad_account/insights çağrılır. HTTP yönlendirmesi izlenmez. Bütçe/reklam/dönüşüm olayı yazılmaz. Ham API hatası, anahtar veya şifreli anahtar istemciye gönderilmez.
+
+Son 30 gün (bugün dahil), hesabın saat dilimi ve para birimi; hesap toplamları, kampanya toplamları ve günlük kampanya satırları ayrı tutulur. CTR oran olarak alınır ve yüzde gösterilir. CPC API değeridir; güncel harcama/tıklama oranıyla yeniden üretilmez. Gelir/ROAS yok. Dönüşümler 30 gün tıklama + 1 gün görüntüleme, ad_event_time temellidir. Eksik değer null kalır. Kampanya bütçesi mikro birimden dönüştürülür, harcama ana para birimidir.
+
+Sayfalama tamamlanmadan rapor kaydedilmez. Mükerrer gün/kampanya, kapsam dışı tarih/kampanya, negatif/geçersiz metrik reddedilir. Hata halinde önceki başarılı rapor korunur ve son hata gösterilir; bir saatten eski rapor uyarılır. Anahtar değişiminde eski anahtarın raporu gösterilmez. Sunucu kilidi 3 dakika; aynı anahtarla en az 1 dakika yenileme aralığı.
+
+ChatGPT reklamları bölümü görünürken 15 dakikada bir ve her açılışta yenileme denenir; manuel Verileri yenile vardır. Tarayıcı kapalıyken ChatGPT Ads için ayrı cron yoktur. GBP saatlik işi değişmedi.
+
+Kontrol: node --test tests/seo-chat-settings.test.mjs tests/seo-chat-reporting.test.mjs tests/seo-reporting.test.mjs tests/seo-erp-integration.test.mjs
+Kaynak: https://developers.openai.com/ads/reporting ve https://developers.openai.com/ads/api-reference/insights
+Geri alma: önce frontend yayın commitini geri al, sonra önceki Edge Function dosyalarını dağıt. Özel tabloları silme. Anahtarı panelden silmek rapor erişimini durdurur.

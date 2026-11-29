@@ -1,7 +1,8 @@
+import {loadReporting} from './reporting.mjs';
 const cors = {'Access-Control-Allow-Origin':'https://samivolkan.github.io','Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST,OPTIONS','Cache-Control':'no-store'};
 const out = (body,status=200) => new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
 const checked = result => { if(result.error) throw Error('DATABASE_ERROR'); return result.data; };
-export function createHandler(db,env){
+export function createHandler(db,env,reportLoader=loadReporting){
  return async req => {
   if(req.method==='OPTIONS') return new Response('ok',{headers:cors});
   if(req.method!=='POST') return out({error:'METHOD_NOT_ALLOWED'},405);
@@ -16,7 +17,7 @@ export function createHandler(db,env){
    const raw=await req.text();
    if(raw.length>4096) return out({error:'INVALID_INPUT'},400);
    let body; try {body=JSON.parse(raw);} catch {return out({error:'INVALID_INPUT'},400);}
-   if(!body||!['status','save','delete'].includes(body.action)) return out({error:'INVALID_ACTION'},400);
+   if(!body||!['status','save','delete','sync'].includes(body.action)) return out({error:'INVALID_ACTION'},400);
    if(body.action==='save'){
     const secret=typeof body.apiKey==='string'?body.apiKey.trim():'';
     if(!/^sk-[A-Za-z0-9_-]{20,1024}$/.test(secret)) return out({error:'INVALID_KEY_FORMAT'},400);
@@ -31,7 +32,8 @@ export function createHandler(db,env){
    }
    if(body.action==='delete') checked(await db.from('seo_api_credentials').delete().eq('id','openai'));
    const record=checked(await db.from('seo_api_credentials').select('updated_at').eq('id','openai').maybeSingle());
-   return out({configured:!!record,updatedAt:record?.updated_at||null,reportingConnected:false});
+   const reporting=record?await reportLoader(db,env,record,body.action):null;
+   return out({configured:!!record,updatedAt:record?.updated_at||null,reportingConnected:!!reporting?.payload&&!reporting?.lastError,reporting});
   } catch { return out({error:'SETTINGS_SERVICE_ERROR'},503); }
  };
 }
