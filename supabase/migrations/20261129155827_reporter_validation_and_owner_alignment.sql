@@ -93,4 +93,3 @@ with owners as (select distinct d.owner_id from app_private.office_decision_desk
 update app_private.reporter_settings set owner_id=(select owner_id from owners limit 1) where singleton and owner_id is null and (select count(*) from owners)=1;
 
 ;
-

@@ -182,4 +182,3 @@ grant execute on function public.office_reporter(text,jsonb,uuid) to authenticat
 select cron.schedule('ototr-reporter','*/5 * * * *','select app_private.reporter_tick()');
 
 ;
-

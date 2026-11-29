@@ -38,6 +38,12 @@ begin
  if (select status from app_private.reporter_reports where id=(r->>'id')::uuid)<>'decided' then raise exception 'Decision not stored';end if;
  caught:=false;begin perform public.office_reporter('save',jsonb_build_object('version',-1,'config',d->'config'),gen_random_uuid());exception when others then caught:=true;end;
  if not caught then raise exception 'Stale configuration accepted';end if;
+ insert into app_private.reporter_reports(period,period_start,period_end,created_at,status,snapshot,config_version)
+ values('daily','1999-12-31','2000-01-01','2000-01-01','decision_pending','{"sections":[]}',1);
+ insert into app_private.reporter_reports(period,period_start,period_end,status,snapshot,config_version)
+ select 'daily','2000-01-01'::date+i,'2000-01-02'::date+i,'management_presented','{"sections":[]}'::jsonb,1 from generate_series(0,90) i;
+ d:=public.office_reporter();
+ if not exists(select 1 from jsonb_array_elements(d->'reports') x where x->>'period_start'='1999-12-31') then raise exception 'Old pending decision disappeared';end if;
  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
  caught:=false;begin perform public.office_reporter();exception when insufficient_privilege then caught:=true;end;
  if not caught then raise exception 'Unauthorized read accepted';end if;
