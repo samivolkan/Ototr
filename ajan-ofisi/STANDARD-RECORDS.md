@@ -64,8 +64,24 @@ Kalan dakika = max(0, günlük bütçe − bugün harcanan − tüm bekleyen kar
 
 Varsayılan dosya `runtime/data/standard-records/records.json`; mevcut gitignore kapsamında. Görev + karar + koşu tek dosyada atomik değiştirilir. Süreçler arası kilit, geçici dosya, fsync ve rename kullanılır. Hatalı işlem eski kaydı değiştirmez. Bozuk dosya otomatik sıfırlanmaz. 32 MB sınırında arşivleme gerekir. Süreç çökmesinden kalan kilit otomatik silinmez; sahibi olan süreç durduktan sonra operatör incelemesi gerekir.
 
-Bu bir yerel servis kütüphanesidir. Mevcut HTTP sunucusuna uç nokta, arayüz, gerçek ajan adaptörü veya eski kayıt göçü eklenmemiştir. Kaynak kod planları, demo işleri ve mevcut farklı görev modelleri bu deftere otomatik alınmaz. Böylece eski kayıtlar iş görevi gibi gösterilmez. Mevcut FIN/FRA ve SEO yetkileri değiştirilmemiştir.
+Yerel servis, mevcut HTTP sunucusundaki /api/records uç noktalarına ve records.html kayıt masasına bağlıdır. Eski kayıtlar otomatik taşınmaz. Kaynak kod planları, demo işleri ve mevcut farklı görev modelleri bu deftere otomatik alınmaz. Böylece eski kayıtlar iş görevi gibi gösterilmez. Mevcut FIN/FRA ve SEO yetkileri değiştirilmemiştir.
 
-`aktor` güvenilir yerel çağıran tarafından sağlanır; bu bir oturum/kimlik doğrulama sistemi değildir. HTTP'ye bağlanmadan önce sunucu kimliğini aktöre eşleyen yetki katmanı gerekir. Kanıt URL'si açılmaz ve içeriğinin doğruluğu otomatik ispatlanmaz. Ham kaynak saklanmasa da bulgu/kanıt/karar metinleri kişisel veri içerebilir: veri minimizasyonu ve işletim sistemi erişim izinleri çağıranın sorumluluğundadır. Dosya şifreleme, merkezi yedekleme, otomatik arşivleme ve dağıtık veri tabanı bu teslimde yoktur.
+`aktor`, HTTP istek gövdesinden alınmaz; sunucudaki 8 saatlik yerel oturumdan belirlenir. Yerel operatör rol seçebilir: bu kurumsal kimlik doğrulama değildir ve sunucu yalnız 127.0.0.1 üzerinde dinler. Host, Origin, JSON içerik türü ve oturum tokeni denetlenir. Ağ üzerinden çok kullanıcılı açılmadan önce gerçek kimlik doğrulama gerekir. Kanıt URL'si açılmaz ve içeriğinin doğruluğu otomatik ispatlanmaz. Ham kaynak saklanmasa da bulgu/kanıt/karar metinleri kişisel veri içerebilir: veri minimizasyonu ve işletim sistemi erişim izinleri çağıranın sorumluluğundadır. Dosya şifreleme, merkezi yedekleme, otomatik arşivleme ve dağıtık veri tabanı bu teslimde yoktur.
 
 Ajv kaynakları: [JSON Schema](https://ajv.js.org/json-schema.html), [tarih biçimleri](https://ajv.js.org/guide/formats.html).
+
+
+## Ekran ve mevcut ajan entegrasyonu — 29 Kasım 2026
+
+- `records.html`: 19 mevcut uzman + OPS-01, bağlı kaynak durumu, çıktı dosyası doğrulama, görev ataması, kanıt, yönetici doğrulaması, Sami kararları ve günlük özet.
+- Ajan Ofisi, Yönetim Masası, GM Koordinatör, Operasyon, SEO, Yorum ve Franchise ekranlarından kayıt masasına bağlantı vardır. Uzman ayrıntısı ilgili ajan filtresini açar. Eski demo ve eski kuyruklar ayrı kalır; kayıt masası kendi sayacını gösterir.
+- Operasyon ekranındaki **Standart çıktı aktar** yalnız taze ERP gözlemini kabul eder. Araç/plaka/personel adı aktarılmaz; araç sayısı, aşama sayısı, sorumlusu eksik ve bekleme nedeni bulunan aşama sayısı taşınır. Şube kodu operatörden alınır. Boş gerçek listede SORUN_YOK; demo kaydında aktarım reddi uygulanır.
+- SEO ekranındaki **Standart kayıt masasına aktar** son teslimi seçilen mevcut SEO uzmanına bağlar. Kaynak yerel insan teslimidir; harici kaynak doğrulanmış gibi gösterilmez, güven 0 olarak kaydedilir. Mevcut görev kabulü standart görev doğrulaması sayılmaz.
+- Diğer mevcut ajanlar aynı `{cikti,girdi}` paketiyle kayıt masasına çıktı iletebilir. Gerçek çıktı üreten bağlantısı olmayan ajanlar Bağlantı eksik görünür. Yeni ajan veya arka plan çalıştırıcısı eklenmez.
+- Yerel ekranlarda aktarım doğrudan yerel HTTP kaydına gider. GitHub Pages üzerinde gizli yerel dosyalara erişim olmadığı için paket indirilir ve yerel masada doğrulanarak alınır. Pages ekranı bağlı olmadığı durumda bunu açıkça bildirir; sahte başarı göstermez.
+- `girdi_hash` içeri alınan gerçek `girdi` JSON'undan tekrar hesaplanır. Sahte hash, bilinmeyen ajan, yanlış sorumlu, izinsiz rol ve eski görev revizyonu reddedilir. Yönetici kaynak ajanın mevcut yöneticisinden sunucuda atanır.
+- Yerel rol değişimi ve görev güncellemesi yarışmasını önlemek için işlem sırasında rol seçimi kilitlenir. Güncel kayıtlar işlemden sonra tekrar okunur.
+
+Çalıştırma: `npm ci --ignore-scripts`, `npm start`, ardından `http://127.0.0.1:8874/records.html`. Windows başlatıcısı da kayıt masasını açar. İşletim sistemi yeniden başlatıldığında yerel sunucuyu yeniden başlatmak gerekir; yeni başlangıç otomasyonu eklenmez.
+
+Testler: `npm run test:records`; tarayıcı için `OTOTR_PLAYWRIGHT` kurulu Playwright paket yoluna, `OTOTR_TEST_OUTPUT` ekran görüntüsü klasörüne işaret eder ve `npm run test:records:browser` çalıştırılır. Tarayıcı testleri geçici dizin kullanır, tüm dış ağ isteklerini engeller, sıfır dış ağ isteğini doğrular ve test kayıtlarını siler.
