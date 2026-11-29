@@ -399,11 +399,12 @@ export const scenes=[
       "SEO-01",
       "SEO-02",
       "SEO-03",
+      "SEO-04",
       "PLAN-SOC-01",
       "SALE-02"
     ],
     "headline": "Demo şube açıldı; takip yeni başlıyor.",
-    "story": "SEO-03 içerik taslağını, SEO ekibi şube sayfası kontrolünü, Sosyal Medya önerilen rolü açılış taslağını hazırlar. İnsan yayın onayı alınmış bir olay senaryoda gösterilir; içerik yayınlanmaz.",
+    "story": "SEO-04 kaynaklı gelişim önerisini, SEO-03 içerik taslağını, SEO ekibi şube sayfası kontrolünü, Sosyal Medya önerilen rolü açılış taslağını hazırlar. İnsan yayın onayı alınmış bir olay senaryoda gösterilir; içerik yayınlanmaz.",
     "actions": [
       "Şube sayfası ve konum bilgisi kontrol listesi",
       "Sosyal içerik: taslak → insan onayı → demo yayın olayı",
