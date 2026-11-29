@@ -21,6 +21,10 @@ scene.append(orbit);
 const radar=document.createElement('div');radar.className='office-wall-radar';
 radar.innerHTML='<div class="radar-mini-viewport"><iframe title="OTOTR Radar — hareketli Türkiye haritası" src="https://samivolkan.github.io/Ototr/radar/index.html#mp" loading="eager" tabindex="-1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="radar-open" href="https://samivolkan.github.io/Ototr/index.html#radar" target="_blank" rel="noopener noreferrer" aria-label="Radar ekranını büyüt veya ERP oturumu aç"></a>';
 scene.append(radar);
+// The auth gate initially hides the map, so native fragment scrolling may run too early.
+// Align only after the original same-origin page unlocks; never read or transfer credentials.
+const radarFrame=radar.querySelector('iframe');let radarAlignTimer;
+radarFrame.addEventListener('load',()=>{clearInterval(radarAlignTimer);let attempts=0;radarAlignTimer=setInterval(()=>{try{const doc=radarFrame.contentDocument,map=doc?.querySelector('#mp');if(map&&map.getBoundingClientRect().height>0&&!doc.documentElement.classList.contains('ototr-access-locked')){radarFrame.contentWindow.scrollTo(0,map.getBoundingClientRect().top+radarFrame.contentWindow.scrollY);clearInterval(radarAlignTimer);}}catch{clearInterval(radarAlignTimer);}if(++attempts>=60)clearInterval(radarAlignTimer);},250);});
 const radarViewport=radar.querySelector('.radar-mini-viewport');
 new ResizeObserver(()=>{radarViewport.style.setProperty('--radar-mini-x',String(radarViewport.clientWidth/900));radarViewport.style.setProperty('--radar-mini-y',String(radarViewport.clientHeight/390));}).observe(radarViewport);
 const panel=document.createElement('aside');panel.id='stationPanel';panel.className='office-operation-panel office-station-panel';panel.setAttribute('aria-label','Seçili birimin işleri');host.append(panel);
