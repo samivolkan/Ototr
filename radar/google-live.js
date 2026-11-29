@@ -19,6 +19,7 @@
   function sourceStatus() {
     document.body.classList.toggle('google-live', live());
     status.hidden = !live();
+    document.getElementById('map').setAttribute('aria-label', live() ? 'Google verileri · yalnız Bursa Nilüfer bağlı, diğer illerde veri yok' : 'Türkiye il bazlı demo ekspertiz haritası');
     const sub = document.querySelector('.sub');
     sub.innerHTML = live() ? 'Google · Nilüfer · <span id="clk"></span>' : '<i></i>Sentetik demo akışı · <span id="clk"></span>';
     if (!live()) return;
@@ -119,7 +120,7 @@
     } catch(e) { if(requestGeneration===generation){data=null;error=e.name==='TimeoutError'?'Google bağlantısı zaman aşımına uğradı.':e.message;} }
     finally {loading=false;if(live())refresh();}
   }
-  window.addEventListener('storage',()=>{generation++;data=null;attempted=0;error='Oturum değişti. Veriyi yenileyin.';if(live())refresh();});
+  window.addEventListener('storage',event=>{if(event.key!==null && event.key!=='sb-bsjkohwbtrfwrqcyhsfz-auth-token')return;generation++;data=null;attempted=0;error='Oturum değişti. Veriyi yenileyin.';if(live())refresh();});
   setInterval(()=>{if(live()&&!document.hidden)load();},30000);
   sourceStatus(); if(live())load();
 })();
