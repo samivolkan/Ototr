@@ -45,3 +45,12 @@ test('source accepts only requested same-origin messages from the opened ERP win
  popup.closed=true;timers[1]();assert.equal(changes.at(-1).observedAt,null);
  assert.ok(sent.every(x=>x.data.type==='ototr-operation-read'));
 });
+
+import {renderPerformance} from '../ajan-ofisi/kpi-performance-view.mjs';
+test('KPI display preserves reporting ownership and missing source states',()=>{
+ const perf=officeStations.find(s=>s.id==='PERF'),reporter=officeStations.find(s=>s.id==='GUARD');
+ assert.equal(perf.name,'KPI ve Performans');assert.equal(perf.href,'kpi-performance.html');assert.equal(perf.source,undefined);assert.equal(reporter.href,'reporter.html');
+ assert.match(renderPerformance([],false),/Rapor kaynağı doğrulanmadı/);
+ const reports=[{period:'daily',period_start:'2026-11-30',snapshot:{sections:[{name:'<script>test</script>',rows:[{branch:'b1',fresh:false,values:{count:99}}],metrics:[{id:'count',label:'İşlem'}],config:{goals:[{metric:'count',period:'daily',dimension:'branch',scope:'b1',value:10,direction:'min'}]}}]}}];
+ const html=renderPerformance(reports,true);assert.match(html,/Gerçekleşen Veri yok/);assert(!html.includes('<script>'));assert(!html.includes('<form'));assert(!html.includes('Gerçekleşen 99'));
+});

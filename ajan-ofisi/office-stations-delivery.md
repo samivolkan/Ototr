@@ -9,7 +9,7 @@
 | Merkez | İK | HR; gm-ik ayrıntı ekranı |
 | Merkez | Finans | FIN; Franchise–Finans teknik devir kayıtları |
 | Merkez | Franchise Yönetimi | FRA; mevcut Franchise uzmanları ve dosyaları |
-| Merkez | Raporlama ve Performans | PERF görünümü; Saha Satış hedef kayıt sayıları ve mevcut Raportör dönemsel KPI / hedef kayıtları |
+| Merkez | KPI ve Performans | PERF görünümü; kpi-performance.html üzerinden kaynaklı dönemsel KPI / hedef karşılaştırmaları; rapor üretmez |
 | Koordinasyon | Raportör | GUARD görsel düğümü, mevcut RAP-01 kayıtları ve reporter.html korunur |
 | Koordinasyon | Koordinatör | COO / COO-01; mevcut karar masası ve doğrulanmış devirler |
 | Koordinasyon | Görev Ajanı | TASK görünümü; mevcut TASK2 özet API’si ve isler panosu |
@@ -63,3 +63,10 @@ Yerleşim görseli built-in ImageGen ile kullanıcının referansından üretild
 - Oklar yalnız mevcut `office-handoffs-updated` kaynağındaki doğrulanmış, güncel tekil devirlerden gelir. Kaynaktan hedefe hareket eder. Ok veya etiketi aynı mevcut iş panelini açar; tamamlanan/eski kayıtlar mevcut kaynak kurallarıyla kaldırılır. HTML referansının örnek trafiği veya yorumları aktarılmamıştır.
 - Kontroller: 100 model/yetki/navigasyon testi başarılı. İzole Chromium ile 1672/1024/390 genişliklerinde 12 istasyon ve sabit panel; 1600/390 genişliklerinde iki doğrulanmış devir, doğru detay/yorum paneli, kayıt tamamlanınca ok temizleme; kamera döndürme, sıfırlama, yakınlaşma, görünüm değiştirme, WebGL kaybında yedek görünüm başarılı. Gerçek sistemde test yazması yapılmadı.
 - Eksik veri bağlantıları önceki teslimdeki gibi açıkça belirtilir. 3D sahne temsili geometridir; çalışanların fiziksel hareketlerini veya otomatik iş tamamlamayı iddia etmez.
+
+## KPI ve Performans ile görev ayrımı
+
+- KPI ve Performans (PERF): kaynaklı hedef/gerçekleşen/sapma ve kapsam kontrolü; iyileştirme önerisi. Salt okunur görünüm; yeni uzman veya yetki değildir. Ekranı `kpi-performance.html` ve ofis KPI panelidir.
+- Raportör (RAP-01): birim bulgularını günlük/haftalık/aylık raporda birleştirme, eksik kanıtı belirtme, düzeltme sürümleri ve yönetim sunumu geçmişi. Ekranı `reporter.html` olarak kalır. KPI ölçümünü yeniden sahiplenmez veya hedefi değiştirmez.
+- Koordinatör: analiz doğrulama, iç takip önceliği, düzeltme ve rapor sunum hazırlığı. Sami: işletme hedefi, bütçe, politika ve risk kabulü.
+- Raportör yapılandırmasındaki mevcut hedef kayıtları ortak veri kaynağı olarak korunur; bu arayüz ayrımı yeni hedef yazma/onay yetkisi vermez. Eksik veya bayat veri karşılaştırma dışıdır.
