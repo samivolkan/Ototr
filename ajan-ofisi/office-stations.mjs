@@ -1,4 +1,4 @@
-import {periods,states,compare,goalActual} from './reporter-model.mjs';
+import {reportPeriods as periods,states,compare,goalActual} from './reporter-model.mjs?v=live-review-1';
 import {officeStations,overallProgress,percentage,stageOrder} from './office-stations-model.mjs';
 import {createOperationSource} from './office-operation-source.mjs';
 import {taskProgress,taskStatus,taskTimes,duration,elapsed} from './branch-operations-model.mjs';

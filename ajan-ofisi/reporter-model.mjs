@@ -1,4 +1,6 @@
 export const periods={daily:'Günlük',weekly:'Haftalık',monthly:'Aylık'};
+export const reportPeriods={...periods,live:'Anlık yorum ajanı'};
+export function reportTitle(r){return r.snapshot?.title||`${reportPeriods[r.period]||r.period} yönetim raporu`;}
 export const states={coordinator_pending:'Koordinatör incelemesinde',revision_requested:'Düzeltme bekliyor',management_presented:'Yönetime sunuldu',decision_pending:'Karar bekliyor',decided:'Karar kaydedildi'};
 export const dimensions={network:'Tüm OTOTR',region:'Bölge',dealer:'Bayi',branch:'Şube',hq:'Genel merkez',channel:'Kanal',department:'Departman',employee:'Personel',service:'Hizmet / paket',reason:'Konu / neden',priority:'Önem',candidate_stage:'Aday aşaması',supplier:'Tedarikçi',device:'Cihaz'};
 const definitions=[
