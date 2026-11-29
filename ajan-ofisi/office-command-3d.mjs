@@ -1,7 +1,7 @@
 import * as THREE from './assets/three/three.module.min.js';
 import {OrbitControls} from './assets/three/OrbitControls.js';
 import {officeStations} from './office-stations-model.mjs';
-import {routes} from './office-handoff-model.mjs';
+import {routes} from './office-handoff-model.mjs?v=radar-arrows-20261130-2';
 const host=document.querySelector('#office3d');host.innerHTML='<div id="threeLabels"></div><div class="three-navigation"><button data-three-turn="-1" aria-label="Ofisi sola döndür">Sola döndür</button><button data-three-reset>Önden görünüm</button><button data-three-turn="1" aria-label="Ofisi sağa döndür">Sağa döndür</button><button data-three-zoom="-1" aria-label="Ofisi yakınlaştır">+</button><button data-three-zoom="1" aria-label="Ofisi uzaklaştır">−</button></div><p class="three-help">Sürükle: döndür · İki parmak: yakınlaş · İstasyon veya oka tıkla: işi aç</p><p id="threeError" role="status"></p>';
 const labels=host.querySelector('#threeLabels'),points=[],pickables=[],stationPoints=new Map();
 let floorOrbit,scene,camera,renderer,controls,visible=false,started=false,frame=0,flows=[],latestRows=[],flowStamp='',failed=false;

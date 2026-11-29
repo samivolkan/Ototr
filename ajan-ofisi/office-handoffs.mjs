@@ -1,4 +1,4 @@
-import {desks,reviewHandoffs,financeHandoffs,activeHandoffs,routes,routePath} from './office-handoff-model.mjs?v=reporter-1';
+import {desks,reviewHandoffs,financeHandoffs,activeHandoffs,routes,routePath} from './office-handoff-model.mjs?v=radar-arrows-20261130-2';
 import {franchiseOfficeRequest} from './franchise-desk-model.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scene=document.querySelector('#scene'),host=document.querySelector('.office-command');document.body.classList.add('unified-handoffs');
