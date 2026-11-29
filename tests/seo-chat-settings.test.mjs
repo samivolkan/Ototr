@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHandler} from '../supabase/functions/seo-chat-settings/handler.mjs';
 function fixture(user='owner',fail=false){
  let record=null,calls=[];
- const db={auth:{getUser:async()=>({data:{user:user?{id:user}:null},error:!user})},from(table){
+ const db={rpc:async()=>({data:{active:true}}),auth:{getUser:async()=>({data:{user:user?{id:user}:null},error:!user})},from(table){
   let operation='select';const query={select(fields){calls.push(fields);return query;},eq(){return query;},maybeSingle:async()=>({data:table==='google_business_connections'?{connected_by:'owner'}:record?{updated_at:record.updated_at}:null}),upsert:async(value)=>{if(!fail)record=value;return {error:fail}},delete(){operation='delete';return query},then(resolve){if(operation==='delete')record=null;resolve({data:null})}};return query;
  }};
  const handle=createHandler(db,n=>n==='GOOGLE_TOKEN_ENCRYPTION_KEY'?btoa('x'.repeat(32)):'',async()=>null);

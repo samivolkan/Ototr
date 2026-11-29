@@ -12,7 +12,7 @@ export function reportingError(code){
 export function ChatReport({reporting}){
  const [selected,setSelected]=useState('all'),[metric,setMetric]=useState('impressions'),[page,setPage]=useState(0);
  const p=reporting?.payload,error=reporting?.lastError;
- const stale=p&&Date.now()-Date.parse(reporting.lastSuccessAt)>3600000;
+ const stale=p&&Date.now()-Date.parse(reporting.lastSuccessAt)>2*3600000;
  if(!p)return <Panel title="ChatGPT reklam takibi" subtitle="Gerçek hesap ve kampanya verileri"><div style={{padding:'0 20px 20px'}}><Badge tone="amber">{error?'Rapor erişimi sağlanamadı':'Rapor bekleniyor'}</Badge><Note tone="amber">{error?reportingError(error):'Verileri yenile düğmesiyle kayıtlı anahtarın reklam hesabına erişimini doğrulayın.'}</Note>{error&&<p>Kontrol kodu: {error} · Son deneme: {time(reporting.lastAttemptAt)}</p>}<p>Bağlantı kurulana kadar örnek harcama veya kampanya rakamı gösterilmez.</p></div></Panel>;
  const money=n=>n==null?'—':new Intl.NumberFormat('tr-TR',{style:'currency',currency:p.account.currency}).format(n);
  const choice=p.campaigns.some(c=>c.id===selected)?selected:'all';

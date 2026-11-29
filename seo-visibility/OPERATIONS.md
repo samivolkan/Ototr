@@ -56,10 +56,13 @@ Kayıtlı Ads anahtarı yalnız sunucuda çözülür; yalnız https://api.ads.op
 
 Son 30 gün (bugün dahil), hesabın saat dilimi ve para birimi; hesap toplamları, kampanya toplamları ve günlük kampanya satırları ayrı tutulur. CTR oran olarak alınır ve yüzde gösterilir. CPC API değeridir; güncel harcama/tıklama oranıyla yeniden üretilmez. Gelir/ROAS yok. Dönüşümler 30 gün tıklama + 1 gün görüntüleme, ad_event_time temellidir. Eksik değer null kalır. Kampanya bütçesi mikro birimden dönüştürülür, harcama ana para birimidir.
 
-Sayfalama tamamlanmadan rapor kaydedilmez. Mükerrer gün/kampanya, kapsam dışı tarih/kampanya, negatif/geçersiz metrik reddedilir. Hata halinde önceki başarılı rapor korunur ve son hata gösterilir; bir saatten eski rapor uyarılır. Anahtar değişiminde eski anahtarın raporu gösterilmez. Sunucu kilidi 3 dakika; aynı anahtarla en az 1 dakika yenileme aralığı.
+Sayfalama tamamlanmadan rapor kaydedilmez. Mükerrer gün/kampanya, kapsam dışı tarih/kampanya, negatif/geçersiz metrik reddedilir. Hata halinde önceki başarılı rapor korunur ve son hata gösterilir; iki saatten eski rapor uyarılır. Anahtar değişiminde eski anahtarın raporu gösterilmez. Sunucu kilidi 3 dakika; aynı anahtarla en az 1 dakika yenileme aralığı.
 
-ChatGPT reklamları bölümü görünürken 15 dakikada bir ve her açılışta yenileme denenir; manuel Verileri yenile vardır. Tarayıcı kapalıyken ChatGPT Ads için ayrı cron yoktur. GBP saatlik işi değişmedi.
+ChatGPT reklamları bölümü görünürken 15 dakikada bir ve her açılışta yenileme denenir; manuel Verileri yenile vardır. Tarayıcı kapalıyken de `ototr-seo-chat-hourly` işi her saatin 30. dakikasında aynı veriyi alır. GBP saatlik işi değişmedi.
 
-Kontrol: node --test tests/seo-chat-settings.test.mjs tests/seo-chat-reporting.test.mjs tests/seo-reporting.test.mjs tests/seo-erp-integration.test.mjs
+Saatlik iş: `app_private.dispatch_seo_chat_sync()` → `seo-chat-settings` worker. Ayrı worker anahtarı Vault'ta; yalnız SHA-256 özeti özel cache tablosunda. Worker anahtarı yalnız rapor yeniler; durum okuma, anahtar kaydetme/silme yetkisi vermez. Yanıt rapor veya anahtar içermez. `last_worker_attempt_at`, `last_worker_success_at`, `last_worker_status`, `last_worker_error` arka plan işinin kanıtıdır. Cron başarılı görünmesi yalnız HTTP kuyruğuna teslimi doğrular; gerçek veri alımı son worker başarısı ve HTTP 200 ile doğrulanır. Kilit nedeniyle atlanan iş başarı zamanını değiştirmez; silinmiş anahtarla `no_key` döner.
+Durdurma: `cron.unschedule('ototr-seo-chat-hourly')` ve `seo_chat_report_cache.worker_enabled=false`. Diğer cron işleri değişmez. Zamanlayıcı durumunu panel servisinin `schedule` alanı bildirir.
+
+Kontrol: node --test tests/seo-chat-worker.test.mjs tests/seo-chat-settings.test.mjs tests/seo-chat-reporting.test.mjs tests/seo-reporting.test.mjs tests/seo-erp-integration.test.mjs
 Kaynak: https://developers.openai.com/ads/reporting ve https://developers.openai.com/ads/api-reference/insights
 Geri alma: önce frontend yayın commitini geri al, sonra önceki Edge Function dosyalarını dağıt. Özel tabloları silme. Anahtarı panelden silmek rapor erişimini durdurur.
