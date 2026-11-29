@@ -17,3 +17,13 @@ document.addEventListener('click',e=>{const tab=e.target.closest('[data-view]');
 $('#closeDetail').onclick=()=>$('#detail').close();$('#detail').addEventListener('close',()=>reload());$('#detail').addEventListener('input',e=>e.target.setCustomValidity?.('')); window.addEventListener('storage',e=>{if(e.key==='ototr-seo-workspace-v1'){if($('#detail').open){status('Başka sekmede kayıt değişti. Kaydetmeden önce pencereyi kapatıp görevi yeniden aç.');}else reload();}});reload();view(['review','education'].includes(new URLSearchParams(location.search).get('view'))?new URLSearchParams(location.search).get('view'):'new');
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-task-knowledge]');if(!b)return;const t=state.tasks.find(t=>t.id===b.dataset.taskKnowledge);if(!t)return;b.disabled=true;try{const result=await knowledgeRequest('context',{query:t.task,branch:t.knowledgeBranch||'all',agent:t.knowledgeAgent||'all'});$('#knowledgeTaskResult').innerHTML=result.sources.length?'<p>Güncel onaylı bilgiler; otomatik ajan çağrısı yapılmadı.</p><pre>'+esc(contextText(result))+'</pre>':'<p>Uygun onaylı kaynak yok. Eğitim bölümünden bilgi ekleyip onaylayın.</p>';}catch(err){$('#knowledgeTaskResult').textContent=err.message;}finally{b.disabled=false;}});
+
+function prepareResearch(){
+ if(form.elements.task.value.trim()||form.elements.source.value.trim()){status('Mevcut taslağın korunuyor. Alanları temizledikten sonra araştırma şablonunu seçebilirsin.');return;}
+ form.elements.task.value='SEO-04: Verdiğim kaynağın en fazla 3 iddiasını güncel birincil kaynaklarla doğrula. OTOTR SEO, Ads veya web sitesi için uygunluğunu değerlendir. Hedef ajan, kanıt, risk, maliyet, başlangıç ölçümü, başarı/durdurma koşulu ve geri alma adımı içeren deneme önerisi hazırla. Erişilemeyen içerik için okundu iddiasında bulunma. Onaylanacak eğitim taslağını ayrıca sun.';
+ form.elements.output.value='Geliştirme planı';form.elements.knowledgeAgent.value='SEO-04';
+ form.dispatchEvent(new Event('input',{bubbles:true}));view('new');form.elements.source.focus();
+ status('SEO-04 şablonu hazır. Kaynak bağlantısını veya metnini ve teslim tarihini ekle. Kaydetmek otomatik araştırma başlatmaz.');
+}
+$('#researchTemplate').addEventListener('click',prepareResearch);
+if(new URLSearchParams(location.search).get('agent')==='SEO-04')prepareResearch();

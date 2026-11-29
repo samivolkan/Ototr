@@ -7,3 +7,5 @@ Durum: Beklemede
 - SEO-03 · Sosyal Medya ve SEO İçerik Ajanı: Blog ve LinkedIn taslakları
 
 Yönetici aynı kaynak/konu tekrarını birleştirir, farklı kanıt veya çelişkiyi silmez. Özet yalnız koordinatöre gider.
+
+- SEO-04 · Araştırma ve Gelişim: SEO, Ads ve web kaynak doğrulaması; deney ve ajan gelişim önerileri. Otomatik çalıştırıcı bağlı değildir.

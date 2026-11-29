@@ -1,5 +1,5 @@
 export const categories={knowledge:'Bilgi',brand:'Marka kuralı',example:'Onaylı örnek',correction:'Düzeltme'};
-export const agents=['all','SEO-01','SEO-02','SEO-03'];
+export const agents=['all','SEO-01','SEO-02','SEO-03','SEO-04'];
 export function validateContent(input={}){
  const get=(k,max,required=false)=>{const v=String(input[k]??'').trim();if((required&&!v)||v.length>max)throw Error('INVALID_'+k.toUpperCase());return v;};
  const c={title:get('title',180,true),body:get('body',20000,true),category:get('category',30,true),branch:get('branch',100,true),agent:get('agent',30,true),source_url:get('source_url',1500),valid_until:get('valid_until',10),change_note:get('change_note',1500,true)};

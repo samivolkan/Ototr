@@ -166,6 +166,11 @@
           "id": "SEO-03",
           "name": "Sosyal Medya ve SEO İçerik Ajanı",
           "scope": "Doğrulanmış saha vakalarından blog ve LinkedIn taslakları; Codex’te talep üzerine"
+        },
+        {
+          "id": "SEO-04",
+          "name": "Araştırma ve Gelişim Ajanı",
+          "scope": "SEO, Ads ve web kaynaklarını doğrular; ajanlar için kanıtlı gelişim ve ölçülebilir deneme önerileri hazırlar. Talep üzerine; otomatik çalıştırıcı bağlı değil."
         }
       ]
     }

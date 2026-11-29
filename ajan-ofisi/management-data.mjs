@@ -240,7 +240,13 @@ export default {
           "name": "Sosyal Medya ve SEO İçerik Ajanı",
           "scope": "Saha vakalarından blog ve LinkedIn taslakları",
           "deliverable": "Uzman incelemesine ve yayın onayına sunulan içerik"
-        }
+        },
+        {
+          "id": "SEO-04",
+          "name": "Araştırma ve Gelişim Ajanı",
+          "scope": "SEO, Ads ve web kaynaklarını doğrular; ajanlar için kanıtlı gelişim ve ölçülebilir deneme önerileri hazırlar. Talep üzerine; otomatik çalıştırıcı bağlı değil.",
+          "deliverable": "Kaynak doğrulaması, hedef ajan, deney planı, onay ve sonuç değerlendirmesi"
+}
       ]
     },
     {
