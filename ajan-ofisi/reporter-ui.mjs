@@ -1,4 +1,4 @@
-import {renderReportDetail} from './reporter-detail.mjs?v=design-1';
+import {renderReportDetail} from './reporter-detail.mjs?v=compact-1';
 import{catalog,periods,reportPeriods,reportTitle,states,dimensions,defaults,validateConfig,compare,goalActual}from'./reporter-model.mjs?v=live-review-1';
 import{reporterRpc}from'./reporter-api.mjs?v=live-review-1';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
