@@ -1,0 +1,22 @@
+// Presentation mapping only. Existing agent IDs, permissions and reporting lines are unchanged.
+export const officeStations = [
+ {id:'HR',name:'İK',row:'Merkez birimleri',point:[24,27],href:'../gm-ik/',role:'Personel, organizasyon ve eğitim kayıtlarının takibi.',gap:'Kişi bazlı görev ve izin özeti bu ofise bağlı değil.'},
+ {id:'FIN',name:'Finans',row:'Merkez birimleri',point:[42,27],source:'franchise',href:'franchise-specialist.html',role:'Bayi tahsilat ve royalty süreçleri; Franchise kaynaklı teknik devirlerin takibi.',gap:'Finans devri tahsilatın gerçekleştiği anlamına gelmez. Para kararları Sami onayındadır.'},
+ {id:'FRA',name:'Partner Yönetimi',row:'Merkez birimleri',point:[60,27],source:'franchise',href:'franchise-specialist.html',role:'Mevcut Franchise ekibi: aday, bayi açılışı ve birimler arası aktarım.',gap:'Partner Yönetimi görünen addır; FRA kimliği ve mevcut Franchise kayıtları korunur.'},
+ {id:'PERF',name:'Raporlama ve Performans',row:'Merkez birimleri',point:[78,27],source:'sales',href:'operations-center.html',role:'Şube ve ekip KPI’ları, hedef gerçekleşmeleri ve dönemsel performans.',gap:'Hedef kayıt sayısı başarı oranı değildir. Dönemsel KPI ve hedef karşılaştırmaları mevcut Raportör kayıtlarından, doğrulanmış kapsamda gösterilir.'},
+ {id:'GUARD',name:'Raportör',row:'Koordinasyon',point:[24,51],href:'reporter.html',role:'Eksik kanıtı, kural ihlalini ve operasyon riskini Koordinatöre raporlar. Planı veya kodu değiştirmez.'},
+ {id:'COO',name:'Koordinatör',row:'Koordinasyon',point:[50,55],href:'decision-desk.html',role:'Ekip çıktılarını izler, inceleme ve onayları toplar. Mevcut yetki sınırları korunur.'},
+ {id:'TASK',name:'Görev Ajanı',row:'Koordinasyon',point:[77,51],source:'task2',href:'../isler/',role:'Görev atamalarını, kabul durumunu, süreleri ve gecikmeleri takip eder.',gap:'Özet kaynağı kişi adlarını ve tekil görev detaylarını içermez. Ayrıntılar mevcut görev panosunda.'},
+ {id:'REV',name:'Yorum Yönetimi',row:'Günlük icra',point:[13,82],href:'review-team.html',role:'Yorum, yanıt taslağı ve insan incelemesi. Mevcut gönderim kuralları geçerlidir.'},
+ {id:'OPS',name:'Ekspertiz Operasyonu',row:'Günlük icra',point:[32,89],href:'branch-operations.html',role:'Kabul, teknik testler, rapor hazırlığı, sunum ve rapor teslimi. Ekspertiz bulgularına müdahale etmez.'},
+ {id:'SALE',name:'Saha Satış',row:'Günlük icra',point:[52,82],source:'sales',href:'../saha-satis/?v=v2-main',role:'Saha görevlerini, ziyaretleri ve süre aşımını izler.',gap:'Özet kayıtları kişi bazlı görev ilerlemesi içermez; mevcut Saha Satış ekranından incelenir.'},
+ {id:'COM',name:'Müşteri Şikayetleri',row:'Günlük icra',point:[69,82],href:'../gm-sikayet/index.html',role:'Şikayet incelemesi, kanıt ve çözüm takibi.',gap:'Canlı şikayet iş listesi ofis paneline bağlı değil.'},
+ {id:'SEO',name:'SEO, Web ve Ads',row:'Günlük icra',point:[87,82],href:'seo-workspace.html',role:'Teknik SEO, içerik, web geliştirme ve Ads önerilerinin hazırlanması.',gap:'Ads bağlantısı hazır değil. Yerel görevler otomatik çalışan ajan kanıtı değildir.'}
+];
+export const percentage = value => typeof value==='number' && Number.isFinite(value) && value>=0 && value<=100 ? value : null;
+export const overallProgress = car => percentage(car?.erpProgress?.pct);
+export function validOperationSnapshot(value,now=Date.now()) {
+ const at=Date.parse(value?.observedAt);
+ return value?.ok===true && Array.isArray(value.cases) && Number.isFinite(at) && now-at<=90000 && at<=now+30000 && value.cases.every(c=>typeof c.id==='string'&&typeof c.plate==='string'&&Array.isArray(c.tasks));
+}
+export const stageOrder=['intake','body','mechanical','presentation','delivery'];

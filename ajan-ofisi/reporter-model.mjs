@@ -32,3 +32,7 @@ export function validateConfig(c){
 }
 export function compare(actual,target,direction='min'){if(actual===null||actual===undefined||target===null||target===undefined)return null;const delta=actual-target;return {delta,percent:target===0?null:delta/target*100,met:direction==='max'?actual<=target:actual>=target};}
 export function canTransition(state,action){return ({review:['coordinator_pending','revision_requested'],return:['coordinator_pending'],present:['coordinator_pending'],decide:['decision_pending']})[action]?.includes(state)||false;}
+
+export function goalActual(section,goal,previous=false){const rows=section[previous?'previous_rows':'rows']||[];let matched=rows.filter(r=>r.fresh===true);if(goal.dimension==='branch')matched=matched.filter(r=>r.branch===goal.scope||r.label===goal.scope);else if(goal.dimension==='region')matched=matched.filter(r=>r.region===goal.scope);else if(goal.dimension!=='network'||goal.scope!=='*')return null;
+ // A subset of branches cannot establish network or regional achievement.
+ if(goal.dimension!=='branch'||matched.length!==1)return null;return matched[0]?.values[goal.metric]??null;}
