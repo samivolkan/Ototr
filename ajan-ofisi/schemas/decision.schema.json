@@ -1,0 +1,191 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ototr:decision",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "konu": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 240,
+      "pattern": "\\S"
+    },
+    "kategori": {
+      "$ref": "ototr:common#/definitions/kategori"
+    },
+    "secenekler": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ad": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "artı": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "eksi": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "ad",
+          "artı",
+          "eksi"
+        ]
+      },
+      "maxItems": 10,
+      "minItems": 2
+    },
+    "oneri": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "risk": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "son_tarih": {
+      "$ref": "ototr:common#/definitions/zaman"
+    },
+    "ilgili_gorevler": {
+      "type": "array",
+      "items": {
+        "$ref": "ototr:common#/definitions/id"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "durum": {
+      "enum": [
+        "bekliyor",
+        "yanitlandi",
+        "iptal"
+      ]
+    },
+    "olusturma_zamani": {
+      "$ref": "ototr:common#/definitions/zaman"
+    },
+    "tahmini_dk": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 240
+    },
+    "yanit": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 3000,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "yanitlayan": {
+      "anyOf": [
+        {
+          "$ref": "ototr:common#/definitions/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "yanit_zamani": {
+      "anyOf": [
+        {
+          "$ref": "ototr:common#/definitions/zaman"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "harcanan_dk": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440
+    }
+  },
+  "required": [
+    "id",
+    "konu",
+    "kategori",
+    "secenekler",
+    "oneri",
+    "risk",
+    "son_tarih",
+    "ilgili_gorevler",
+    "durum",
+    "olusturma_zamani",
+    "tahmini_dk",
+    "yanit",
+    "yanitlayan",
+    "yanit_zamani",
+    "harcanan_dk"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "durum": {
+            "const": "yanitlandi"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "yanit": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 3000,
+            "pattern": "\\S"
+          },
+          "yanitlayan": {
+            "const": "SAMI"
+          },
+          "yanit_zamani": {
+            "$ref": "ototr:common#/definitions/zaman"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "yanit": {
+            "type": "null"
+          },
+          "yanitlayan": {
+            "type": "null"
+          },
+          "yanit_zamani": {
+            "type": "null"
+          },
+          "harcanan_dk": {
+            "const": 0
+          }
+        }
+      }
+    }
+  ]
+}

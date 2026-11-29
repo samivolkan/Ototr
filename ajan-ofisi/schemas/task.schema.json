@@ -1,0 +1,268 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ototr:task",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "baslik": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 240,
+      "pattern": "\\S"
+    },
+    "kaynak_cikti_id": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "olusturan": {
+      "enum": [
+        "koordinator",
+        "insan"
+      ]
+    },
+    "sorumlu": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "yonetici": {
+      "$ref": "ototr:common#/definitions/id"
+    },
+    "oncelik": {
+      "enum": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ]
+    },
+    "bitis_tarihi": {
+      "$ref": "ototr:common#/definitions/zaman"
+    },
+    "sonuc_olcutu": {
+      "type": "string",
+      "minLength": 15,
+      "maxLength": 2000,
+      "pattern": "[0-9]"
+    },
+    "kanit_tipi": {
+      "$ref": "ototr:common#/definitions/kanit_tipi"
+    },
+    "durum": {
+      "enum": [
+        "acik",
+        "devam",
+        "kanit_bekliyor",
+        "dogrulandi",
+        "duzeltmeye_gonderildi",
+        "iptal"
+      ]
+    },
+    "kanit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tip": {
+            "$ref": "ototr:common#/definitions/kanit_tipi"
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500,
+            "pattern": "\\S"
+          },
+          "yukleyen": {
+            "$ref": "ototr:common#/definitions/id"
+          },
+          "zaman": {
+            "$ref": "ototr:common#/definitions/zaman"
+          }
+        },
+        "required": [
+          "tip",
+          "ref",
+          "yukleyen",
+          "zaman"
+        ]
+      },
+      "maxItems": 100
+    },
+    "dogrulayan": {
+      "anyOf": [
+        {
+          "$ref": "ototr:common#/definitions/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dogrulama_zamani": {
+      "anyOf": [
+        {
+          "$ref": "ototr:common#/definitions/zaman"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tirmanma": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seviye": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "zaman": {
+          "anyOf": [
+            {
+              "$ref": "ototr:common#/definitions/zaman"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "seviye",
+        "zaman"
+      ]
+    },
+    "karar_gerekli": {
+      "type": "boolean"
+    },
+    "karar_kategorisi": {
+      "enum": [
+        "bütçe",
+        "indirim_telafi",
+        "finansal_kural",
+        "franchise",
+        "ik_ucret",
+        "yetki",
+        "yayin_iletisim",
+        "ciddi_risk",
+        "hedef",
+        null
+      ]
+    },
+    "karar_dosyasi_id": {
+      "anyOf": [
+        {
+          "$ref": "ototr:common#/definitions/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "olusturma_zamani": {
+      "$ref": "ototr:common#/definitions/zaman"
+    },
+    "guncelleme_zamani": {
+      "$ref": "ototr:common#/definitions/zaman"
+    },
+    "revizyon": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "baslik",
+    "kaynak_cikti_id",
+    "olusturan",
+    "sorumlu",
+    "yonetici",
+    "oncelik",
+    "bitis_tarihi",
+    "sonuc_olcutu",
+    "kanit_tipi",
+    "durum",
+    "kanit",
+    "dogrulayan",
+    "dogrulama_zamani",
+    "tirmanma",
+    "karar_gerekli",
+    "karar_kategorisi",
+    "karar_dosyasi_id",
+    "olusturma_zamani",
+    "guncelleme_zamani",
+    "revizyon"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "durum": {
+            "const": "dogrulandi"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "kanit": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "dogrulayan": {
+            "$ref": "ototr:common#/definitions/id"
+          },
+          "dogrulama_zamani": {
+            "$ref": "ototr:common#/definitions/zaman"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "dogrulayan": {
+            "type": "null"
+          },
+          "dogrulama_zamani": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "karar_gerekli": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "karar_kategorisi": {
+            "$ref": "ototr:common#/definitions/kategori"
+          },
+          "durum": {
+            "enum": [
+              "acik",
+              "iptal"
+            ]
+          },
+          "karar_dosyasi_id": {
+            "$ref": "ototr:common#/definitions/id"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "karar_kategorisi": {
+            "type": "null"
+          },
+          "karar_dosyasi_id": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
