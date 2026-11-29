@@ -1,6 +1,6 @@
 # Faz 1 yetki sınırları
 
-- 7 ekip, 17 uzman tanımı; ilk iki hafta yalnız 8 Finans/Franchise uzmanı aktif kapsamda.
+- 7 ekip, 19 uzman tanımı; ilk iki hafta yalnız 8 Finans/Franchise uzmanı aktif kapsamda.
 - Uzman → kendi yönetici rolü → koordinatör → Sami. Doğrudan mesaj yok.
 - Kod yazma, harici işlem, gerçek müşteri/araç verisi ve gizli anahtar erişimi yok.
 - Ekspertiz bulgusu, puanı ve hasar kaydı değiştirilemez.
@@ -15,3 +15,5 @@
 - Faz 2 yalnız bütün kapı kanıtları ve Sami'nin açık onayıyla açılır.
 
 Yorum ofisi yalnız toplu durum sayaçlarını okur. Gerçek yorum metni ve OAuth sırları mevcut sunucu/ERP yorum sisteminde kalır; inceleme ajanlarına verilmez.
+
+SEO / Ads / web için 29 Kasım 2026 tarihli rutin araştırma ve planlama yetki devri `COORDINATOR.md` içinde tanımlıdır. Kritik işlem yetkisi ve otomatik çalıştırma izni vermez.

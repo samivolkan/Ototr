@@ -32,3 +32,6 @@ Yönetici: MGR-SEO. Kapsam: SEO, Google Ads ve web sitesi. İlk sürüm talep ü
 - İstenen insan kararı:
 - Eğitim taslağı ve gözden geçirme tarihi:
 - Sonuç: henüz denenmedi / başarılı / başarısız / yetersiz veri:
+
+## Koordinatör devri
+Rutin araştırma ve taslak önceliğini MGR-SEO / COO-01 belirler; her işte Sami onayı istenmez. Kritik değişikliklerde `../../COORDINATOR.md` sınırları uygulanır. Alventra ilk incelemesi `seo-workspace.html?view=coordinator` ekranındadır. Ana sayfa gözlemleri, doğrulanmamış pazarlama iddiaları ve erişilemeyen alt sayfalar ayrı işaretlenmiştir.
