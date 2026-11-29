@@ -21,7 +21,7 @@
   lastAt=Date.now();paint(s);
  }catch{lastAt=0;paint(null);}finally{busy=false;}}
  let attempts=0;const start=setInterval(()=>{if(window.OTOTRGetERPAuthSession||++attempts>=20){clearInterval(start);poll();}},500);
- setInterval(poll,30000);
+ setInterval(poll,30000);window.addEventListener('office-review-changed',poll);
  const expire=()=>{if(lastAt&&Date.now()-lastAt>90000){lastAt=0;paint(null);}};
  setInterval(expire,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){expire();poll();}});
 })();
