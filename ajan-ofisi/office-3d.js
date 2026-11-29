@@ -68,7 +68,7 @@ function init(){
  desk('COM','Müşteri Şikayetleri',-4.3,2,0x374c61);desk('REV','Yorum Ekibi',0,2,0x3a5663);desk('SALE','Saha Satış',4.3,2,0xa28b6e);
  // Compact SEO workstation faces into the central rear zone.
  const seo=desk('SEO','SEO & Web',-4.3,-3.9,0x58677a);seo.scale.set(.68,.85,.65);points.at(-1).position.set(-4.3,2,-3.5);
- const coo=desk('COO','Koordinatör',0,-3.9,0x354d49);coo.scale.set(.68,.85,.65);points.at(-1).position.set(0,2,-3.5);const guard=desk('GUARD','Bağımsız bekçi',4.3,-3.9,0x76684e);guard.scale.set(.68,.85,.65);points.at(-1).position.set(4.3,2,-3.5);document.querySelector('#coordinatorRoom3d').onclick=()=>document.querySelector('#coordinatorRoom').click();document.querySelector('#guardRoom3d').onclick=()=>document.querySelector('#guardRoom').click();
+ const coo=desk('COO','Koordinatör',0,-3.9,0x354d49);coo.scale.set(.68,.85,.65);points.at(-1).position.set(0,2,-3.5);const guard=desk('GUARD','Raportör',4.3,-3.9,0x76684e);guard.scale.set(.68,.85,.65);points.at(-1).position.set(4.3,2,-3.5);document.querySelector('#coordinatorRoom3d').onclick=()=>document.querySelector('#coordinatorRoom').click();document.querySelector('#guardRoom3d').onclick=()=>document.querySelector('#guardRoom').click();
  plant(-6,-4.1);plant(6,-4.1);plant(-6,4.3);plant(6,4.3);
  const arrow=new THREE.ArrowHelper(new THREE.Vector3(-1,0,0),new THREE.Vector3(-.4,.24,-.7),3.4,0xb68d40,.35,.18);arrow.name='financeHandoff';arrow.visible=lastFinancePending>0;scene.add(arrow);
  new ResizeObserver(resize).observe(host);resize();started=true;animate();

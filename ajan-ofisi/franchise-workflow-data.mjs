@@ -283,7 +283,7 @@ export default {
         "Hazırlayan–onaylayan ayrımını ve güncel karar bağını incelemek.",
       input: "Rol matrisi, karar revizyonu ve denetim izi.",
       output: "Yetki / revizyon uyuşmazlığı raporu.",
-      boundary: "Bağımsız bekçinin yerine geçmez; kendi planını onaylayamaz.",
+      boundary: "Raportörnin yerine geçmez; kendi planını onaylayamaz.",
       peer: "BEK-01",
       color: "#9a7395",
     },
