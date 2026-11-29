@@ -1,0 +1,10 @@
+const endpoint='https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/seo-knowledge';
+export const messages={ERP_LOGIN_REQUIRED:'ERP oturumu gerekli. Ajan ofisine dönüp yeniden giriş yapın.',SEO_OWNER_ACCESS_REQUIRED:'Bu alan SEO bağlantı sahibi ve yetkili yöneticilere açıktır.',REVISION_CONFLICT:'Başka bir oturum kaydı değiştirmiş. Listeyi yenileyip güncel sürümü açın; metniniz formda korunuyor.',NOT_FOUND:'Kayıt bulunamadı veya bu hesaba ait değil.',EXPIRED:'Geçerlilik tarihi geçmiş içerik onaylanamaz.',ARCHIVED:'Arşivdeki kaydı önce geri alın.',LIBRARY_LIMIT:'200 belge sınırına ulaşıldı.',SECRET_DETECTED:'Gizli anahtar algılandı. İçerikten kaldırın.',INVALID_URL:'Kaynak bağlantısı http/https olmalı; kullanıcı adı veya parola içermemeli.',INVALID_DATE:'Geçerli bir tarih girin.',SERVICE_ERROR:'Sunucuya ulaşılamadı. Kaydedildiğini varsaymayın; listeyi kontrol edin.'};
+export async function knowledgeRequest(action,fields={}){
+ let getter=window.OTOTRGetERPAuthSession;
+ for(let i=0;!getter&&i<20;i++){await new Promise(r=>setTimeout(r,250));getter=window.OTOTRGetERPAuthSession;}
+ const session=await getter?.();if(!session?.access_token)throw Error(messages.ERP_LOGIN_REQUIRED);
+ let r;try{r=await fetch(endpoint,{method:'POST',cache:'no-store',signal:AbortSignal.timeout(30000),headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...fields})});}catch{throw Error(messages.SERVICE_ERROR)}
+ const data=await r.json();if(!r.ok)throw Error(messages[data.error]||`İşlem tamamlanmadı: ${data.error||r.status}`);return data;
+}
+export function contextText(result){return ['OTOTR SEO · Onaylı bilgi paketi',result.instructions,...result.sources.map(s=>`[${s.document_id} / v${s.version}] ${s.title}\nKapsam: ${s.branch} / ${s.agent}\nKaynak: ${s.source_url||'Kullanıcının onayladığı kurum bilgisi'}\n${s.body}`),result.conflicts.length?'UYARI: Aynı başlıklı kaynaklar çelişiyor; insan incelemesi gerekli.':'',result.truncated?'UYARI: Kaynak sınırı aşıldı. Görevi daraltıp tekrar test edin.':''].filter(Boolean).join('\n\n');}
