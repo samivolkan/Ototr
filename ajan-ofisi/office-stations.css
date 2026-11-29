@@ -8,7 +8,7 @@ body.command-office{background:#101215;color:#eceef1;color-scheme:dark;font-fami
 .command-office .office-command{grid-template-columns:minmax(0,1fr) 360px;border:0;align-items:stretch}
 .command-office .office-command-visual{background:#141619;align-self:start}
 .command-office .office-command .scene-viewport{height:auto;aspect-ratio:1.5;min-height:0;display:block;overflow:hidden;container-type:inline-size;background:#141619}
-.command-office .office-command .scene{width:100%;min-width:0;max-width:none;transform:none!important;aspect-ratio:1.5}
+.command-office .office-command .scene{width:100%!important;min-width:0;max-width:none;transform:none!important;aspect-ratio:1.5}
 .command-office .architecture{width:100%;height:auto;display:block;opacity:1}
 .command-office #office3d{display:none!important}
 .command-office .office-command>.office-operation-panel:first-of-type{display:none!important}
@@ -50,7 +50,7 @@ body.command-office{background:#101215;color:#eceef1;color-scheme:dark;font-fami
 @media(max-width:799px){.command-office .office-command{grid-template-columns:minmax(0,1fr)}.command-office .office-operation-panel{width:100%;max-height:none;min-height:0;border-left:0;border-top:1px solid #ef302b;padding:25px 20px;overflow:visible}.command-office .office-command .scene-viewport{aspect-ratio:1.5}.command-office .topbar{padding:10px 14px;gap:10px}.command-office .topbar>a:not(.brand):not([href='../']){display:none}.command-office .topbar .brand-official img{width:130px}.command-office .office-controls{padding:8px 12px;flex-wrap:wrap}.command-office .office-controls:before{font-size:9px;letter-spacing:.6px}.command-office .handoff-toggle{font-size:10px;min-height:34px;padding:6px}.office-station{font-size:clamp(6px,1.65vw,12px);min-height:20px;padding:3px 1px;border-left-width:2px}.office-station[data-office-station=COO]{font-size:clamp(8px,2vw,14px);min-height:23px}.station-directory{grid-template-columns:1fr;padding:16px;gap:15px}.station-directory button{min-height:44px}.station-directory strong{font-size:11px}.command-office .office-handoff-labels button{font-size:7px;max-width:100px;padding:3px;min-height:24px}.command-office .office-handoff-labels small{display:none}.command-office .friendly-actions,.command-office .friendly-intro,.command-office .friendly-extra,.command-office .reporter-office-summary{margin:16px}}
 @media(prefers-reduced-motion:reduce){.command-office *{animation:none!important;scroll-behavior:auto!important}}
 
-@media(min-width:800px){.command-office .office-command .scene-viewport{height:clamp(460px,calc(100dvh - 130px),1000px);aspect-ratio:auto;container-type:size;display:flex;align-items:flex-start;justify-content:center}.command-office .office-command .scene{width:min(100cqw,150cqh);flex:none}.command-office .office-operation-panel{max-height:clamp(460px,calc(100dvh - 130px),1000px);min-height:0}}
+@media(min-width:800px){.command-office .office-command .scene-viewport{height:auto;aspect-ratio:1.5;container-type:inline-size;display:block}.command-office .office-command .scene{width:100%!important;flex:none}.command-office .office-operation-panel{max-height:clamp(460px,calc(100dvh - 130px),1000px);min-height:0}}
 
 .command-office .office-station-panel header{padding-bottom:14px;margin-bottom:16px}
 .command-office .report-overall{padding-bottom:14px}.command-office .report-overall>strong{font-size:60px;margin:9px 0}.command-office .report-overall h3{font-size:23px!important}
@@ -60,3 +60,109 @@ body.command-office{background:#101215;color:#eceef1;color-scheme:dark;font-fami
 .office-station.has-handoff{border-color:#e5a662}.office-station .station-work{display:block;position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);background:#211c17;color:#f4c893;border:1px solid #b77f4c;border-radius:4px;padding:3px 6px;white-space:nowrap;font-size:9px;font-weight:400}.office-station.has-handoff .station-work{animation:officeWorkPulse 2s ease-in-out infinite}@keyframes officeWorkPulse{50%{border-color:#ffe2ba;box-shadow:0 0 8px #efb16b66}}@media(max-width:799px){.office-station .station-work{font-size:6px;padding:2px}}
 
 .station-kpi{border:1px solid #424853;padding:12px;margin:12px 0;border-radius:6px}.station-kpi summary{cursor:pointer}.station-kpi summary small{display:block;color:#b8c1cf;margin-top:5px}.station-kpi article{border-top:1px solid #414650;margin-top:14px;font-size:12px}.station-kpi dl{display:grid;grid-template-columns:1fr auto;gap:8px}.station-kpi dd{margin:0}
+
+/* Controls float over either office view, without consuming a separate row. */
+.command-office .office-command-visual{position:relative}
+.command-office .office-command-visual>.office-controls{position:absolute;inset:10px 12px auto;z-index:8;min-height:0;padding:0;background:transparent;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;flex-wrap:nowrap}
+.command-office .office-command-visual>.office-controls>*{pointer-events:auto}
+.command-office .office-command-visual>.office-controls:before,.command-office .office-command-visual>.office-controls .three-version{display:none}
+.command-office .office-command-visual>.office-controls .view-switch,.command-office .office-command-visual>.office-controls .handoff-toggle{background:#171d25df;box-shadow:0 3px 12px #0006;backdrop-filter:blur(8px)}
+@media(max-width:599px){.command-office .office-command-visual>.office-controls{inset:5px 5px auto;gap:4px}.command-office .office-command-visual>.office-controls .view-switch button{font-size:9px;padding:5px;min-height:30px}.command-office .office-command-visual>.office-controls .handoff-toggle{font-size:9px;padding:5px;min-height:36px;max-width:130px}}
+
+.office-station .station-count{position:absolute;right:-9px;top:-11px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:14px;background:#b72520;color:#fff;border:2px solid #ffb78b;font-size:12px;font-weight:700;box-shadow:0 2px 6px #0008}
+.office-station.has-handoff .station-work{animation:stationStatusPulse 2.4s ease-in-out infinite;max-width:135%;white-space:normal;width:max-content;line-height:1.3}
+@keyframes stationStatusPulse{0%,100%{opacity:1}50%{opacity:.55}}
+@media(max-width:599px){.office-station .station-count{right:-5px;top:-8px;min-width:17px;height:17px;font-size:9px;padding:0 3px;border-width:1px}}
+@media(prefers-reduced-motion:reduce){.office-station.has-handoff .station-work{animation:none}}
+
+.office-theme-switch{display:flex;gap:3px;margin-left:auto;padding:3px;border:1px solid #59616b;border-radius:8px;background:#20252c;flex-shrink:0}
+.office-theme-switch button{border:0;border-radius:5px;padding:8px 10px;min-height:38px;background:transparent;color:#eef1f4;font-size:12px;cursor:pointer}
+.office-theme-switch button[aria-pressed=true]{background:#b72520;color:#fff}
+body.command-office[data-office-theme=light]{background:#eef1f5;color:#202934;color-scheme:light}
+.command-office[data-office-theme=light] .topbar,.command-office[data-office-theme=light] .office,.command-office[data-office-theme=light] .layout,.command-office[data-office-theme=light] .station-directory{background:#f4f6f8;color:#202934}
+.command-office[data-office-theme=light] .topbar a,.command-office[data-office-theme=light] .station-directory strong{color:#273747}
+.command-office[data-office-theme=light] .architecture{filter:none}
+.command-office[data-office-theme=light] .office-station{background:#f9fafbed;color:#202934;border-color:#75818e;border-left-color:#db302b}
+.command-office[data-office-theme=light] .office-station[aria-pressed=true]{background:#a82722;color:#fff}
+.command-office[data-office-theme=light] .office-operation-panel{background:#f7f9fb;color:#202934;border-left-color:#db302b;scrollbar-color:#a6b1bc #f7f9fb}
+.command-office[data-office-theme=light] .office-operation-panel h2,.command-office[data-office-theme=light] .office-operation-panel h3,.command-office[data-office-theme=light] .station-role,.command-office[data-office-theme=light] .station-note,.command-office[data-office-theme=light] .station-empty,.command-office[data-office-theme=light] .station-stage p,.command-office[data-office-theme=light] .station-stage small,.command-office[data-office-theme=light] .station-kpi small{color:#344454}
+.command-office[data-office-theme=light] .station-source,.command-office[data-office-theme=light] .ops-source,.command-office[data-office-theme=light] .stage-detail{background:#e6ecf2;color:#263747}
+.command-office[data-office-theme=light] .station-directory button,.command-office[data-office-theme=light] .office-operation-panel button,.command-office[data-office-theme=light] .office-theme-switch{background:#e8edf2;color:#233544;border-color:#a1aebb}
+.command-office[data-office-theme=light] .office-theme-switch button{color:#243544}
+.command-office[data-office-theme=light] .office-theme-switch button[aria-pressed=true],.command-office[data-office-theme=light] .station-directory button[aria-pressed=true]{background:#a82722;color:#fff}
+.command-office[data-office-theme=light] .office-operation-panel input,.command-office[data-office-theme=light] .office-operation-panel select,.command-office[data-office-theme=light] .office-operation-panel textarea{background:#fff!important;color:#203344!important;border-color:#899aaa!important}
+@media(max-width:599px){.office-theme-switch button{font-size:11px;padding:6px 8px;min-height:36px}.office-theme-switch{margin-left:0}}
+.command-office[data-office-theme=light] .friendly-menu>summary{background:#e8edf2;color:#243544;border-color:#a1aebb}.command-office[data-office-theme=light] .friendly-menu>div{background:#fff;color:#243544;border-color:#a1aebb}.command-office[data-office-theme=light] .friendly-menu a{color:#243544}
+
+/* In-scene department dock: the floor remains the navigation context. */
+.command-office .station-directory{position:absolute;inset:auto 8px 6px;z-index:7;display:flex;justify-content:space-between;gap:24px;padding:6px 10px;max-width:100%;box-sizing:border-box;overflow-x:auto;background:rgba(20,24,29,.9);border:1px solid #ffffff26;border-radius:10px;backdrop-filter:blur(16px);box-shadow:0 8px 24px #0003;scrollbar-width:thin}
+.command-office .station-directory>div{flex:none;display:grid;grid-template-rows:auto 28px;grid-auto-flow:column;gap:3px 5px;align-content:center}
+.command-office .station-directory strong{grid-row:1;grid-column:1 / span 8;margin:0;font-size:8px;line-height:11px;letter-spacing:1.2px}
+.command-office .station-directory button{grid-row:2;white-space:nowrap;min-height:28px;font-size:10px;padding:4px 7px;border-radius:5px}
+.command-office.office-3d-active .three-navigation{bottom:100px}
+.command-office.office-3d-active .three-help{bottom:68px}
+/* Daylight palette: warm porcelain, slate typography and restrained brand red. */
+body.command-office[data-office-theme=light]{--day-ink:#243342;--day-muted:#566575;--day-line:#d7dfe4;background:#f3f4f2;color:var(--day-ink)}
+.command-office[data-office-theme=light] .topbar{background:#fff;border-bottom:1px solid var(--day-line);box-shadow:0 2px 12px #26334208}
+.command-office[data-office-theme=light] .office,.command-office[data-office-theme=light] .layout{background:#f3f4f2}
+.command-office[data-office-theme=light] .station-directory{background:#fffffff0;border:1px solid #fff;color:var(--day-ink);box-shadow:0 4px 20px #24334226}
+.command-office[data-office-theme=light] .station-directory strong{color:var(--day-muted)}
+.command-office[data-office-theme=light] .station-directory button{background:#f3f5f6;border-color:#d4dde3;color:var(--day-ink)}
+.command-office[data-office-theme=light] .office-station{background:#ffffffed;border-color:#c2cbd2;border-left-color:#bc302b;color:#243342;box-shadow:0 3px 8px #24334225;font-weight:600;border-radius:6px}
+.command-office[data-office-theme=light] .office-station:hover,.command-office[data-office-theme=light] .station-directory button:hover{background:#fff4f1;border-color:#bc302b}
+.command-office[data-office-theme=light] .office-station[aria-pressed=true],.command-office[data-office-theme=light] .station-directory button[aria-pressed=true]{background:#a82722;border-color:#c63a32;color:#fff;box-shadow:0 3px 10px #8c251c33}
+.command-office[data-office-theme=light] .office-command-visual>.office-controls .view-switch,.command-office[data-office-theme=light] .office-command-visual>.office-controls .handoff-toggle{background:#fffffff0;color:#243342;box-shadow:0 3px 12px #24334220;border:1px solid #d7dfe4}
+.command-office[data-office-theme=light] .view-switch button{color:#344454}
+.command-office[data-office-theme=light] .view-switch button[aria-pressed=true]{background:#a82722;color:white}
+.command-office[data-office-theme=light] .office-operation-panel{background:#fff;border-left:1px solid var(--day-line);color:var(--day-ink)}
+.command-office[data-office-theme=light] .office-operation-panel :is(header,.station-links,.station-stage,.station-task,.station-kpi){border-color:var(--day-line)!important}
+.command-office[data-office-theme=light] .office-operation-panel :is(a,h2,h3,h4,dd){color:var(--day-ink)}
+.command-office[data-office-theme=light] .office-operation-panel :is(small,dt,.station-roles,.station-jobs small,.progress-missing,.operation-connection){color:var(--day-muted)}
+.command-office[data-office-theme=light] :is(.station-metrics>div,.station-source,.ops-source,.stage-detail,.office-review-detail,.review-confirm,.review-notice){background:#f2f5f6;color:var(--day-ink);border-color:var(--day-line)}
+.command-office[data-office-theme=light] .office-theme-switch{background:#f1f3f5;border-color:#d7dfe4}
+.command-office[data-office-theme=light] .office-station .station-work{background:#fff4df;color:#70430b;border-color:#c29553}
+.command-office[data-office-theme=light] :focus-visible{outline-color:#9d3029!important}
+@media(max-width:799px){
+ .command-office .station-directory{position:relative;inset:auto;border-radius:0;margin:0;padding:8px 10px;gap:18px;justify-content:flex-start}
+ .command-office .station-directory>div{grid-template-rows:auto 36px}
+ .command-office .station-directory button{min-height:36px;font-size:11px}
+ .command-office.office-3d-active .three-navigation{bottom:34px}
+ .command-office.office-3d-active .three-help{bottom:0}
+}
+.command-office .office-command-visual{container-type:inline-size}
+@container(max-width:850px){.command-office .station-directory{position:relative;inset:auto;margin:0;border-radius:0;justify-content:flex-start}.command-office .station-directory button{min-height:36px}.command-office .station-directory>div{grid-template-rows:auto 36px}}
+.command-office[data-office-theme=light] :is(.friendly-actions,.friendly-intro,.friendly-extra,.reporter-office-summary,.office-simulation){background:#fff;color:#243342;border-color:#d7dfe4;box-shadow:0 3px 14px #24334206}
+.command-office[data-office-theme=light] :is(.friendly-extra,.reporter-office-summary,.office-simulation) :is(p,small,summary){color:#566575}
+.command-office[data-office-theme=light] :is(.friendly-actions a,.friendly-extra a,.reporter-office-summary button,.office-simulation button){background:#f2f5f6;color:#243342;border-color:#c6d0d9}
+
+@container(min-width:851px) and (max-width:1000px){
+ .command-office .station-directory{padding:2px 8px;bottom:2px;gap:18px;border-radius:6px}
+ .command-office .station-directory>div{grid-template-rows:9px 23px;gap:1px 4px}
+ .command-office .station-directory strong{font-size:7px;line-height:9px}
+ .command-office .station-directory button{min-height:23px;font-size:9px;padding:2px 5px}
+}
+/* First-screen office: header + office (including unit dock) fit the viewport. */
+@media(min-width:800px){
+ .command-office .office-command-visual{height:calc(100dvh - var(--office-header-height,140px));min-height:0;display:flex;flex-direction:column}
+ .command-office .office-command .scene-viewport{height:calc(100% - 58px);flex:1;min-height:0;aspect-ratio:auto;container-type:normal}
+ .command-office .office-command .scene{height:100%;width:100%!important;aspect-ratio:auto!important}
+ .command-office .architecture{height:100%;width:100%;object-fit:fill!important}
+ .command-office .station-directory{position:relative;inset:auto;flex:0 0 58px;min-height:58px;margin:0;border-radius:0;padding:6px 10px;gap:18px;align-items:center;box-shadow:none}
+ .command-office .station-directory>div{grid-template-rows:11px 28px;gap:3px 5px}
+ .command-office .station-directory strong{font-size:8px;line-height:11px}
+ .command-office .station-directory button{font-size:10px;min-height:28px;padding:4px 7px}
+ .command-office .office-operation-panel{height:calc(100dvh - var(--office-header-height,140px));max-height:calc(100dvh - var(--office-header-height,140px));min-height:0;overflow-y:auto}
+ .command-office #office3d{height:calc(100% - 58px);flex:1;min-height:0}
+ .command-office.office-3d-active .three-navigation{bottom:34px}
+ .command-office.office-3d-active .three-help{bottom:0}
+}
+/* A diagonal reveal of the actual page, with a soft light at the moving edge. */
+html[data-theme-sweep]::view-transition-group(root){animation:none}
+html[data-theme-sweep]::view-transition-old(root){animation:none;mix-blend-mode:normal}
+html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animation:officeDiagonalLight 950ms cubic-bezier(.4,0,.2,1) both}
+@keyframes officeDiagonalLight{
+ 0%{clip-path:polygon(0 0,0 0,0 0);filter:brightness(1.12)}
+ 45%{filter:brightness(1.08)}
+ 100%{clip-path:polygon(0 0,200% 0,0 200%);filter:brightness(1)}
+}
+@media(prefers-reduced-motion:reduce){html[data-theme-sweep]::view-transition-new(root){animation:none}}

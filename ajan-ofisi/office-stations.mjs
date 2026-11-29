@@ -40,7 +40,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-office-sta
 panel.addEventListener('change',e=>{if(e.target.id==='stationPlate'){plate=e.target.value;stage=null;render();}});
 document.addEventListener('office-panel-open',e=>{if(e.detail!=='stations'){open=false;panel.hidden=true;if(e.detail==='reviews'){selected='REV';highlight('REV');}}});
 document.addEventListener('office-panel-default',()=>select('COO'));
-window.addEventListener('office-handoffs-updated',e=>{handoffs=e.detail.rows;for(const b of stations.querySelectorAll('[data-office-station]')){const count=handoffs.filter(r=>r.from===b.dataset.officeStation||r.to===b.dataset.officeStation).length;b.classList.toggle('has-handoff',count>0);b.querySelector('.station-work')?.remove();if(count){const status=document.createElement('small');status.className='station-work';status.textContent=count+' bekleyen devir';b.append(status);}}if(open&&selected!=='OPS')render();});
+window.addEventListener('office-handoffs-updated',e=>{handoffs=e.detail.rows;for(const b of stations.querySelectorAll('[data-office-station]')){
+ // A transfer belongs to its current receiving desk, not to both endpoints.
+ const jobs=[...new Map(handoffs.filter(r=>r.to===b.dataset.officeStation).map(r=>[r.id,r])).values()];
+ b.classList.toggle('has-handoff',jobs.length>0);b.querySelector('.station-work')?.remove();b.querySelector('.station-count')?.remove();
+ if(jobs.length){const badge=document.createElement('span');badge.className='station-count';badge.textContent=String(jobs.length);badge.setAttribute('aria-label',jobs.length+' bekleyen iş');b.append(badge);
+ const status=document.createElement('small');status.className='station-work';const stages=[...new Set(jobs.map(r=>r.state).filter(Boolean))];status.textContent=stages.length===1?stages[0]:'İnceleme ve işlem bekleniyor';b.append(status);}
+ }if(open&&selected!=='OPS')render();});
 window.addEventListener('office-reporter-status',e=>{reporterAt=e.detail.error?0:e.detail.checked;reporterRows=e.detail.rows||[];if(open&&selected==='GUARD')render();});
 setInterval(()=>{if(document.hidden)return;if(open)refresh();},30000);
 select('COO');
@@ -48,3 +54,31 @@ select('COO');
 window.addEventListener('office-reporter-data',e=>{performanceReports=e.detail.reports||[];performanceAt=e.detail.error?0:e.detail.checked;if(open&&selected==='PERF')render();});
 
 function performance(){const valid=Date.now()-performanceAt<90000;const fmt=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('tr-TR',{maximumFractionDigits:2}):'Veri yok';return `<h3>Dönemsel KPI ve hedefler</h3><p class="station-note">Kayıtlı rapor döneminin ölçümleri. Şube dışındaki kapsamlar doğrulanmadığında hedef başarısı hesaplanmaz.</p>${valid?performanceReports.slice(0,12).map(r=>`<details class="station-kpi"><summary>${esc(periods[r.period]||r.period)} · ${esc(r.period_start)}<small>${esc(states[r.status]||r.status)}</small></summary>${(r.snapshot?.sections||[]).map(section=>`<article><h4>${esc(section.name)}</h4><p>${esc(section.limitation||section.source||'')}</p>${(section.rows||[]).map(row=>`<b>${esc(row.label||row.branch||'Kapsam belirtilmemiş')}</b><dl>${(section.metrics||[]).map(m=>`<dt>${esc(m.label)}</dt><dd>${fmt(row.fresh===true?row.values?.[m.id]:null)}</dd>`).join('')}</dl>`).join('')||'<p>Bu alanda ölçüm verisi yok.</p>'}${(section.config?.goals||[]).filter(g=>g.period===r.period).map(g=>{const value=goalActual(section,g),actual=typeof value==='number'&&Number.isFinite(value)?value:null,c=compare(actual,g.value,g.direction);return `<p><b>${esc(section.metrics?.find(m=>m.id===g.metric)?.label||g.metric)}</b> · ${esc(g.scope)}<br>Gerçekleşen ${fmt(actual)} / Hedef ${fmt(g.value)}<br>${c?`${c.met?'Hedef karşılandı':'Hedef karşılanmadı'} · Fark ${fmt(c.delta)}`:'Kapsam veya veri eksik; karşılaştırma yok.'}</p>`;}).join('')}</article>`).join('')}</details>`).join('')||'<p>Bu kapsamda kayıtlı rapor yok.</p>':'<p>Rapor kaynağı doğrulanmadı. Eksik veri sıfır sayılmaz.</p>'}<a href="reporter.html">Tüm dönemler ve hedef ayarları →</a><br><a href="review-team.html">Şube yorum hedefleri →</a>`;}
+
+// Theme preference is local to this browser; first visit starts in light mode.
+const themeControl=document.createElement('div');themeControl.className='office-theme-switch';themeControl.setAttribute('role','group');themeControl.setAttribute('aria-label','Ofis teması');
+themeControl.innerHTML='<button type="button" data-office-theme="light">☀ Aydınlık</button><button type="button" data-office-theme="dark">☾ Karanlık</button>';
+document.querySelector('.topbar').append(themeControl);
+function setOfficeTheme(value){const theme=value==='dark'?'dark':'light';document.body.dataset.officeTheme=theme;document.querySelector('.architecture').src=theme==='light'?'assets/office-command-floor-light.png':'assets/office-command-floor.png';for(const button of themeControl.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.officeTheme===theme));}
+let savedTheme;try{savedTheme=localStorage.getItem('ototr.office.theme');}catch{}setOfficeTheme(savedTheme);
+let themeTransition=null,themeRequest=0;
+async function changeOfficeTheme(theme){
+ const request=++themeRequest;
+ themeTransition?.skipTransition();
+ if(theme===document.body.dataset.officeTheme)return;
+ // Decode the destination before taking snapshots to avoid a blank office frame.
+ const background=new Image();background.src=theme==='light'?'assets/office-command-floor-light.png':'assets/office-command-floor.png';
+ try{await background.decode();}catch{}
+ if(request!==themeRequest)return;
+ const apply=()=>{setOfficeTheme(theme);try{localStorage.setItem('ototr.office.theme',theme);}catch{}};
+ if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches){apply();return;}
+ document.documentElement.dataset.themeSweep=theme;
+ const transition=document.startViewTransition(apply);themeTransition=transition;
+ try{await transition.finished;}catch{}finally{if(themeTransition===transition){themeTransition=null;delete document.documentElement.dataset.themeSweep;}}
+}
+themeControl.addEventListener('click',event=>{const button=event.target.closest('[data-office-theme]');if(button)void changeOfficeTheme(button.dataset.officeTheme);});
+// Keep the complete office and department dock in the first desktop viewport.
+const officeTopbar=document.querySelector('.topbar');
+function sizeOfficeViewport(){document.documentElement.style.setProperty('--office-header-height',`${Math.ceil(officeTopbar.getBoundingClientRect().height)}px`);}
+new ResizeObserver(sizeOfficeViewport).observe(officeTopbar);
+window.addEventListener('resize',sizeOfficeViewport);sizeOfficeViewport();

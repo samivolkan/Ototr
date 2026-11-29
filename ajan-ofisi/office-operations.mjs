@@ -12,7 +12,7 @@ demo();
 const office=$('.office'),controls=$('.office-controls'),viewport=$('#sceneViewport'),three=$('#office3d');
 const workspace=document.createElement('div');workspace.className='office-command';
 const visual=document.createElement('div');visual.className='office-command-visual';
-office.prepend(controls,workspace);workspace.append(visual);visual.append(three,viewport);
+office.prepend(controls,workspace);workspace.append(visual);visual.append(controls,three,viewport);
 const panel=document.createElement('aside');panel.className='office-operation-panel';panel.setAttribute('aria-label','Ofis içi operasyon takibi');workspace.append(panel);
 const labels=document.createElement('div');labels.className='office-master-labels';$('#scene').append(labels);
 const zone=$('.operations-zone');zone.setAttribute('aria-expanded','false');zone.setAttribute('aria-controls','officeOperationBody');

@@ -90,7 +90,8 @@ const old=document.querySelector('.view-switch');old.setAttribute('aria-label','
 host.addEventListener('click',e=>{if(e.target.closest('[data-three-reset]'))controls?.reset();const turn=e.target.closest('[data-three-turn]'),zoom=e.target.closest('[data-three-zoom]');if(!camera)return;if(turn){const offset=camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0,1,0),Number(turn.dataset.threeTurn)*Math.PI/8);camera.position.copy(controls.target).add(offset);}if(zoom){const offset=camera.position.clone().sub(controls.target);offset.setLength(THREE.MathUtils.clamp(offset.length()*(Number(zoom.dataset.threeZoom)>0?1.15:.85),12,42));camera.position.copy(controls.target).add(offset);}controls.update();});
 window.addEventListener('office-handoffs-updated',e=>{latestRows=e.detail.rows;syncFlows();});
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frame);if(visible&&!document.hidden)frame=requestAnimationFrame(draw);});
-switchView(true);
+// Her açılışta resimli ofis; 3D yalnız kullanıcı seçtiğinde açılır.
+switchView(false);
 
 
 
