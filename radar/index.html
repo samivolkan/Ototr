@@ -243,9 +243,9 @@ function setM(k){m=k;$("labs").innerHTML="";labs=[];$("mp").style.setProperty("-
 $("seg").querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-m")===k)});refresh()}
 function setTV(on){tv=on;document.body.classList.toggle("tv",on);$("tvb").textContent=on?"✕ TV modundan çık":"📺 TV modu";clearInterval(tvT);
 if(on){try{var q=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(q&&q.catch)q.catch(function(){})}catch(e){}
-var ks=["ciro","yor","ig","web","puan","sikayet","ads"],ix=0;if(!SBR)setR("Tümü");setM("ciro");tvT=setInterval(function(){ix=(ix+1)%ks.length;setM(ks[ix])},12000)}
+var ks=["eks","ciro","yor","ig","web","puan","sikayet","ads"],ix=0;if(!SBR)setR("Tümü");setM("ciro");tvT=setInterval(function(){ix=(ix+1)%ks.length;setM(ks[ix])},12000)}
 else{try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}}
-var seg="";["ciro","yor","ig","web","puan","sikayet","ads"].forEach(function(k){seg+='<button data-m="'+k+'"'+(k===m?' class="on"':'')+'>'+MT[k].t+'</button>'});$("seg").innerHTML=seg;
+var seg="";["eks","ciro","yor","ig","web","puan","sikayet","ads"].forEach(function(k){seg+='<button data-m="'+k+'"'+(k===m?' class="on"':'')+'>'+MT[k].t+'</button>'});$("seg").innerHTML=seg;
 seg="";["Tümü"].concat(Object.keys(RG)).forEach(function(r){seg+='<button data-r="'+r+'"'+(r===RS?' class="on"':'')+'>'+r+'</button>'});$("rgs").innerHTML=seg;
 $("seg").querySelectorAll("button").forEach(function(b){b.onclick=function(){setM(b.getAttribute("data-m"))}});
 $("rgs").querySelectorAll("button").forEach(function(b){b.onclick=function(){setR(b.getAttribute("data-r"))}});
