@@ -11,7 +11,7 @@ begin
  select count(*) into before_count from app_private.reporter_reports;
  perform app_private.reporter_tick();perform app_private.reporter_tick();
  if (select count(*) from app_private.reporter_reports)<>before_count then raise exception 'Schedule deduplication failed';end if;
- select to_jsonb(q) into r from app_private.reporter_reports q where status='coordinator_pending' order by created_at desc limit 1;
+ select to_jsonb(q) into r from app_private.reporter_reports q where status='coordinator_pending' and period<>'live' order by created_at desc limit 1;
  if r is null then raise exception 'Pending report required for regression test';end if;
  caught:=false;
  begin perform public.office_reporter('present',jsonb_build_object('id',r->>'id','version',r->'version'),gen_random_uuid());exception when others then caught:=true;end;
