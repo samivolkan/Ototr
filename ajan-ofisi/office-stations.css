@@ -262,3 +262,7 @@ html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animatio
 .wall-metal-logo::before,.wall-metal-logo::after{top:12%;height:76%}
 .wall-metal-logo::before{left:-3%;width:64%}
 .wall-metal-logo::after{left:55%;width:49%;box-shadow:0 0 .65cqw .2cqw #ff20204d}
+
+/* Subtle backlight behind the wall radar display. */
+.command-office .office-wall-radar{box-shadow:0 0 5px 1px #d7ecff70,0 0 15px 4px #90c4ff35,0 0 26px 7px #c7e5ff20}
+.command-office[data-office-theme=dark] .office-wall-radar{box-shadow:0 0 5px 1px #d7ecff85,0 0 16px 4px #90c4ff45,0 0 28px 7px #c7e5ff28}
