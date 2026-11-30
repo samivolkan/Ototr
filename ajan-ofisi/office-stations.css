@@ -209,7 +209,7 @@ html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animatio
 .command-office .station-directory>div{display:flex;flex-wrap:nowrap;align-items:center;gap:5px}
 
 /* Keep event text at screen-pixel size instead of shrinking it with the iframe. */
-.office-wall-radar .radar-notification{position:absolute;left:3px;right:3px;bottom:3px;z-index:1;padding:4px 5px;background:#07112ef2;color:#fff;border:1px solid #5abfff;border-radius:3px;font:700 clamp(10px,.9vw,14px)/1.2 Arial,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere;pointer-events:none;text-shadow:0 1px 2px #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.office-wall-radar .radar-notification{position:absolute;left:3px;right:3px;bottom:3px;z-index:1;padding:0;background:transparent;color:#fff;border:0;border-radius:0;font:700 clamp(7.5px,.675vw,10.5px)/1.2 Arial,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere;pointer-events:none;text-shadow:0 1px 2px #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .office-wall-radar .radar-notification[hidden]{display:none}
 /* Use the dock width for readable unit names instead of large gaps between groups. */
 .command-office .station-directory{justify-content:center;gap:6px;flex-wrap:wrap;padding:9px 10px;flex-basis:auto;min-height:58px;overflow-x:hidden}
