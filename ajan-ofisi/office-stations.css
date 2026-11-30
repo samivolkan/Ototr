@@ -223,3 +223,26 @@ html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animatio
 @media(max-width:799px){.command-office .station-directory{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}.command-office .station-directory button{font-size:13px;min-height:40px}}
 
 @media(max-width:799px){.command-office .station-directory>div{flex:0 0 auto;flex-wrap:nowrap;max-width:none}}
+
+/* Individually backlit metal letters, mounted directly on the wall. */
+.office-wall-brand{position:absolute;inset:0;pointer-events:none;z-index:2;container-type:inline-size}
+.wall-metal-logo,.wall-metal-motto{position:absolute;top:4.2%;height:8.4%;display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none}
+.wall-metal-logo{left:22%;width:15%;font-family:Arial,sans-serif;font-size:3.5cqw;font-weight:900;font-style:italic;letter-spacing:-.22cqw;line-height:1;filter:drop-shadow(0 0 3px #fff5d8) drop-shadow(0 0 9px #ffe8b6aa)}
+.wall-metal-logo span,.wall-metal-logo strong{background:linear-gradient(175deg,#fff 0%,#d9dde1 25%,#555e68 48%,#f8f8f8 55%,#9ca4ac 80%,#e8edf0);color:transparent;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 1px 0 #424850) drop-shadow(1px 2px 0 #656d76)}
+.wall-metal-logo strong{padding-right:.3cqw;background-image:linear-gradient(175deg,#ffb4aa,#e42d25 38%,#8e0a0b 49%,#ff6253 59%,#b31417 85%)}
+.wall-metal-motto{left:63%;width:20%;flex-direction:column;gap:.32cqw;font-family:Arial,sans-serif;text-align:center;letter-spacing:.08cqw;color:#dce1e5;filter:drop-shadow(0 0 3px #fff5d8) drop-shadow(0 0 7px #ffe4accc)}
+.wall-metal-motto span,.wall-metal-motto strong{background:linear-gradient(175deg,#fff,#aeb6be 40%,#4f5862 49%,#f5f7f9 61%,#8d969f);color:transparent;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 1px 0 #414951) drop-shadow(1px 2px 0 #646b74)}
+.wall-metal-motto span{font-size:1.02cqw;font-weight:700;line-height:1.2}
+.wall-metal-motto strong{font-size:1.2cqw;font-weight:800;line-height:1.2;letter-spacing:.06cqw}
+.command-office[data-office-theme=dark] .wall-metal-logo,.command-office[data-office-theme=dark] .wall-metal-motto{filter:drop-shadow(0 0 3px #fff7df) drop-shadow(0 0 9px #ffe4afa8)}
+
+/* Official vector letterforms; clean lettering preserves slogan legibility. */
+.wall-metal-logo{filter:none!important}
+.wall-metal-logo img{width:100%;height:auto;display:block;filter:drop-shadow(0 1px 1px #3338) drop-shadow(0 0 3px #fff1cde0) drop-shadow(0 0 7px #ffdfab80)}
+.wall-metal-logo .wall-logo-dark{display:none}
+.command-office[data-office-theme=dark] .wall-metal-logo .wall-logo-light{display:none}
+.command-office[data-office-theme=dark] .wall-metal-logo .wall-logo-dark{display:block}
+.wall-metal-motto{filter:none!important;gap:.38cqw}
+.wall-metal-motto span,.wall-metal-motto strong{background:none;color:#222a33;filter:none;font-size:1.28cqw;font-weight:700;letter-spacing:.035cqw;text-shadow:0 1px 0 #fff8,0 0 5px #fff4d5,0 0 9px #ffe9bb}
+.wall-metal-motto strong{font-size:1.4cqw;font-weight:800}
+.command-office[data-office-theme=dark] .wall-metal-motto span,.command-office[data-office-theme=dark] .wall-metal-motto strong{color:#fff9ed;text-shadow:0 1px 2px #000,0 0 5px #ffe7b870}
