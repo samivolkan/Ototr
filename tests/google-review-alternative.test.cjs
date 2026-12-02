@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { monthsFor, periodRows, monthKey, scopedRows, targetSeries, progress, BRANCH_IDS } = require('../assets/google-review-alternative.js');
+const { monthsFor, periodRows, monthKey, scopedRows, targetSeries, progress, resolveScopedGoal, BRANCH_IDS } = require('../assets/google-review-alternative.js');
 const now = Date.parse('2026-11-16T20:00:00Z');
 
 test('period boundaries use Istanbul months and include the current month', () => {
@@ -43,6 +43,24 @@ test('progress is honest for missing targets, zero actual and overachievement', 
   assert.equal(progress(0, 200), 0);
   assert.equal(progress(15, null), null);
   assert.equal(progress(250, 200), 125);
+});
+
+test('each scope uses its own target or a complete sum of its branch targets', () => {
+  const nilufer = {region:'Marmara',city:'Bursa',id:BRANCH_IDS[0]};
+  const other = {region:'Marmara',city:'Bursa',id:'branch-custom-test-example'};
+  const branches = [nilufer,other];
+  const niluferPath = [nilufer.region,nilufer.city,nilufer.id];
+  const goals = new Map([[JSON.stringify(niluferPath),{total:250}]]);
+  const resolve = (path, units=branches, fallback=()=>null) => resolveScopedGoal(path,units,key=>goals.get(JSON.stringify(key)),fallback);
+  assert.deepEqual(resolve([],[]),{target:null,source:null});
+  assert.deepEqual(resolve([]),{target:null,source:null});
+  for (const [index,path] of [[],['Marmara'],['Marmara','Bursa']].entries()) {
+    assert.deepEqual(resolve(path,branches,()=>100),{target:350,source:'branches'});
+    const total = 500-index*50;
+    goals.set(JSON.stringify(path),{total});
+    assert.deepEqual(resolve(path),{target:total,source:'scope'});
+  }
+  assert.deepEqual(resolve(niluferPath,[nilufer]),{target:250,source:'scope'});
 });
 
  test('cumulative achievement compares only months with recorded targets', () => {

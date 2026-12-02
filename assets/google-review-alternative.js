@@ -63,6 +63,13 @@
     });
   }
   function progress(actual, target) { return target > 0 ? Math.round(actual / target * 100) : null; }
+  function resolveScopedGoal(path, branches, goalFor, branchTarget) {
+    const direct = goalFor(path)?.total;
+    if (direct != null) return {target:direct, source:'scope'};
+    const values = branches.map(b=>goalFor([b.region,b.city,b.id])?.total ?? branchTarget(b));
+    if (!values.length || values.some(value=>value==null)) return {target:null, source:null};
+    return {target:values.reduce((sum,value)=>sum+value,0), source:'branches'};
+  }
   function cumulativeProgress(counts, targets) {
     let actual = 0, target = 0;
     const achieved = [], planned = [];
@@ -73,7 +80,7 @@
     });
     return { achieved, planned };
   }
-  const pure = { recentDays, cumulativeProgress, BRANCH_IDS, monthsFor, monthKey, periodRows, scopedRows, targetSeries, progress };
+  const pure = { recentDays, cumulativeProgress, BRANCH_IDS, monthsFor, monthKey, periodRows, scopedRows, targetSeries, progress, resolveScopedGoal };
   if (typeof module === 'object' && module.exports) module.exports = pure;
   if (!root?.document) return;
 
@@ -223,18 +230,15 @@
     return values.length && values.every(value => value != null && Number(value) >= 1 && Number(value) <= 5)
       ? Math.round(values.reduce((sum,value)=>sum+Number(value),0)/values.length*100)/100 : null;
   }
-  function scopedGoalTarget(month, path, branches) {
-    const approvedGoal = analyticsDemo() ? directDemoGoal : liveGoal;
-    const direct = approvedGoal(month,path);
-    if (direct) return direct.total;
-    const values = branches.map(b => approvedGoal(month,[b.region,b.city,b.id])?.total ??
-      (analyticsDemo() ? (demoTargets.get(b.id) || b.target) :
-        targetSeries([month],b.id===branchId() ? management().targets || [] : scopedTargetCache.get(b.id) || [],b.id)[0]));
-    return values.length && values.every(value=>value!=null) ? values.reduce((sum,value)=>sum+value,0) : null;
+  function scopedGoal(month, path, branches) {
+    const demo = analyticsDemo();
+    const approvedGoal = demo ? directDemoGoal : liveGoal;
+    return resolveScopedGoal(path, branches, scope=>approvedGoal(month,scope), b=>demo ? demoTargets.get(b.id) || b.target :
+      targetSeries([month],b.id===branchId() ? management().targets || [] : scopedTargetCache.get(b.id) || [],b.id)[0]);
   }
   function analyticsTargets(months) {
     if (!analyticsActive()) return targetSeries(months,management().targets || [],branchId(),branch()?.target);
-    return months.map(month=>scopedGoalTarget(month,goalPath(),matchingBranches()));
+    return months.map(month=>scopedGoal(month,goalPath(),matchingBranches()).target);
   }
   const operationalRows = () => scopedRows(typeof REVIEWS === 'undefined' ? [] : REVIEWS, branchId());
   const allRows = () => analyticsActive() ? matchingBranches().flatMap(analyticsDemo() ? regionalDemoRows : cachedReviews) : operationalRows();
@@ -1042,11 +1046,12 @@
     clearTimeout(insightTimer);
     byId('ovAlerts').innerHTML = `<div class="alert ${analyticsLive() && management().loaded && !management().error ? 'info' : 'warn'}">${connection}</div>`;
     if (!analyticsLive()) byId('ovAlerts').replaceChildren();
-    const total = currentReviewTotal(), target = currentTarget();
+    const now = Date.now(), month = monthKey(now), goal = scopedGoal(month,goalPath(),matchingBranches());
+    const total = currentReviewTotal(), target = goal.target;
     const ratio = missingScopeData() ? null : progress(total, target);
     if (analyticsLive() && management().loaded && !management().error) {
       const headline = ratio == null ? 'Toplam yorum hedefi' : ratio >= 100 ? 'Toplam yorum hedefine ulaşıldı' : 'Toplam yorum hedefinde ilerleme';
-      const insightKey = branchId() + ':' + monthKey(Date.now()) + ':' + target;
+      const insightKey = branchId() + ':' + month + ':' + target;
       byId('ovAlerts').innerHTML = dismissedTargets.has(insightKey) ? '' : `<div class="v2-insight"><button class="v2-insight-close" type="button" aria-label="Hedef özetini kapat">×</button><strong>${headline}</strong><p>${`Mevcut toplam: ${fmt(total)} yorum · Hedef: ${target == null ? 'Girilmedi' : fmt(target)}`} ${target == null ? '' : `· ${pct(ratio)} gerçekleşme · Kalan ${fmt(Math.max(0, target - total))} yorum.`} ${a.count ? `Ortalama puan ${fmt(a.average)}, yanıt oranı ${pct(a.responseRate)}. ${a.timedAnswers ? `${sla()} saatlik SLA içinde yanıtlananların oranı ${pct(a.slaRate)}.` : 'Yanıt süresi için ölçülebilir kayıt bekleniyor.'}` : ''}</p></div>`;
       const insight = byId('ovAlerts').querySelector('.v2-insight');
       if (insight) {
@@ -1088,8 +1093,8 @@
       `<div class="kpi v2-reference-kpi" data-tone="${tone}"><div class="kl">${html(label)}</div><div class="kv">${html(value)}</div><div class="kd"><span>${html(note)}</span>${badge ? `<span class="chip ${tone}">${html(badge)}</span>` : ''}</div></div>`
     ).join('');
     const goalSlot = byId('overviewGoalSlot');
-    if (doc.documentElement.dataset.reviewDesign==='new' && goalSlot) renderGoalCard(goalSlot,total,target,ratio);
-    const now = Date.now(), month = monthKey(now), previous = monthsFor('quarter',now).at(-2);
+    if (doc.documentElement.dataset.reviewDesign==='new' && goalSlot) renderGoalCard(goalSlot,total,goal,ratio,month);
+    const previous = monthsFor('quarter',now).at(-2);
     const records = recordedReviews(now);
     const watchlist = byId('ovWatchlist');
     const attention = matchingBranches()
@@ -1102,7 +1107,7 @@
         const current=stats(branchRows.filter(row=>monthKey(row.createdAt)===month)).average;
         const drop=prior!=null && current!=null ? Math.round((prior-current)*10)/10 : 0;
         const critical=branchRows.filter(row=>row.stars<=2 && row.status!=='gonderildi' && !row.duplicate).length;
-        const branchTarget=scopedGoalTarget(month,[b.region,b.city,b.id],[b]);
+        const branchTarget=scopedGoal(month,[b.region,b.city,b.id],[b]).target;
         return {branch:b,...summary,drop,critical,remaining:branchTarget==null?0:Math.max(0,branchTarget-branchRows.length)};
       }).filter(item=>item.pending>0 || item.critical || item.overdue || item.drop>0 || item.remaining || (item.slaRate!=null && item.slaRate<slaGoal))
       .sort((a,b)=>b.critical-a.critical || b.overdue-a.overdue || b.drop-a.drop || b.pending-a.pending || b.remaining-a.remaining);
@@ -1420,16 +1425,16 @@
     }
     return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(group=>{
       const total = group.branches.reduce((sum,branch)=>sum+(counts.get(branch.id) || 0),0);
-      const target = scopedGoalTarget(month,group.path,group.branches);
+      const {target} = scopedGoal(month,group.path,group.branches);
       const incomplete = !analyticsDemo() && group.branches.some(b=>b.id!==branchId() && !parentReviews?.getBranchById?.(b.id)?.lastSyncedAt);
       return {...group,total,target,ratio:incomplete?null:progress(total,target),incomplete};
     });
   }
-  function renderGoalCard(block, total, target, ratio) {
+  function renderGoalCard(block, total, {target,source}, ratio, month) {
     const path = goalPath();
     const scope = ['Genel Merkez','Bölge','İl','Şube'][path.length];
-    const month = monthKey(Date.now());
-    const status = ratio!=null ? `${goalMonthName(month)} · ${fmt(target)} yorum hedefi` : missingScopeData() ? 'Şube verisi eksik' :
+    const sourceLabel = path.length<3 && source ? (source==='scope' ? 'Kapsama özel hedef' : 'Şube hedeflerinin toplamı') : '';
+    const status = target!=null ? [`${goalMonthName(month)} · ${fmt(target)} yorum hedefi`,sourceLabel,ratio==null?'Şube verisi eksik':''].filter(Boolean).join(' · ') : missingScopeData() ? 'Şube verisi eksik' :
       analyticsDemo() || approvedGoalsStatus==='ready' ? `${goalMonthName(month)} için etkin hedef yok` :
       approvedGoalsStatus==='error' ? 'Hedef kaydı doğrulanamadı' : 'Hedef kaydı yükleniyor…';
     const records = recordedReviews();
@@ -1687,7 +1692,7 @@
         }
         const summary = stats(scoped.filter(row => (row.branchId || row.branch_id) === b.id));
         const branchTotal=(analyticsDemo()?regionalDemoRows(b):cachedReviews(b)).filter(row=>monthKey(row.createdAt) && Date.parse(row.createdAt)<=Date.now()).length;
-        const branchTarget=scopedGoalTarget(monthKey(Date.now()),[b.region,b.city,b.id],[b]);
+        const branchTarget=scopedGoal(monthKey(Date.now()),[b.region,b.city,b.id],[b]).target;
         const branchRatio=!analyticsDemo() && b.id!==branchId() && !parentReviews?.getBranchById?.(b.id)?.lastSyncedAt ? null : progress(branchTotal,branchTarget);
         groupBody.insertAdjacentHTML('beforeend', `<tr><th scope="row"><button type="button" class="btn sm" data-goal-edit="${html(b.id)}" aria-label="${html(b.name)} hedefini düzenle">${html(b.name)}</button></th><td>${fmt(branchTarget)}</td><td>${fmt(branchTotal)}</td><td>${pct(branchRatio)}</td><td>${summary.count}</td><td>${fmt(summary.average)}</td><td>${pct(summary.responseRate)}</td><td>${analyticsDemo() ? 'Demo' : 'Canlı'}</td></tr>`);
       }
