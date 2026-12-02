@@ -397,6 +397,13 @@ html[data-review-design="new"] #view-overview .watch-row {
 }
 #reviewGoalWorkflow p { margin:4px 0 0; color:var(--mute); }
 #reviewGoalWorkflow p:empty { display:none; }
+#reviewGoalWorkflow .review-goal-source {
+  display:flex; flex-wrap:wrap; align-items:baseline; column-gap:10px; row-gap:3px;
+  margin:10px 0 0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface);
+  font-size:12px;
+}
+.review-goal-source strong { color:var(--ink); }
+.review-perf-goal-source { margin-top:3px; color:var(--mute); font-size:11px; }
 #reviewGoalWorkflow details { margin-top:8px; }
 #reviewGoalWorkflow fieldset {
   min-width:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);
