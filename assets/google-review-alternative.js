@@ -1517,6 +1517,48 @@
     tick(started);
   }
 
+  function renderGoalDirectory() {
+    const search = byId('reviewGoalSearch'), list = byId('reviewGoalUnits');
+    if (!search || !list) return;
+    const active = goalPath(), query = searchKey(search.value.trim());
+    const units = new Map([['[]',{path:[],name:'Genel Merkez',context:''}]]);
+    for (const unit of analyticsDemo() ? regionalDemos : liveRegistry()) {
+      const path = [unit.region,unit.city,unit.id];
+      [unit.region,unit.city,unit.name].forEach((name,index)=>{
+        const scope = path.slice(0,index+1);
+        units.set(JSON.stringify(scope),{path:scope,name,context:index===0?'Bölge':index===1?unit.region:unit.region+' · '+unit.city});
+      });
+    }
+    const parent = active.slice(0,-1);
+    const prefix = (path,base) => base.every((part,index)=>path[index]===part);
+    const ordered = [...units.values()].filter(({path,name,context})=>query
+      ? searchKey(name+' '+context).includes(query)
+      : JSON.stringify(path)===JSON.stringify(active) || JSON.stringify(path)===JSON.stringify(parent) ||
+        (path.length===active.length+1 && prefix(path,active)))
+      .sort((a,b)=>a.path.length-b.path.length || a.name.localeCompare(b.name,'tr'));
+    list.replaceChildren(...ordered.map(({path,name,context})=>{
+      const button=node('button');
+      button.type='button';
+      button.setAttribute('aria-current',JSON.stringify(path)===JSON.stringify(active)?'true':'false');
+      button.append(node('strong',name));
+      if(context) button.append(node('small',context));
+      button.onclick=()=>{
+        const [region='',city='',branch='']=path;
+        Object.assign(analyticsScope,{region,city,branch});
+        search.value='';
+        if(branch && !analyticsDemo() && branch!==branchId()){
+          live().setScope(branch===BRANCH_IDS[0]?'live':branch);
+          managementApi?.refresh().catch(()=>{});
+        }
+        root.switchView('performance');
+        list.querySelector('[aria-current="true"]')?.focus({preventScroll:true});
+      };
+      return button;
+    }));
+    if (!ordered.length) list.append(node('p','Eşleşen birim yok.'));
+    search.oninput=renderGoalDirectory;
+  }
+
   function renderGoalWorkflow() {
     const host = byId('reviewGoalWorkflow');
     if (!host) return;
@@ -1679,6 +1721,7 @@
   }
 
   root.renderPerformance = function () {
+    renderGoalDirectory();
     const month = monthKey(Date.now()), path = goalPath();
     const {target,source} = scopedGoal(month,path,matchingBranches());
     const sourceLabel = goalSourceLabel(path,source);

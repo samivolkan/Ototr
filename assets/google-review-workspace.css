@@ -387,6 +387,21 @@ html[data-review-design="new"] #view-overview .watch-row {
 
 .topbar :is(.uchip, .role-sel)[hidden], html[data-review-variant="2"] .v2-nav-actions #releaseFooterBadge { display: none; }
 .performance-table-scroll { overflow-x:auto; }
+.review-goal-layout { display:grid; grid-template-columns:minmax(190px,240px) minmax(0,1fr); border-bottom:1px solid var(--line); }
+.review-goal-directory { padding:14px; min-width:0; border-inline-end:1px solid var(--line); }
+.review-goal-directory h3 { margin:0 0 8px; font-size:15px; }
+.review-goal-directory label { display:block; color:var(--mute); font-size:12px; }
+#reviewGoalSearch { width:100%; min-height:40px; margin:4px 0 8px; padding:6px 9px; box-sizing:border-box; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); }
+#reviewGoalUnits { display:grid; gap:4px; max-height:280px; overflow:auto; }
+#reviewGoalUnits button { display:grid; gap:2px; padding:8px; text-align:start; min-height:40px; border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--ink); }
+#reviewGoalUnits button[aria-current="true"] { background:var(--s2); border-color:var(--ok); }
+#reviewGoalUnits small { color:var(--mute); }
+@media (max-width:700px) {
+  .review-goal-layout { grid-template-columns:minmax(0,1fr); }
+  .review-goal-directory { border-inline-end:0; border-bottom:1px solid var(--line); }
+  #reviewGoalUnits { max-height:146px; }
+  #reviewGoalSearch { font-size:16px; }
+}
 #reviewGoalWorkflow { min-width:0; padding:16px 18px; border-bottom:1px solid var(--line); background:var(--s2); }
 .review-goal-editor-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
 .review-goal-editor-head h3 { margin:0; font-size:15px; }

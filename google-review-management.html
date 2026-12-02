@@ -599,7 +599,7 @@ main{margin:0 auto;width:auto;max-width:1440px;padding:20px}
   try {
     document.documentElement.dataset.reviewDesign = localStorage.getItem('ototr.review.design.teal') === 'classic' ? 'classic' : 'new';
   } catch (_) {}
-</script><link rel="stylesheet" href="assets/google-review-alternative.css?v=20261119-1"><link rel="stylesheet" href="assets/google-review-workspace.css?v=20261202-performance-goal-source"></head><body>
+</script><link rel="stylesheet" href="assets/google-review-alternative.css?v=20261119-1"><link rel="stylesheet" href="assets/google-review-workspace.css?v=20261202-goal-directory"></head><body>
 <div id="review-loading-message" role="status">Yorum Yönetimi hazırlanıyor…</div>
 
 <header class="topbar">
@@ -746,7 +746,15 @@ main{margin:0 auto;width:auto;max-width:1440px;padding:20px}
         <button class="btn sm ghost" onclick="exportPerformance()">📥 CSV</button>
         <button class="btn sm ghost" onclick="window.print()">📄 PDF</button>
       </div>
-      <section id="reviewGoalWorkflow" aria-label="Hedef planı"></section>
+      <div class="review-goal-layout">
+        <aside class="review-goal-directory" aria-labelledby="reviewGoalDirectoryTitle">
+          <h3 id="reviewGoalDirectoryTitle">Türkiye hedefleri</h3>
+          <label for="reviewGoalSearch">Bölge, il veya şube ara</label>
+          <input id="reviewGoalSearch" type="search" autocomplete="off">
+          <div id="reviewGoalUnits"></div>
+        </aside>
+        <section id="reviewGoalWorkflow" aria-label="Hedef planı"></section>
+      </div>
       <div class="performance-table-scroll" tabindex="0" role="region" aria-label="Performans tablosu"><table id="perfTable"></table></div>
     </div>
     <div id="targetBreakdown" class="target-breakdown"></div>
@@ -3196,7 +3204,7 @@ if (!STATE.onboarded) setTimeout(startTour, 500);
   }).catch(() => {});
 </script>
 <script type="module" src="assets/erp-profile-ui.mjs?v=3"></script>
-<script src="assets/google-review-alternative.js?v=20261202-performance-goal-source"></script>
+<script src="assets/google-review-alternative.js?v=20261202-goal-directory"></script>
 <script src="assets/google-review-sandbox.js?v=20261119-3"></script>
 <script src="assets/vendor-review-qrcode.js"></script>
 <script src="assets/google-review-workspace.js?v=20261123-4"></script>
