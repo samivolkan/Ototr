@@ -1,9 +1,12 @@
+import {mountReporterDesk} from './decision-desk-reporter.mjs?v=1';
 import{createDecisionDesk}from'./decision-desk-service.mjs';
 import{decisionRpc}from'./decision-desk-api.mjs';
 const desk=createDecisionDesk({rpc:decisionRpc,newId:()=>crypto.randomUUID()}),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let current=null,busy=false,sourceReady=false;
-const taskId=new URLSearchParams(location.search).get('task');
+const params=new URLSearchParams(location.search);
+const taskId=params.get('task');
+const reporter=mountReporterDesk($('#reporterDesk'),{requestedId:params.get('report')});
 function card(row,isOwner){
  const fields={finding:'Bulgu',evidence:'İncelenmiş kanıt',recommendation:'Öneri ve etkisi',risk:'Risk',effort:'Tahmini efor',decision:'İstenen karar'};
  let form='';
@@ -29,11 +32,12 @@ async function run(fn){
  try{render(await fn());$('#message').textContent='Karar masası sunucudan doğrulandı.';}catch(error){$('#message').textContent=error.message||'Karar masası doğrulanamadı.';}
  finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
-async function load(){await run(()=>desk.read());if(taskId&&taskId.length<=100&&current?.configured){
+async function loadTaskDesk(){await run(()=>desk.read());if(taskId&&taskId.length<=100&&current?.configured){
  $('#sourceSection').hidden=false;
  try{const source=await desk.loadSource(taskId);sourceReady=true;$('#sourceEvidence').textContent=source.reference;$('#sourceStatus').textContent='Güncel, bağımsız incelenmiş teslim okundu. Plan ayrıca başka bir yönetici tarafından incelenecek.';$('#planForm').hidden=false;}
  catch(error){sourceReady=false;$('#planForm').hidden=true;$('#sourceStatus').textContent=error.message;}
 }}
+async function load(){await Promise.all([reporter.refresh(),loadTaskDesk()]);}
 $('#refresh').onclick=load;$('#initialize').onclick=async()=>{await run(()=>desk.act('initialize'));if(current?.configured)await load();};
 $('#planForm').onsubmit=async event=>{event.preventDefault();const draft=Object.fromEntries(new FormData(event.currentTarget));await run(()=>desk.act('enqueue',draft));};
 document.addEventListener('submit',async event=>{const id=event.target.dataset.decisionId;if(!id)return;event.preventDefault();const action=event.submitter?.value;if(!['review','answer','cancel'].includes(action))return;const draft={...Object.fromEntries(new FormData(event.target)),id};await run(()=>desk.act(action,draft));});
