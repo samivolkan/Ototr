@@ -1725,11 +1725,51 @@
       byId('reviewGoalWorkflow')?.scrollIntoView({block:'start'});
       return;
     }
-    reviewDay=null;reviewPeriod='all';
-    const review=operationalRows().find(r=>r.googleReviewId===notification.review_id&&!r.demo);
-    if(review){root.switchView('reviews',{reviewId:review.id});root.selectReview(review.id);}
-    else {root.switchView('reviews');root.toast(notification.review_id?'İlgili yorum yüklenemedi veya Google’dan kaldırılmış. Şubenin yorumları açıldı.':'Bu eski toplu bildirime ait şube yorumları açıldı.','info');}
+    if (!openReviewByGoogleId(notification.review_id)) {
+      root.switchView('reviews');
+      root.toast(notification.review_id?'İlgili yorum yüklenemedi veya Google’dan kaldırılmış. Şubenin yorumları açıldı.':'Bu eski toplu bildirime ait şube yorumları açıldı.','info');
+    }
   }
+
+  function openReviewByGoogleId(reviewId) {
+    const selected=operationalRows().find(row=>row.googleReviewId===reviewId && !row.demo && roleAllows(row));
+    if (!selected) return false;
+    reviewDay=null;
+    reviewPeriod='all';
+    SELECTED.clear();
+    RV_FILTER='hepsi';
+    if (byId('rvFilter')) byId('rvFilter').value=RV_FILTER;
+    root.openReviewFromStore(selected.id);
+    if (STATE.view!=='reviews') return false;
+    root.selectReview(selected.id);
+    return true;
+  }
+
+  function openOfficeQueueLink() {
+    if (root.parent===root || root.parent.location.origin!==root.location.origin) return;
+    const reviewId=new URLSearchParams(root.parent.location.search).get('review');
+    if (!reviewId || reviewId.length>512 || !/^[A-Za-z0-9_-]+$/.test(reviewId)) return;
+    live().setScope('live');
+    root.switchView('reviews');
+    let attempts=0, syncStarted=false;
+    function tryOpen() {
+      root.OTOTRReviewBridge?.hydrate?.();
+      if (openReviewByGoogleId(reviewId)) return;
+      if (++attempts>=40) {
+        root.toast('Bu yorum erişilebilir canlı kayıtlarda bulunamadı. Bursa Nilüfer listesi açıldı.','warn');
+        return;
+      }
+      const api=root.parent.OTOTRGoogleReputation;
+      if (!syncStarted && api?.syncGoogleReviewsForBranch && root.parent.OTOTRGoogleReviewAI?.googleBusinessRequest &&
+          !api.getRefreshState?.().busy) {
+        syncStarted=true;
+        api.syncGoogleReviewsForBranch(BRANCH_IDS[0],{quiet:true}).catch(()=>{});
+      }
+      setTimeout(tryOpen,500);
+    }
+    tryOpen();
+  }
+  doc.addEventListener('DOMContentLoaded',openOfficeQueueLink,{once:true});
   root.OTOTRReviewAlternative = { openNotification, ...pure, branchHeatmap, openDemoRanking, regionalDemos: () => regionalDemos.map(b=>({...b})), openRegionalDemo, getPeriod: () => period, scopedRows: operationalRows, filteredRows: rows };
   STATE.view = 'overview';
   root.switchView('overview');
