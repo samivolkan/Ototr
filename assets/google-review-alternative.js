@@ -1266,11 +1266,16 @@
         endpoints.forEach((endpoint, index) => {
           if (!endpoint) return;
           const { x, y } = endpoint.point;
+          const {left, right, top, bottom} = chart.chartArea;
+          const label = endpoint.label + ' ' + fmt(endpoint.value);
+          const width = ctx.measureText(label).width;
           ctx.fillStyle = endpoint.color;
           ctx.textAlign = 'right';
           const close = actual && target && Math.abs(actual.point.y - target.point.y) < 24;
-          const labelY = close && index === 1 ? Math.min(chart.height - 8, y + 15) : y - 9;
-          ctx.fillText(endpoint.label + ' ' + fmt(endpoint.value), x - 9, labelY);
+          const below = (close && index === 1) || y - 9 < top + 12;
+          const labelY = Math.max(top + 12, Math.min(bottom - 4, below ? y + 15 : y - 9));
+          const labelX = Math.min(right - 4, Math.max(left + width + 4, x - 9));
+          ctx.fillText(label, labelX, labelY);
         });
         ctx.restore();
       }
