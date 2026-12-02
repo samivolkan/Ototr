@@ -155,11 +155,17 @@
   const liveGoalRecords = new Map();
   const liveApprovedGoals = new Map();
   let approvedGoalsRequest;
+  let approvedGoalsStatus = 'idle';
   function syncApprovedGoals() {
     if (!approvedGoalsRequest) {
+      approvedGoalsStatus = 'loading';
       approvedGoalsRequest = managementApi.request('goal_plan_list',{path:[],month:monthKey(Date.now())}).then(list=>{
         liveApprovedGoals.clear();
         for (const row of list.items || []) liveApprovedGoals.set(liveGoalKey(row.month.slice(0,7),JSON.parse(row.scope_key)),row.approved);
+        approvedGoalsStatus = 'ready';
+      }).catch(error=>{
+        approvedGoalsStatus = 'error';
+        throw error;
       });
     }
     return approvedGoalsRequest;
@@ -201,7 +207,7 @@
       if (totals.complete) return Math.round(totals.rating * 100) / 100;
     }
     const direct = !analyticsDemo() && liveGoal(month,goalPath());
-    if (direct) return direct.rating;
+    if (direct?.rating != null) return direct.rating;
     const values = matchingBranches().map(b => {
       if (analyticsDemo()) {
         const approved = directDemoGoal(month,[b.region,b.city,b.id]);
@@ -1028,7 +1034,7 @@
     });
     if (!analyticsDemo() && !approvedGoalsRequest) syncApprovedGoals().then(()=>{
       if (STATE.view==='overview' && !analyticsDemo()) {root.renderOverview();root.initCharts();}
-    }).catch(()=>{});
+    }).catch(()=>{ if (STATE.view==='overview' && !analyticsDemo()) root.renderOverview(); });
     const scoped = rows();
     const a = stats(scoped);
     renderBranchRanking(scoped);
@@ -1395,6 +1401,8 @@
 
   let goalCardSignature;
   const goalCardDate = new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',month:'short',year:'2-digit'});
+  const goalMonthName = month => new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',month:'long',year:'numeric'})
+    .format(new Date(month+'-01T12:00:00Z'));
   function goalCardChildren(path, records, month) {
     const depth = path.length;
     if (depth===3) return [];
@@ -1420,8 +1428,12 @@
   function renderGoalCard(block, total, target, ratio) {
     const path = goalPath();
     const scope = ['Genel Merkez','Bölge','İl','Şube'][path.length];
+    const month = monthKey(Date.now());
+    const status = ratio!=null ? `${goalMonthName(month)} · ${fmt(target)} yorum hedefi` : missingScopeData() ? 'Şube verisi eksik' :
+      analyticsDemo() || approvedGoalsStatus==='ready' ? `${goalMonthName(month)} için etkin hedef yok` :
+      approvedGoalsStatus==='error' ? 'Hedef kaydı doğrulanamadı' : 'Hedef kaydı yükleniyor…';
     const records = recordedReviews();
-    const children = goalCardChildren(path,records,monthKey(Date.now()));
+    const children = goalCardChildren(path,records,month);
     const months = path.length===3 ? monthsFor('year').slice(-6) : [];
     const additions = new Map();
     for (const review of records) {
@@ -1430,7 +1442,7 @@
     }
     let running = [...additions].reduce((sum,[key,count])=>key<months[0] ? sum+count : sum,0);
     const values = months.map(month=>{running+=additions.get(month) || 0; return running;});
-    const signature = JSON.stringify([analyticsScope,analyticsName(),total,target,ratio,months,values,dateRange?.month,children.map(({path,name,total,target,ratio,incomplete})=>[path,name,total,target,ratio,incomplete])]);
+    const signature = JSON.stringify([analyticsScope,analyticsName(),total,target,ratio,status,months,values,dateRange?.month,children.map(({path,name,total,target,ratio,incomplete})=>[path,name,total,target,ratio,incomplete])]);
     if (signature===goalCardSignature && block.querySelector('.review-goal-card')) return;
     goalCardSignature = signature;
     const open = block.querySelector('details')?.open ?? true;
@@ -1440,7 +1452,7 @@
     block.innerHTML = `<div class="review-goal-card">
       <header class="review-goal-heading"><h3>Yorum hedefi</h3><span class="review-goal-context">${html(scope===analyticsName() ? scope : scope+' · '+analyticsName())} · ${analyticsDemo()?'Demo':'Canlı'}</span><button type="button" class="btn sm" onclick="switchView('performance')">Hedefleri aç →</button></header>
       <div class="review-goal-rate"><strong data-goal-number="${ratio ?? ''}">${ratio==null?'—':pct(ratio)}</strong>
-        <span>${ratio==null ? (missingScopeData()?'Şube verisi eksik':'Bu ayın hedefi girilmedi') : `Bu ay · ${fmt(target)} yorum hedefi`}</span></div>
+        <span>${html(status)}</span></div>
       <div class="review-goal-figures"><span>Ulaşılan <b data-goal-number="${total}">${fmt(total)}</b></span>
         <span>Kalan <b data-goal-number="${remaining ?? ''}">${remaining==null?'—':fmt(remaining)}</b></span></div>
       <div class="review-goal-track" role="img" aria-label="${ratio==null?'Hedef gerçekleşmesi hesaplanamadı':`${pct(ratio)} gerçekleşti`}">
@@ -1500,7 +1512,8 @@
     if (!host) return;
     const demo = analyticsDemo();
     const path = goalPath();
-    const key = goalKey(goalMonth,path);
+    const month = goalMonth;
+    const key = goalKey(month,path);
     const liveState = liveGoalRecords.get(key);
     if (!demo && !liveState?.result) {
       host.innerHTML = '<h3>Hedef planı</h3><p role="status">'+html(liveState?.error || 'ERP hedef planı yükleniyor…')+'</p>';
@@ -1511,11 +1524,11 @@
         host.append(retry);
       }
       if (!liveState) {
-        const month = goalMonth;
         liveGoalRecords.set(key,{});
+        if (approvedGoalsStatus==='error') approvedGoalsRequest = null;
         Promise.all([
           managementApi.request('goal_plan_read',{path,month}),
-          syncApprovedGoals()
+          syncApprovedGoals().catch(()=>{})
         ]).then(([result])=>{
           liveGoalRecords.set(key,{result});
           if (STATE.view==='performance' && !analyticsDemo() && key===goalKey(goalMonth,goalPath())) root.switchView('performance');
@@ -1530,18 +1543,24 @@
     const draft = record.draft || record.approved || {};
     const status = record.status || 'new';
     const permitted = demo ? null : liveState.result.actions;
-    const editable = demo ? ['new','draft','revision'].includes(status) : permitted.includes('save');
-    const actions = {save:'Taslak kaydedildi',submit:'Onaya gönderildi',forward:'GM onayına gönderildi',approve:'Onaylandı',revise:'Revizyon açıldı'};
-    const states = {new:'Yeni',draft:'Taslak',pending:'GM onayı bekliyor',regional:'Bölge onayı bekliyor',approved:'Onaylandı',revision:'Revizyon'};
-    const button = (action,label) => permitted && !permitted.includes(action) ? '' : '<button class="btn sm'+(['submit','forward','approve'].includes(action)?' p':'')+'" type="submit" value="'+action+'">'+label+'</button>';
-    const actual = allRows().filter(row => monthKey(row.createdAt) === goalMonth);
+    const direct = permitted?.includes('activate');
+    const editable = demo ? ['new','draft','revision'].includes(status) : direct || permitted.includes('save');
+    const actions = {activate:'Genel Merkez hedefi etkinleştirdi',save:'Taslak kaydedildi',submit:'Onaya gönderildi',forward:'Genel Merkez onayına gönderildi',approve:'Onaylandı',revise:'Revizyon açıldı'};
+    const states = {new:'Yeni',draft:'Taslak',pending:'Genel Merkez onayında',regional:'Bölge onayında',approved:'Etkin',revision:'Revizyon'};
+    const approver = path.length>=2 ? 'Bölge' : 'Genel Merkez';
+    const workflowNote = direct ? 'Genel Merkez kaydı seçili ay ve kapsam için hemen etkinleşir.' :
+      editable ? `Gönderdiğinizde hedef ${approver} onayına gider.` :
+      status==='regional' ? 'Bölge incelemesinden sonra hedef Genel Merkez’e iletilir.' :
+      status==='pending' ? 'Hedef, Genel Merkez kaydettiğinde etkinleşir.' : '';
+    const button = (action,label) => permitted && !permitted.includes(action) ? '' : '<button class="btn sm'+(['activate','submit','forward','approve'].includes(action)?' p':'')+'" type="submit" value="'+action+'">'+label+'</button>';
+    const actual = allRows().filter(row => monthKey(row.createdAt) === month);
     const approved = record.approved;
     const totals = demo ? demoGoalTotals(goalMonth) : (() => {
       const units = matchingBranches();
-      const approved = units.map(unit=>liveGoal(goalMonth,[unit.region,unit.city,unit.id])).filter(Boolean);
+      const approved = units.map(unit=>liveGoal(month,[unit.region,unit.city,unit.id])).filter(Boolean);
       const target = approved.reduce((total,goal)=>total+goal.total,0);
       return {target,count:approved.length,complete:units.length>0 && approved.length===units.length,
-        rating:target ? approved.reduce((sum,goal)=>sum+goal.total*goal.rating,0)/target : null};
+        rating:target && approved.every(goal=>goal.rating!=null) ? approved.reduce((sum,goal)=>sum+goal.total*goal.rating,0)/target : null};
     })();
     const renderKey=JSON.stringify([key,demo,record.version,record.updatedAt,status,permitted,actual.length,totals.count,totals.target]);
     if (host.dataset.goalEditorKey===renderKey && host.querySelector('form')) return;
@@ -1549,25 +1568,26 @@
     host.innerHTML = `<div class="review-goal-editor-head">
       <div><h3>Hedef planı</h3><p>${html(analyticsName())} · ${demo?'Demo':'Canlı ERP'}</p></div>
       <span class="chip ${status==='approved'?'ok':'warn'}">${states[status]}</span>
-      <label for="reviewGoalMonth">Hedef ayı <input id="reviewGoalMonth" type="month" min="2000-01" max="2099-12" value="${html(goalMonth)}"></label>
+      <label for="reviewGoalMonth">Hedef ayı <input id="reviewGoalMonth" type="month" min="2000-01" max="2099-12" value="${html(month)}"></label>
       </div>
       <form id="reviewGoalForm">
         <fieldset aria-label="Hedef değerleri" ${editable ? '' : 'disabled'}>
           <label>Toplam yorum hedefi <input name="total" type="number" inputmode="numeric" required min="1" max="10000000" value="${draft.total ?? ''}"></label>
           <div class="review-goal-star-fields">
             <label>Yıldız türü <select name="stars">${[5,4,3,2,1].map(value=>`<option value="${value}" ${value===(draft.stars || 5)?'selected':''}>${value} yıldız</option>`).join('')}</select></label>
-            <label>Yıldızlı yorum hedefi <input name="starCount" type="number" inputmode="numeric" required min="0" max="10000000" value="${draft.starCount ?? ''}"></label>
+            <label>Yıldızlı yorum hedefi${direct?' (isteğe bağlı)':''} <input name="starCount" type="number" inputmode="numeric" ${direct?'':'required'} min="0" max="10000000" value="${draft.starCount ?? ''}"></label>
           </div>
-          <label>Ortalama puan hedefi <input name="rating" type="number" inputmode="decimal" required min="1" max="5" step="0.1" value="${draft.rating ?? ''}"></label>
+          <label>Ortalama puan hedefi${direct?' (isteğe bağlı)':''} <input name="rating" type="number" inputmode="decimal" ${direct?'':'required'} min="1" max="5" step="0.1" value="${draft.rating ?? ''}"></label>
         </fieldset>
         ${!editable && (!permitted || permitted.includes('revise')) ? '<label>Revizyon gerekçesi <input name="reason" type="text" maxlength="500"></label>' : ''}
-        <div class="pacts">${editable ? button('save','Taslağı kaydet')+button('submit','Onaya gönder') :
-          status==='regional' ? button('forward','Üst onaya gönder')+button('revise','Revize et') :
-          status==='pending' ? button('approve','Onayla')+button('revise','Revize et') : button('revise','Revize et')}</div>
+        <div class="pacts">${direct ? button('activate','Hedefi kaydet') : editable ? button('save','Taslağı kaydet')+button('submit',`${approver} onayına gönder`) :
+          status==='regional' ? button('forward','Genel Merkez onayına gönder')+button('revise','Revize et') :
+          status==='pending' ? button('approve','Onayla')+button('revise','Revize et') : button('revise','Revize et')}
+          ${workflowNote?`<p class="review-goal-route">${workflowNote}</p>`:''}</div>
       </form>
-      <p>${approved ? `Onaylı hedef · ${approved.total} toplam yorum · ${actual.filter(row=>row.stars===approved.stars).length}/${approved.starCount} adet ${approved.stars} yıldızlı yorum · Puan hedefi ${fmt(approved.rating)} ★` : 'Bu kapsam ve ay için onaylı hedef yok.'}</p>
-      ${path.length<3 ? `<p>Onaylı şube hedefleri · ${totals.count}/${matchingBranches().length} şube · ${totals.target} toplam yorum hedefi${totals.rating==null?'':' · Ağırlıklı puan hedefi '+fmt(totals.rating)}${approved && totals.complete?' · Yönetim hedefi farkı '+fmt(approved.total-totals.target):''}</p>` : ''}
-      ${record.history?.length ? `<details><summary>İşlem geçmişi</summary><ol>${record.history.map(entry=>`<li>${actions[entry.action]}${entry.role ? ' · '+html(({gm:'GM',region:'Bölge',branch:'Şube'})[entry.role] || entry.role) : ''} · ${html(new Date(entry.at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}))} · ${entry.values.total} yorum · ${entry.values.starCount} adet ${entry.values.stars} yıldız · ${fmt(entry.values.rating)} puan${entry.reason?' · '+html(entry.reason):''}</li>`).join('')}</ol></details>` : ''}
+      <p>${approved ? `Etkin hedef · ${fmt(approved.total)} toplam yorum${approved.starCount==null?'':` · ${actual.filter(row=>row.stars===approved.stars).length}/${fmt(approved.starCount)} adet ${approved.stars} yıldızlı yorum`}${approved.rating==null?'':` · Puan hedefi ${fmt(approved.rating)} ★`}` : 'Bu kapsam ve ay için etkin hedef yok.'}</p>
+      ${path.length<3 ? `<p>Etkin şube hedefleri · ${totals.count}/${matchingBranches().length} şube · ${fmt(totals.target)} toplam yorum hedefi${totals.rating==null?'':' · Ağırlıklı puan hedefi '+fmt(totals.rating)}${approved && totals.complete?' · Yönetim hedefi farkı '+fmt(approved.total-totals.target):''}</p>` : ''}
+      ${record.history?.length ? `<details><summary>İşlem geçmişi</summary><ol>${record.history.map(entry=>`<li>${actions[entry.action]}${entry.role ? ' · '+html(({gm:'GM',region:'Bölge',branch:'Şube'})[entry.role] || entry.role) : ''} · ${html(new Date(entry.at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}))} · ${fmt(entry.values.total)} yorum${entry.values.starCount==null?'':` · ${fmt(entry.values.starCount)} adet ${entry.values.stars} yıldız`}${entry.values.rating==null?'':` · ${fmt(entry.values.rating)} puan`}${entry.reason?' · '+html(entry.reason):''}</li>`).join('')}</ol></details>` : ''}
       <p id="reviewGoalStatus" role="status"></p>`;
     byId('reviewGoalMonth').onchange = event => {
       if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(event.target.value)) return;
@@ -1576,7 +1596,7 @@
     };
     byId('reviewGoalForm').onsubmit = async event => {
       event.preventDefault();
-      const action = event.submitter?.value || 'save';
+      const action = event.submitter?.value || (direct?'activate':'save');
       const reason = action==='revise' ? event.currentTarget.elements.reason.value.trim() : null;
       if (action==='revise' && !reason) {
         byId('reviewGoalStatus').textContent='Revizyon gerekçesini girin.';
@@ -1587,18 +1607,22 @@
         if (!permitted.includes(action)) return;
         const form = event.currentTarget;
         const fields = new FormData(form);
-        const values = Object.fromEntries(['total','stars','starCount','rating'].map(field=>[field,Number(fields.get(field))]));
+        const values = Object.fromEntries(['total','stars','starCount','rating'].map(field=>[field,fields.get(field) ? Number(fields.get(field)) : null]));
         const controls = [...form.querySelectorAll('button')];
         controls.forEach(control=>control.disabled=true);
         try {
-          const result = await managementApi.request('goal_plan_transition',{path,month:goalMonth,transition:action,values,reason,expected_version:record.version || 0});
+          const result = await managementApi.request('goal_plan_transition',{path,month,transition:action,values,reason,expected_version:record.version || 0});
           liveGoalRecords.set(key,{result});
           if (result.record?.approved) liveApprovedGoals.set(key,result.record.approved);
           if (STATE.view==='performance' && !analyticsDemo() && key===goalKey(goalMonth,goalPath())) root.switchView('performance');
-          root.toast(states[result.record.status], 'ok');
+          root.toast(action==='activate'?'Hedef kaydedildi ve etkinleşti.':states[result.record.status], 'ok');
         } catch(error) {
           root.toast(error.message || 'ERP hedefi kaydedilemedi.','warn');
-          liveGoalRecords.delete(key);
+          if (error.status===409) {
+            liveGoalRecords.delete(key);
+            approvedGoalsRequest = null;
+            if (STATE.view==='performance' && !analyticsDemo() && key===goalKey(goalMonth,goalPath())) renderGoalWorkflow();
+          }
         } finally {
           controls.forEach(control=>control.disabled=false);
         }

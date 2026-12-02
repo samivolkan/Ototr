@@ -20,6 +20,7 @@ function fixture(options = {}) {
   let handler;
   const tables = {
     google_business_connections: [{ id: CONNECTION, connected_by: OWNER, oauth_client_id: 'client', connected_at: STAMP, refresh_token_encrypted: 'must-not-leak' }],
+    branches: [{id:LEGAL, name:'Nilüfer', city:'Bursa', district:'Nilüfer', region:'Marmara', is_active:true}],
     google_review_policies: [{ connection_id: CONNECTION, auto_reply_enabled: false, default_sla_hours: 24, approver_roles: ['GENERAL_MANAGER'], admin_user_ids: [OWNER], updated_at: STAMP }],
     google_review_audit_log: [],
     app_users: [{ id: ITEM, auth_user_id: OWNER, full_name: 'Test Owner', role: 'GENERAL_MANAGER', is_active: true, branch_id: null, email: 'private@example.invalid', phone: 'must-not-leak' }],
@@ -32,6 +33,7 @@ function fixture(options = {}) {
     google_review_ai_outcomes: [],
     google_review_branch_registry: [],
     google_review_targets: [],
+    google_review_goal_plans: [],
     google_review_collection_policies: [],
   };
   const writes = [], remote = [];
@@ -43,6 +45,7 @@ function fixture(options = {}) {
     const query = {
       select(value = '*') { fields = value; return this; },
       eq(key, value) { predicates.push(row => row[key] === value); return this; },
+      not(key, operator, value) { assert.equal(operator,'is'); predicates.push(row => row[key] !== value); return this; },
       in(key, value) { predicates.push(row => value.includes(row[key])); return this; },
       order() { return this; }, limit(value) { maximum = value; return this; },
       maybeSingle() { single = true; return this; },
@@ -92,6 +95,45 @@ const task = { action: 'management_update', branch_id: BRANCH, entity: 'task', i
 const reject = { action: 'reject_draft', branch_id: BRANCH, item_id: ITEM, expected_version: 1, reason: 'Düzeltilecek içerik' };
 
 const newBranch={action:'branch_create',id:'branch-custom-test-example1',name:'Örnek Şube',city:'Bursa',region:'Marmara',test_mode:true,target:30,sla_hours:24,interval_minutes:60,map:{lat:40.19,lng:29.06,address:'Örnek konum'}};
+
+test('Genel Merkez activates the entered branch goal directly and the active list returns it',async()=>{
+ const f=fixture();
+ const path=['Marmara','Bursa',BRANCH], month='2026-12';
+ const draft={total:250,stars:5,starCount:45,rating:5};
+ f.tables.google_review_goal_plans.push({connection_id:CONNECTION,scope_key:JSON.stringify(path),month:`${month}-01`,version:1,status:'regional',draft,approved:null,history:[{action:'submit'}]});
+ const read=()=>f.request({action:'goal_plan_read',path,month});
+ assert.deepEqual((await read()).data.actions,['activate']);
+ const save={action:'goal_plan_transition',path,month,expected_version:1,transition:'activate',values:draft};
+ const result=await f.request(save);
+ assert.equal(result.status,200);
+ assert.equal(result.data.record.status,'approved');
+ assert.equal(result.data.record.version,2);
+ assert.deepEqual(result.data.record.approved,draft);
+ assert.deepEqual(result.data.record.history.map(entry=>entry.action),['submit','activate']);
+ const listed=await f.request({action:'goal_plan_list',path:[],month});
+ assert.deepEqual(listed.data.items,[{scope_key:JSON.stringify(path),month:`${month}-01`,approved:draft}]);
+ assert.equal((await f.request(save)).status,409);
+ const update=await f.request({...save,expected_version:2,values:{...draft,total:260}});
+ assert.equal(update.data.record.approved.total,260);
+ assert.equal(f.remote.length,0);
+});
+
+test('only Genel Merkez can directly activate a plan and optional goals do not create fake values',async()=>{
+ const month='2026-12';
+ const request={action:'goal_plan_transition',path:['Marmara','Bursa',BRANCH],month,expected_version:0,transition:'activate',values:{total:250,stars:5,starCount:null,rating:null}};
+ for(const role of ['BRANCH_MANAGER','REGIONAL_MANAGER']) {
+   const staff=fixture({user:LEGAL});
+   staff.tables.app_users.push({auth_user_id:LEGAL,role,branch_id:LEGAL,is_active:true});
+   assert.deepEqual((await staff.request({action:'goal_plan_read',path:request.path,month})).data.actions,['save','submit']);
+   assert.equal((await staff.request(request)).status,403);
+   assert.equal(staff.tables.google_review_goal_plans.length,0);
+ }
+ const f=fixture();
+ assert.equal((await f.request({...request,values:{...request.values,starCount:251}})).status,400);
+ assert.equal((await f.request({...request,values:{...request.values,rating:5.5}})).status,400);
+ assert.deepEqual((await f.request(request)).data.record.approved,request.values);
+ assert.equal((await f.request({action:'goal_plan_read',path:request.path,month:'2026-11'})).data.record,null);
+});
 
 test('custom branch SLA has its own revision, survives reread and cannot overwrite a concurrent update',async()=>{
  const f=fixture(), b=(await f.request(newBranch)).data.item;
