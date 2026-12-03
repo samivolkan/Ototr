@@ -7,9 +7,78 @@ let rows=[],selected=null,busy=false,dirty=false,confirmation=null,error='',note
 const current=()=>rows.find(r=>r.id===selected);
 async function api(action,payload={}){const auth=await window.OTOTRGetERPAuthSession?.();if(!auth?.access_token)throw Error('ERP oturumu doğrulanamadı.');const response=await fetch('https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-business-oauth',{method:'POST',headers:{Authorization:`Bearer ${auth.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({action,branch_id:'branch-google-nilufer',...payload}),signal:AbortSignal.timeout(40000)});const data=await response.json();if(!response.ok)throw Error(data.error||'İşlem tamamlanamadı.');return data;}
 const names={approval_pending:'Onay bekliyor',preparing:'Taslak hazırlanıyor',draft_failed:'Taslak oluşturulamadı',publishing:'Yayın sürüyor',publish_unknown:'Yayın sonucu doğrulanmalı',publish_failed:'Yayın kontrol edilmeli',published:'Google yayını doğrulandı'};
+const reviewLabel=item=>item.review_snapshot?.rejection?'Düzeltme bekliyor':item.review_snapshot?.legal_hold?'Hukuki bekletme':item.status==='approval_pending'?reviewStage(item).label:(names[item.status]||item.status);
 function render(){const item=current(),s=item?.review_snapshot||{},a=item?reviewActions(item):{};
- panel.innerHTML=`<header><div><small>YORUM UZMANI → KOORDİNATÖR</small><h2>Yorum incelemesi</h2></div><button data-review-close aria-label="Yorum panelini kapat">×</button></header><p class="ops-source">CANLI · Nilüfer · ${checked?'Son kontrol '+new Date(checked).toLocaleTimeString('tr-TR'):'Kaynak okunuyor'}</p><p class="review-notice" role="status">${esc(error||note)}</p><button data-review-refresh ${busy?'disabled':''}>${busy?'İşlem sürüyor…':'Canlı listeyi yenile'}</button>${rows.length?`<label class="ops-picker">İşlem bekleyen yorum<select id="officeReviewSelect" ${busy||dirty||confirmation?'disabled':''}>${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.review_snapshot?.reviewer_name||'Google kullanıcısı')} · ${esc(r.status==='approval_pending'?reviewStage(r).label:(names[r.status]||r.status))}</option>`).join('')}</select></label>`:!busy?`<p>${error?'Bekleyen kayıtlar doğrulanamadı.':'Bu kaynakta bekleyen yanıt kaydı bulunamadı.'}</p>`:''}${item?`<article class="office-review-detail"><h3>${esc(s.reviewer_name||'Google kullanıcısı')} · ${esc(s.rating??'—')}/5</h3><p><strong>${esc(item.status==='approval_pending'?reviewStage(item).label:(names[item.status]||item.status))}</strong></p>${item.status==='draft_failed'?'<p>Yanıtı yazıp taslak olarak kaydedebilirsiniz.</p>':''}<blockquote>${esc(reviewComment(s.comment))}</blockquote><details><summary>İşlem ayrıntısı</summary><ul>${(item.status==='approval_pending'&&reviewStage(item).group==='monitoring'?[reviewStage(item).waiting]:reviewReasons(item)).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>${item.expected_reply?`<details><summary>Google’daki önceki yanıt</summary><p>${esc(item.expected_reply)}</p></details>`:''}<label for="officeReviewDraft">Hazırlanan cevap</label><textarea id="officeReviewDraft" rows="7" maxlength="4000" ${!a.editable||busy||uncertain.has(item.id)?'readonly':''}>${esc(draftBuffer??item.reply_text??'')}</textarea><p class="review-save-state">Kayıtlı sürüm ${esc(item.version)}</p><div class="review-actions"><button data-review-save ${!a.editable||busy||uncertain.has(item.id)?'disabled':''}>Taslağı kaydet</button><button data-review-approve ${!a.publish||busy||dirty||uncertain.has(item.id)?'disabled':''}>Onayı incele</button>${a.verify||uncertain.has(item.id)?`<button data-review-verify ${busy?'disabled':''}>Yayın sonucunu doğrula</button>`:''}</div>${confirmation?`<section class="review-confirm"><h3>Google’da yayımlama onayı</h3><p>Bu yanıt ilgili Google yorumunda herkese açık yayımlanır${item.expected_reply?'; mevcut yanıt değişir':''}.</p><blockquote>${esc(confirmation.text)}</blockquote><button data-review-publish ${busy?'disabled':''}>Onayla ve Google’da yayımla</button><button data-review-cancel ${busy?'disabled':''}>Vazgeç</button></section>`:''}</article>`:''}<footer><a href="review-team.html">Şube hedefleri ve yorum ekibi ↗</a></footer>`;
+ panel.innerHTML=`<header><div><small>YORUM UZMANI → KOORDİNATÖR</small><h2>Yorum incelemesi</h2></div><button data-review-close aria-label="Yorum panelini kapat">×</button></header><p class="ops-source">CANLI · Nilüfer · ${checked?'Son kontrol '+new Date(checked).toLocaleTimeString('tr-TR'):'Kaynak okunuyor'}</p><p class="review-notice" role="status">${esc(error||note)}</p><button data-review-refresh ${busy?'disabled':''}>${busy?'İşlem sürüyor…':'Canlı listeyi yenile'}</button>${rows.length?`<label class="ops-picker">İşlem bekleyen yorum<select id="officeReviewSelect" ${busy||dirty||confirmation?'disabled':''}>${rows.map(r=>`<option value="${esc(r.id)}" ${r.id===selected?'selected':''}>${esc(r.review_snapshot?.reviewer_name||'Google kullanıcısı')} · ${esc(reviewLabel(r))}</option>`).join('')}</select></label>`:!busy?`<p>${error?'Bekleyen kayıtlar doğrulanamadı.':'Bu kaynakta bekleyen yanıt kaydı bulunamadı.'}</p>`:''}${item?`<article class="office-review-detail"><h3>${esc(s.reviewer_name||'Google kullanıcısı')} · ${esc(s.rating??'—')}/5</h3><p><strong>${esc(item.status==='approval_pending'?reviewStage(item).label:(names[item.status]||item.status))}</strong></p>${item.status==='draft_failed'?'<p>Yanıtı yazıp taslak olarak kaydedebilirsiniz.</p>':''}<blockquote>${esc(reviewComment(s.comment))}</blockquote><details><summary>İşlem ayrıntısı</summary><ul>${(item.status==='approval_pending'&&reviewStage(item).group==='monitoring'?[reviewStage(item).waiting]:reviewReasons(item)).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>${item.expected_reply?`<details><summary>Google’daki önceki yanıt</summary><p>${esc(item.expected_reply)}</p></details>`:''}<label for="officeReviewDraft">Hazırlanan cevap</label><textarea id="officeReviewDraft" rows="7" maxlength="4000" ${!a.editable||busy||uncertain.has(item.id)?'readonly':''}>${esc(draftBuffer??item.reply_text??'')}</textarea><p class="review-save-state">Kayıtlı sürüm ${esc(item.version)}</p><div class="review-actions"><button data-review-save ${!a.editable||busy||uncertain.has(item.id)?'disabled':''}>Taslağı kaydet</button><button data-review-approve ${!a.publish||busy||dirty||uncertain.has(item.id)?'disabled':''}>Onayı incele</button>${a.verify||uncertain.has(item.id)?`<button data-review-verify ${busy?'disabled':''}>Yayın sonucunu doğrula</button>`:''}</div>${!confirmation?renderCoordinatorActions(item,a):''}${confirmation?`<section class="review-confirm"><h3>Google’da yayımlama onayı</h3><p>Bu yanıt ilgili Google yorumunda herkese açık yayımlanır${item.expected_reply?'; mevcut yanıt değişir':''}.</p><blockquote>${esc(confirmation.text)}</blockquote><button data-review-publish ${busy?'disabled':''}>Onayla ve Google’da yayımla</button><button data-review-cancel ${busy?'disabled':''}>Vazgeç</button></section>`:''}</article>`:''}<footer><a href="review-team.html">Şube hedefleri ve yorum ekibi ↗</a></footer>`;
 }
+
+function renderCoordinatorActions(item, actions) {
+ if (!actions.editable || uncertain.has(item.id)) return '';
+ return `<details><summary>Koordinatör değerlendirmesi</summary>
+   <form data-review-routing>
+     <label>Sonraki adım<select name="destination" required>
+       <option value="">Seçin</option>
+       ${['approval_pending','publish_failed'].includes(item.status)?'<option value="revision">Düzeltme iste</option>':''}
+       <option value="legal">Hukuk dosyası aç ve yayını beklet</option>
+       <option value="complaint">Müşteri şikâyeti aç</option>
+       <option value="branch">Şube görevi aç</option>
+     </select></label>
+     <label for="officeReviewRouteNote">Bulgular ve istenen işlem</label>
+     <textarea id="officeReviewRouteNote" name="reason" rows="3" maxlength="1000" required></textarea>
+     <button type="submit" ${busy?'disabled':''}>İşlemi kaydet</button>
+   </form>
+   <p>Üst yönetim kararı gerekiyorsa bulguları ve karar sorusunu Raportör üzerinden Karar Masası’na taşıyın.</p>
+   <a href="reporter.html">Raportör’ü aç</a>
+ </details>`;
+}
+panel.addEventListener('submit',async event=>{
+ const form=event.target;
+ if (!form.matches('[data-review-routing]')) return;
+ event.preventDefault();
+ const item=current();
+ if (!item || busy || confirmation || uncertain.has(item.id) || !reviewActions(item).editable) return;
+ const fields=new FormData(form), destination=fields.get('destination'), reason=String(fields.get('reason')||'').trim();
+ const status=panel.querySelector('.review-notice');
+ if (!reason || reason.length>1000 || !['revision','legal','complaint','branch'].includes(destination)) {
+   status.textContent='İstenen işlemi ve gerekçesini girin.';
+   return;
+ }
+ if (dirty) {status.textContent='Yönlendirmeden önce açık yanıt taslağını kaydedin.';return;}
+ busy=true;
+ form.querySelector('button').disabled=true;
+ let legalOpened=false, succeeded=false;
+ try {
+   if (destination==='revision') {
+     const result=await api('reject_draft',{item_id:item.id,expected_version:item.version,reason});
+     if (result.item?.id!==item.id || !result.item.review_snapshot?.rejection) throw Error('Düzeltme isteği doğrulanamadı.');
+     rows=rows.map(row=>row.id===item.id?result.item:row);
+     note='Düzeltme isteği kaydedildi. Yeni taslak onaylanana kadar yayın bekler.';
+   } else {
+     const {branch_id,account_id,location_id,review_id}=item;
+     const result=await api('create_task',{branch_id,account_id,location_id,review_id,kind:destination,note:reason});
+     const task=result.item;
+     if (!task?.id || task.kind!==destination || task.review_id!==review_id || task.branch_id!==branch_id) throw Error('Görev doğrulanamadı.');
+     if (task.status!=='open') throw Error('Bu yorumun ilgili görevi kapalı. İş Takibi’nde dosyayı inceleyin.');
+     if (destination==='legal' && !task.review_snapshot?.legal_hold) {
+       legalOpened=true;
+       const held=await api('management_update',{entity:'task',item_id:task.id,expected_version:task.version,hold:true});
+       if (held.item?.id!==task.id || held.item.review_snapshot?.legal_hold!==true) throw Error('Yayın kilidi doğrulanamadı.');
+     }
+     note=destination==='legal'?'Hukuk dosyası açık. Google yanıtı hukuki bekletmede.':result.existing?'Bu yorumun ilgili birimde açık görevi var.':'Görev oluşturuldu. İş Takibi’nden izlenebilir.';
+   }
+   error='';
+   succeeded=true;
+   window.dispatchEvent(new Event('office-review-changed'));
+ } catch(e) {
+   error=legalOpened?'Hukuk dosyası açık ancak yayın kilidi doğrulanamadı. İş Takibi’nde kilidi kontrol edin.':e.message;
+   status.textContent=error;
+ } finally {
+   busy=false;
+   form.querySelector('button').disabled=false;
+ }
+ if (succeeded) await refresh();
+});
+
 async function refresh(){if(busy)return;if(dirty||confirmation){note='Düzenlemeyi önce kaydet veya onay önizlemesinden vazgeç; açık taslak yenilenmedi.';panel.querySelector('.review-notice').textContent=note;return;}busy=true;error='';render();try{let all=[],offset=0;do{const d=await api('workflow_list',{offset});if(!Array.isArray(d.items))throw Error('Görev listesi doğrulanamadı.');all.push(...d.items);if(all.length>10000||d.next_offset!=null&&(!Number.isSafeInteger(d.next_offset)||d.next_offset<=offset))throw Error('Liste sayfalaması doğrulanamadı.');offset=d.next_offset;}while(offset!=null);rows=all.filter(r=>r.branch_id==='branch-google-nilufer'&&r.kind==='reply'&&r.status!=='published').sort((a,b)=>Number(b.status==='approval_pending')-Number(a.status==='approval_pending'));if(requestedId){selected=rows.some(r=>r.id===requestedId)?requestedId:null;if(!selected)note='Seçilen iş artık bekleyen listede değil. Başka bir yorum otomatik seçilmedi.';requestedId=null;}else if(!rows.some(r=>r.id===selected))selected=rows[0]?.id;checked=Date.now();}catch(e){error=e.message;rows=[];checked=null;}finally{busy=false;render();}}
 function show(){document.dispatchEvent(new CustomEvent('office-panel-open',{detail:'reviews'}));opened=true;panel.hidden=false;ops.hidden=true;render();refresh();if(innerWidth<800)panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
 function close(){if(document.body.classList.contains('command-office'))document.dispatchEvent(new Event('office-panel-default'));opened=false;panel.hidden=true;ops.hidden=false;}
