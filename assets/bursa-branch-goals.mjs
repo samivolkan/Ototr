@@ -7,25 +7,24 @@ export function monthKey(date = new Date()) {
   return `${parts.get('year')}-${parts.get('month')}`;
 }
 
-export async function loadReviewCounts(request, now = () => new Date()) {
+async function collectPages(request) {
   const dates = new Map();
   const tokens = new Set();
   let token;
   let total;
   do {
     const page = await request('reviews', {...location, ...(token ? {page_token:token} : {})});
-    if (!Number.isSafeInteger(page.totalReviewCount) || page.totalReviewCount < 0 ||
-        (total !== undefined && page.totalReviewCount !== total) ||
-        (page.reviews !== undefined && !Array.isArray(page.reviews))) {
+    const reported = page?.totalReviewCount;
+    if (!page || (total === undefined && (!Number.isSafeInteger(reported) || reported < 0)) ||
+        (total !== undefined && reported != null && reported !== total) ||
+        (page.reviews != null && !Array.isArray(page.reviews))) {
       throw new Error('Google yorum listesinin tamlığı doğrulanamadı.');
     }
-    total = page.totalReviewCount;
+    total ??= reported;
     for (const review of page.reviews ?? []) {
-      const date = new Date(typeof review.createTime === 'string' ? review.createTime : NaN);
-      if (!review.reviewId || !Number.isFinite(date.getTime()) || dates.has(review.reviewId)) {
-        throw new Error('Google yorum tarihleri veya kimlikleri doğrulanamadı.');
-      }
-      dates.set(review.reviewId, monthKey(date));
+      const [id, month] = reviewDate(review);
+      if (dates.has(id)) throw new Error('Google yorum tarihleri veya kimlikleri doğrulanamadı.');
+      dates.set(id, month);
     }
     token = page.nextPageToken;
     if (token && (typeof token !== 'string' || tokens.has(token) || tokens.size >= 99)) {
@@ -34,6 +33,18 @@ export async function loadReviewCounts(request, now = () => new Date()) {
     if (token) tokens.add(token);
   } while (token);
   if (dates.size !== total) throw new Error('Google yorum sayısı listeyle eşleşmedi.');
+  return {total,dates};
+}
+
+function reviewDate(review) {
+  const id = review?.reviewId || String(review?.name || '').split('/').at(-1);
+  const date = new Date(typeof review?.createTime === 'string' ? review.createTime : NaN);
+  if (!id || !Number.isFinite(date.getTime())) throw new Error('Google yorum tarihleri veya kimlikleri doğrulanamadı.');
+  return [id,monthKey(date)];
+}
+
+export async function loadReviewCounts(request, now = () => new Date()) {
+  const {total,dates} = await collectPages(request);
   const byMonth = new Map();
   for (const month of dates.values()) byMonth.set(month, (byMonth.get(month) ?? 0) + 1);
   return {total, byMonth, fetchedAt:now()};
@@ -67,7 +78,7 @@ export function createGoalsApi(client) {
           'Content-Type':'application/json'
         },
         body:JSON.stringify({action,...payload}),
-        signal:AbortSignal.timeout(15000)
+        signal:AbortSignal.timeout(29000)
       });
       if (!response.ok) throw Object.assign(new Error('Google review request failed'),{status:response.status});
       return response.json();

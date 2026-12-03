@@ -218,7 +218,7 @@
 <script type="module">
 'use strict';
 import {r as supabase} from './saha-satis/assets/feedbackLoader-puddZXLE.js';
-import {createGoalsApi,loadReviewCounts,monthKey,reviewActuals} from './assets/bursa-branch-goals.mjs';
+import {createGoalsApi,loadReviewCounts,monthKey,reviewActuals} from './assets/bursa-branch-goals.mjs?v=20261204-1';
 const catalog = [
   {id:'cash', name:'Toplam kasa', unit:'TL'},
   {id:'vehicles', name:'Araç adedi', unit:'adet'},
@@ -422,8 +422,11 @@ async function refreshReviews() {
     $('review-state').textContent = `Google Business Profile · Son alım ${time}`;
   } catch (error) {
     reviewSnapshot = null;
+    const validation = ['Google yorum listesinin tamlığı doğrulanamadı.','Google yorum tarihleri veya kimlikleri doğrulanamadı.',
+      'Google yorum sayfaları tamamlanamadı.','Google yorum sayısı listeyle eşleşmedi.'];
     const code = Number.isInteger(error?.status) ? ` (HTTP ${error.status})` : '';
-    $('review-state').textContent = `Google yorumları alınamadı veya liste tamamlanamadı${code}. Tekrar deneyin.`;
+    $('review-state').textContent = validation.includes(error?.message) ? error.message
+      : `Google yorum bağlantısı kurulamadı${code}. Tekrar deneyin.`;
   } finally {
     renderReviewCounts();
     $('review-refresh').disabled = false;

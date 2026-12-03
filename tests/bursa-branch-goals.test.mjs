@@ -10,7 +10,7 @@ test('uses Istanbul months, all pages and the current total', async () => {
   const snapshot = await loadReviewCounts(async (action,payload) => {
     requests.push({action,payload});
     return payload.page_token
-      ? {totalReviewCount:3,reviews:[review('c','2026-10-05T15:00:00Z')]}
+      ? {reviews:[review('c','2026-10-05T15:00:00Z')]}
       : {totalReviewCount:3,nextPageToken:'p2',reviews:[
         review('a','2026-11-30T21:00:00Z'),review('b','2026-11-30T20:59:59Z')
       ]};
