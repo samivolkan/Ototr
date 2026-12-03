@@ -65,7 +65,7 @@ jobs:
         run: node --test tests/seo-coordinator.test.mjs tests/seo-research-agent.test.mjs tests/seo-knowledge.test.mjs
 
       - name: Verify reporter configuration and office handoffs
-        run: node --test tests/reporter-model.test.mjs tests/reporter-live.test.mjs tests/reporter-detail.test.mjs tests/office-handoff-model.test.mjs tests/office-stations.test.mjs tests/office-review-model.test.mjs
+        run: node --test tests/reporter-model.test.mjs tests/reporter-live.test.mjs tests/reporter-detail.test.mjs tests/review-queue.test.mjs tests/review-activity.test.mjs tests/office-handoff-model.test.mjs tests/office-stations.test.mjs tests/office-review-model.test.mjs
 
       - name: Protect ERP entry screens
         run: node scripts/apply-erp-access-gate.cjs
