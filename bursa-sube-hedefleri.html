@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="tr" class="ototr-access-locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Şube hedefleri · OTOTR ERP</title>
+<style>
+  :root {
+    --nav:#0f1420; --surface:#fff; --paper:#f5f6fa; --ink:#0f172a;
+    --muted:#56647a; --line:#e2e8f0; --red:#cf291d; --red-dark:#ad1f15;
+    --green:#12664a; --blue:#2457a5; --radius:12px;
+    font:14px/1.45 "DM Sans","Segoe UI",sans-serif; color:var(--ink);
+  }
+  * {box-sizing:border-box}
+  body {margin:0;background:var(--paper)}
+  button,input,select {font:inherit;color:inherit}
+  button,select {cursor:pointer}
+  a {color:var(--blue);text-underline-offset:3px}
+  :focus-visible {outline:3px solid #4279c5;outline-offset:2px}
+  [hidden] {display:none!important}
+  #ototr-access-status {display:none}
+  .ototr-access-locked #ototr-access-status {display:block;padding:20px}
+  .ototr-access-locked body > :not(#ototr-access-status) {display:none!important}
+  .topbar {background:var(--nav);color:white}
+  .top-inner,.wrap {width:min(1340px,calc(100% - 72px));margin:auto}
+  .top-inner {min-height:60px;display:flex;align-items:center;gap:18px}
+  .brand {letter-spacing:-.045em;font-size:19px;font-weight:800;white-space:nowrap}
+  .erp {border-left:1px solid #414859;padding-left:18px;color:#d4dae4;font-size:13px}
+  .preview {margin-left:auto;color:#e6eaf2;font-size:12px;border:1px solid #495268;border-radius:20px;padding:4px 10px}
+  .wrap {padding-block:24px 30px}
+  .crumb {color:var(--muted);font-size:12px;display:flex;align-items:center;gap:9px;margin-bottom:16px}
+  .crumb strong {color:var(--ink);font-weight:650}
+  h1,h2,p {margin:0}
+  h1 {font-size:clamp(27px,4vw,40px);font-weight:780;letter-spacing:-.055em;line-height:1.06}
+  h2 {font-size:17px;letter-spacing:-.025em}
+  .intro,.heading,.section-head,.footer {display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .intro {margin-bottom:20px}
+  .subtitle,.hint {color:var(--muted)}
+  .subtitle {margin-top:7px}
+  .filters {display:flex;gap:10px;align-items:end}
+  .field {display:grid;gap:4px}
+  .field label {font-size:12px;font-weight:650;color:var(--muted)}
+  .control,.value,.btn {border:1px solid #cbd5e1;border-radius:7px;background:white;min-height:38px}
+  .control {padding:6px 10px;width:100%}
+  .filters .control {min-width:152px}
+  .overview {display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;margin-bottom:20px;overflow:hidden;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+  .overview > div {padding:15px 20px;min-width:0;border-right:1px solid var(--line)}
+  .overview > div:last-child {border-right:0}
+  .overview .period {color:#fff;background:linear-gradient(118deg,#141b2a,#273249);border-right:0}
+  .overview small {display:block;color:var(--muted);font-weight:650;font-size:12px}
+  .overview .period small {color:#d3daea}
+  .overview strong {display:block;font-size:24px;line-height:1.15;font-weight:760;letter-spacing:-.045em;margin-top:4px}
+  .overview span {display:block;color:var(--muted);font-size:12px;margin-top:4px}
+  .overview .period span {color:#d3daea}
+  .layout {display:grid;grid-template-columns:minmax(0,1fr) 242px;gap:16px;align-items:start}
+  .panel,.source-panel {background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px #16233b08}
+  .heading {padding:15px 17px}
+  .hint {font-size:12px;margin-top:4px}
+  .btn {padding:7px 12px;font-weight:650;display:inline-flex;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
+  .btn:hover {background:#f1f4f8}
+  .btn.primary {background:var(--red);color:white;border-color:var(--red)}
+  .btn.primary:hover {background:var(--red-dark)}
+  .btn[disabled] {opacity:.5;cursor:default}
+  table {width:100%;border-collapse:collapse;table-layout:fixed}
+  th,td {padding:7px 8px;text-align:left}
+  th:first-child,td:first-child {padding-left:17px}
+  th:last-child,td:last-child {padding-right:17px}
+  th {background:#f8fafc;color:var(--muted);font-size:11px;font-weight:700;line-height:1.25}
+  thead th {border-block:1px solid var(--line)}
+  tbody td {border-bottom:1px solid #edf0f5;height:51px}
+  tbody tr:hover {background:#fafbfd}
+  .metric-name {display:block;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+  .detail {display:block;font-size:11px;color:var(--muted);margin-top:1px}
+  .numeric,.value {font-variant-numeric:tabular-nums}
+  .numeric {font-weight:650}
+  .value {width:100%;min-height:32px;padding:4px 7px;max-width:130px;text-align:right;border-color:#cbd5e1}
+  .value:hover {border-color:#8493aa}
+  .value[aria-invalid="true"] {border-color:var(--red);background:#fff4f3}
+  .empty {color:var(--muted);font-weight:400}
+  .badge {display:inline-flex;align-items:center;padding:3px 7px;border-radius:5px;font-size:11px;font-weight:660;line-height:1.3}
+  .google {color:var(--blue);background:#eaf2ff}
+  .manual {color:#4b5565;background:#eef1f5}
+  .progress {display:grid;gap:3px;max-width:84px;font-size:12px;font-weight:700}
+  .progress i {display:block;height:4px;background:#e9edf4;border-radius:5px;overflow:hidden}
+  .progress b {display:block;height:100%;background:#d87625;border-radius:5px}
+  .progress.met {color:var(--green)}
+  .progress.met b {background:#218260}
+  .source-panel {padding:15px 16px}
+  .source-panel h2 {margin-bottom:4px}
+  .source {padding-block:12px;border-bottom:1px solid var(--line)}
+  .source:last-child {border:0;padding-bottom:0}
+  .source strong {display:block;font-size:13px}
+  .source p {font-size:12px;color:var(--muted);margin-top:4px}
+  .source a {display:inline-block;margin-top:6px;font-size:12px;font-weight:650}
+  .footer {padding:12px 16px}
+  #status {font-size:12px;color:var(--muted)}
+  #status[data-error] {color:var(--red-dark)}
+  .delete {background:none;border:0;border-radius:5px;color:var(--red-dark);padding:3px 0;text-decoration:underline;text-underline-offset:2px;font-size:11px}
+  dialog {width:min(425px,calc(100% - 24px));border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 12px 55px #0f172a42}
+  dialog::backdrop {background:#1218279c}
+  .dialog-fields {display:grid;gap:12px;margin:14px 0}
+  .dialog-actions {display:flex;justify-content:flex-end;gap:7px;margin-top:16px}
+  .two {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:1120px) {
+    .top-inner,.wrap {width:calc(100% - 40px)}
+    .layout {grid-template-columns:minmax(0,1fr)}
+    .source-panel {display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px}
+    .source-panel > div:first-child {grid-column:1/-1}
+    .source {border:0;border-top:1px solid var(--line)}
+    .source:last-child {border-top:1px solid var(--line)}
+  }
+  @media(max-width:650px) {
+    .top-inner,.wrap {width:calc(100% - 24px)}
+    .top-inner {gap:10px;min-height:50px}
+    .erp {padding-left:10px}
+    .wrap {padding-block:15px}
+    .intro {align-items:stretch;flex-direction:column;gap:12px}
+    .filters .control {min-width:0}
+    .filters .field {flex:1;min-width:0}
+    .overview {grid-template-columns:1fr 1fr}
+    .overview > div {padding:10px 12px}
+    .overview > div:nth-child(2) {border-right:0}
+    .overview > div:nth-child(n+3) {border-top:1px solid var(--line)}
+    .overview strong {font-size:21px}
+    .heading {padding:11px;gap:7px}
+    table,tbody,tr,td {display:block;width:auto}
+    thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    tbody tr {display:grid;grid-template-columns:1fr 1fr;gap:8px 11px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+    tbody td,tbody td:first-child,tbody td:last-child {padding:0;height:auto;border:0}
+    tbody td:first-child {grid-column:1/-1}
+    td[data-label]::before {content:attr(data-label);display:block;font-size:11px;font-weight:650;color:var(--muted);margin-bottom:3px}
+    .value {max-width:none}
+    .source-panel {display:block}
+    .footer {padding:10px 11px}
+  }
+</style>
+</head>
+<body>
+<p id="ototr-access-status" role="status">ERP oturumu doğrulanıyor.</p>
+<header class="topbar">
+  <div class="top-inner">
+    <span class="brand">OTOTR</span>
+    <span class="erp">ERP</span><a class="preview" style="color:inherit" href="./">ERP ana sayfa</a>
+  </div>
+</header>
+<main class="wrap">
+  <div class="crumb">Performans <span aria-hidden="true">/</span> <strong>Şube hedefleri</strong></div>
+  <div class="intro">
+    <div>
+      <h1>Şube hedefleri</h1>
+      <p class="subtitle">Aylık hedefleri belirleyin ve gerçekleşen değerleri izleyin.</p>
+    </div>
+    <div class="filters">
+      <div class="field"><label for="branch">Şube</label>
+        <select class="control" id="branch"><option value="branch-google-nilufer">Bursa / Nilüfer</option></select>
+      </div>
+      <div class="field"><label for="month">Dönem</label><input class="control" id="month" type="month" min="2000-01" max="2100-12" value="2026-12"></div>
+    </div>
+  </div>
+  <section class="overview" aria-label="Dönem özeti">
+    <div class="period"><small>Seçili dönem</small><strong id="period-title"></strong><span>Bursa / Nilüfer</span></div>
+    <div><small>Hedefi girilen</small><strong id="target-count"></strong><span>Performans kalemi</span></div>
+    <div><small>Gerçekleşen veri</small><strong id="actual-count"></strong><span>Verisi olan kalem</span></div>
+    <div><small>Hedefe ulaşan</small><strong id="hit-count"></strong><span id="hit-context"></span></div>
+  </section>
+  <div class="layout">
+    <section class="panel" aria-labelledby="metrics-title">
+      <div class="heading">
+        <div><h2 id="metrics-title">Performans kalemleri</h2><p class="hint" id="table-hint">Hedef ve gerçekleşen değerleri satırdan düzenleyin.</p></div>
+        <button class="btn" type="button" id="add"><span aria-hidden="true">+</span> Kalem ekle</button>
+      </div>
+      <form id="goals">
+        <table aria-labelledby="metrics-title" aria-describedby="table-hint">
+          <colgroup><col style="width:25%"><col style="width:15%"><col style="width:15%"><col style="width:16%"><col style="width:15%"><col style="width:14%"></colgroup>
+          <thead><tr><th scope="col">Kalem</th><th scope="col">Kaynak</th><th scope="col" id="previous-head"></th><th scope="col">Aylık hedef</th><th scope="col">Gerçekleşen</th><th scope="col">İlerleme</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="footer">
+          <span id="status" role="status" aria-live="polite"></span>
+          <button type="submit" class="btn primary" id="save">Hedefleri kaydet</button>
+        </div>
+      </form>
+    </section>
+    <aside class="source-panel" aria-labelledby="sources-title">
+      <div><h2 id="sources-title">Veri kaynakları</h2><p class="hint">Gerçekleşen değerler nasıl gelir?</p></div>
+      <div class="source">
+        <strong>Google Yorum Yönetimi</strong>
+        <p id="review-state" role="status">Google yorumları yükleniyor.</p>
+        <button type="button" class="btn" id="review-refresh">Yorumları yenile</button>
+        <a href="./index.html?page=google-reviews#google-reviews" target="_blank" rel="noopener noreferrer">Yorum ekranını aç <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="source">
+        <strong>Manuel giriş</strong>
+        <p>Kasa, araç, ziyaret ve satış değerlerini ilgili ERP ekranları bağlanana kadar elle girin.</p>
+      </div>
+      <div class="source">
+        <strong>Aylık karşılaştırma</strong>
+        <p>Yeni yorum sayısı Google'da bulunan yorumların yayın tarihine göre hesaplanır. Toplam yorum yalnızca güncel ay için gösterilir.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+<dialog id="custom-dialog" aria-labelledby="custom-title">
+  <form id="custom-form">
+    <h2 id="custom-title">Performans kalemi ekle</h2>
+    <p class="hint" id="custom-context"></p>
+    <div class="dialog-fields">
+      <div class="field"><label for="custom-name">Kalem adı</label><input class="control" id="custom-name" maxlength="60" required placeholder="Örn. Kurumsal teklif" autofocus></div>
+      <div class="two">
+        <div class="field"><label for="custom-unit">Birim</label><select class="control" id="custom-unit"><option value="adet">Adet</option><option value="TL">TL</option><option value="%">Yüzde</option></select></div>
+        <div class="field"><label for="custom-target">Aylık hedef</label><input class="control" id="custom-target" required inputmode="numeric" placeholder="Örn. 15"></div>
+      </div>
+    </div>
+    <div class="dialog-actions"><button type="button" class="btn" id="cancel">Vazgeç</button><button type="submit" class="btn primary">Kalemi ekle</button></div>
+  </form>
+</dialog>
+<script type="module">
+'use strict';
+import {r as supabase} from './saha-satis/assets/feedbackLoader-puddZXLE.js';
+import {createGoalsApi,loadReviewCounts,monthKey,reviewActuals} from './assets/bursa-branch-goals.mjs';
+const catalog = [
+  {id:'cash', name:'Toplam kasa', unit:'TL'},
+  {id:'vehicles', name:'Araç adedi', unit:'adet'},
+  {id:'reviewTotal', name:'Google yorum (toplam)', unit:'adet', google:true},
+  {id:'reviewNew', name:'Yeni Google yorum', unit:'adet', google:true},
+  {id:'visits', name:'Saha ziyareti', unit:'adet'},
+  {id:'converted', name:'Satışa dönen ziyaret', unit:'adet'},
+  {id:'bulk', name:'Toplu satış', unit:'adet'}
+];
+const $ = id => document.getElementById(id);
+const localNumbers = new Intl.NumberFormat('tr-TR', {maximumFractionDigits:2});
+const monthFormat = new Intl.DateTimeFormat('tr-TR', {month:'long',year:'numeric',timeZone:'UTC'});
+const monthNameFormat = new Intl.DateTimeFormat('tr-TR', {month:'long',timeZone:'UTC'});
+const api = createGoalsApi(supabase);
+const invalidInputs = new Map();
+const reviewCells = new Map();
+let reviewSnapshot = null;
+let reference = new Map();
+let version = 0;
+let loaded = false;
+let saving = false;
+let monthRequest = 0;
+
+function mergeRows(items) {
+  const stored = new Map(items.map(item => [item.id,item]));
+  return catalog.map(metric => ({
+    ...metric, target:stored.get(metric.id)?.target ?? null, actual:stored.get(metric.id)?.actual ?? null
+  })).concat(items.filter(item => item.custom));
+}
+function monthDate(month) { return new Date(`${month}-01T00:00:00Z`); }
+function previousMonth(month) {
+  const date = monthDate(month);
+  date.setUTCMonth(date.getUTCMonth() - 1);
+  return date.toISOString().slice(0,7);
+}
+function formatted(value) { return value == null ? '' : localNumbers.format(value); }
+function actualText(value, unit) {
+  if (value == null) return '—';
+  if (unit === '%') return `%${formatted(value)}`;
+  return unit === 'TL' ? `${formatted(value)} TL` : formatted(value);
+}
+function parseValue(raw,unit) {
+  const value = raw.trim();
+  if (!value) return null;
+  if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(value)) return NaN;
+  const number = Number(value.replaceAll('.','').replace(',','.'));
+  if (number > 999999999999 || (unit === 'adet' && !Number.isInteger(number))) return NaN;
+  if (unit === '%' && number > 100) return NaN;
+  return number;
+}
+function help(unit) {
+  if (unit === '%') return '0 ile 100 arasında bir yüzde girin.';
+  if (unit === 'adet') return '0 veya daha büyük bir tam sayı girin.';
+  return '0 veya daha büyük bir tutar girin. Örnek 600.000,50';
+}
+function progress(metric) {
+  return Number.isFinite(metric.actual) && metric.target > 0
+    ? metric.actual / metric.target * 100 : null;
+}
+function status(message,error=false) {
+  $('status').textContent = message;
+  $('status').toggleAttribute('data-error', error);
+}
+function markDirty() {
+  dirty = true;
+  status('Kaydedilmemiş değişiklik var.');
+}
+function element(tag, classes, content) {
+  const node = document.createElement(tag);
+  if (classes) node.className = classes;
+  if (content != null) node.textContent = content;
+  return node;
+}
+function cell(row,label,classes,content) {
+  const td = element('td', classes, content);
+  if (label) td.dataset.label = label;
+  row.append(td);
+  return td;
+}
+function inputFor(metric,field,label,progressCell) {
+  const input = element('input','value');
+  const inputKey = `${metric.id}/${field}`;
+  input.type = 'text';
+  input.inputMode = metric.unit === 'adet' ? 'numeric' : 'decimal';
+  input.value = invalidInputs.get(inputKey) ?? formatted(metric[field]);
+  if (invalidInputs.has(inputKey)) {
+    input.setAttribute('aria-invalid','true');
+    input.setCustomValidity(help(metric.unit));
+  }
+  input.placeholder = '—';
+  input.setAttribute('aria-label', `${metric.name} · ${label} (${metric.unit})`);
+  input.addEventListener('input', () => {
+    metric[field] = parseValue(input.value,metric.unit);
+    const invalid = Number.isNaN(metric[field]);
+    if (invalid) invalidInputs.set(inputKey,input.value);
+    else invalidInputs.delete(inputKey);
+    input.setAttribute('aria-invalid', String(invalid));
+    input.setCustomValidity(invalid ? help(metric.unit) : '');
+    markDirty();
+    updateProgress(progressCell,metric);
+    renderOverview();
+  });
+  input.addEventListener('blur', () => {
+    if (!Number.isNaN(metric[field])) input.value = formatted(metric[field]);
+  });
+  return input;
+}
+function updateProgress(td,metric) {
+  td.replaceChildren();
+  const value = progress(metric);
+  if (value == null) {
+    td.append(element('span','empty','—'));
+    return;
+  }
+  const frame = element('span',value >= 100 ? 'progress met' : 'progress',actualText(value,'%'));
+  const track = element('i');
+  const fill = element('b');
+  track.setAttribute('aria-hidden','true');
+  fill.style.width = `${Math.min(value,100)}%`;
+  track.append(fill);
+  frame.append(track);
+  td.append(frame);
+}
+function renderOverview() {
+  $('period-title').textContent = monthFormat.format(monthDate(month));
+  const targets = draft.filter(item => Number.isFinite(item.target)).length;
+  const actuals = draft.filter(item => Number.isFinite(item.actual)).length;
+  const comparable = draft.map(progress).filter(value => value != null);
+  $('target-count').textContent = `${targets} / ${draft.length}`;
+  $('actual-count').textContent = `${actuals} / ${draft.length}`;
+  $('hit-count').textContent = comparable.length ? `${comparable.filter(value => value >= 100).length} / ${comparable.length}` : '—';
+  $('hit-context').textContent = comparable.length ? 'Ölçülebilen kalemlerden' : 'Karşılaştırma verisi bekleniyor';
+}
+function render() {
+  const prev = previousMonth(month);
+  const priorLabel = monthNameFormat.format(monthDate(prev));
+  $('previous-head').textContent = `${priorLabel} gerçekleşen`;
+  $('rows').replaceChildren();
+  reviewCells.clear();
+  for (const metric of draft) {
+    const row = element('tr');
+    const item = cell(row);
+    item.append(element('span','metric-name',metric.name));
+    const details = element('span','detail',metric.unit === '%' ? 'Yüzde' : metric.unit);
+    if (metric.custom) {
+      const remove = element('button','delete','Kaldır');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', `${metric.name} kalemini kaldır`);
+      remove.addEventListener('click', () => {
+        draft = draft.filter(entry => entry.id !== metric.id);
+        invalidInputs.delete(`${metric.id}/target`);
+        invalidInputs.delete(`${metric.id}/actual`);
+        markDirty();
+        render();
+        $('add').focus();
+      });
+      details.append(' · ', remove);
+    }
+    item.append(details);
+    cell(row,'Kaynak').append(element('span',metric.google ? 'badge google' : 'badge manual',metric.google ? 'Google Yorum' : 'Manuel'));
+    const priorValue = reference.get(metric.id);
+    const prior = cell(row,`${priorLabel} gerçekleşen`,priorValue == null ? 'empty' : 'numeric',actualText(priorValue,metric.unit));
+    const target = cell(row,'Aylık hedef');
+    const actual = cell(row,'Gerçekleşen',metric.google ? 'numeric' : '');
+    const rate = cell(row,'İlerleme');
+    target.append(inputFor(metric,'target','Aylık hedef',rate));
+    if (metric.google) reviewCells.set(metric.id,{metric,prior,actual,rate});
+    else actual.append(inputFor(metric,'actual','Gerçekleşen',rate));
+    updateProgress(rate,metric);
+    $('rows').append(row);
+  }
+  renderReviewCounts();
+}
+
+let month = monthKey();
+$('month').value = month;
+let draft = [];
+let dirty = false;
+
+function renderReviewCounts() {
+  const current = reviewActuals(reviewSnapshot,month);
+  const previous = reviewActuals(reviewSnapshot,previousMonth(month));
+  for (const [id,{metric,prior,actual,rate}] of reviewCells) {
+    metric.actual = current[id];
+    prior.textContent = actualText(previous[id],metric.unit);
+    prior.classList.toggle('empty',previous[id] == null);
+    actual.textContent = actualText(metric.actual,metric.unit);
+    actual.classList.toggle('empty',metric.actual == null);
+    updateProgress(rate,metric);
+  }
+  renderOverview();
+}
+
+async function refreshReviews() {
+  $('review-refresh').disabled = true;
+  $('review-state').textContent = 'Google yorumları yükleniyor.';
+  try {
+    reviewSnapshot = await loadReviewCounts(api.reviewRequest);
+    const time = new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(reviewSnapshot.fetchedAt);
+    $('review-state').textContent = `Google Business Profile · Son alım ${time}`;
+  } catch {
+    reviewSnapshot = null;
+    $('review-state').textContent = 'Google yorumları alınamadı veya liste tamamlanamadı. Tekrar deneyin.';
+  } finally {
+    renderReviewCounts();
+    $('review-refresh').disabled = false;
+  }
+}
+
+async function loadMonth() {
+  const request = ++monthRequest;
+  loaded = false;
+  $('save').disabled = true;
+  $('add').disabled = true;
+  draft = [];
+  reference = new Map();
+  render();
+  status('ERP hedefleri yükleniyor.');
+  try {
+    const data = await api.read(month);
+    if (request !== monthRequest) return;
+    if (!data || !Array.isArray(data.items) || !Array.isArray(data.previous_items) || !Number.isSafeInteger(data.version)) {
+      throw new Error('Invalid ERP goals response');
+    }
+    version = data.version;
+    reference = new Map(data.previous_items.map(metric => [metric.id,metric.actual]));
+    draft = mergeRows(data.items);
+    loaded = true;
+    render();
+    status(version ? 'Hedefler ERP’den yüklendi.' : 'Bu dönem için kayıtlı hedef yok.');
+  } catch {
+    if (request === monthRequest) status('ERP hedefleri okunamadı. Yetkinizi kontrol edin veya sayfayı yenileyin.',true);
+  } finally {
+    if (request === monthRequest) {
+      $('save').disabled = !loaded;
+      $('add').disabled = !loaded;
+    }
+  }
+}
+$('month').addEventListener('change', () => {
+  const requested = $('month').value;
+  if (!requested || !$('month').validity.valid || (dirty && !confirm('Kaydedilmemiş değişiklikler var. Dönemi değiştirmek istiyor musunuz?'))) {
+    $('month').value = month;
+    return;
+  }
+  month = requested;
+  invalidInputs.clear();
+  dirty = false;
+  void loadMonth();
+});
+$('goals').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!loaded || saving || invalidInputs.size) return;
+  saving = true;
+  $('month').disabled = true;
+  $('add').disabled = true;
+  for (const control of $('goals').querySelectorAll('input,button')) control.disabled = true;
+  status('Hedefler ERP’ye kaydediliyor.');
+  try {
+    const data = await api.save(month,version,draft);
+    if (!Number.isSafeInteger(data?.version) || data.version !== version + 1) throw new Error('Invalid ERP save response');
+    version = data.version;
+    dirty = false;
+    status(`${monthFormat.format(monthDate(month))} değerleri ERP’ye kaydedildi.`);
+  } catch (error) {
+    status(error?.code === '40001'
+      ? 'Kayıt başka bir oturumda değişti. Taslağınızı kontrol edin ve sayfayı yenileyin.'
+      : 'Kayıt doğrulanamadı. Yeniden denemeden önce ERP’deki durumu kontrol edin.',true);
+  } finally {
+    saving = false;
+    $('month').disabled = false;
+    $('add').disabled = false;
+    for (const control of $('goals').querySelectorAll('input,button')) control.disabled = false;
+  }
+});
+$('add').addEventListener('click', () => {
+  $('custom-form').reset();
+  $('custom-name').setCustomValidity('');
+  $('custom-target').setCustomValidity('');
+  $('custom-target').inputMode = 'numeric';
+  $('custom-context').textContent = `Bursa / Nilüfer · ${monthFormat.format(monthDate(month))}`;
+  $('custom-dialog').showModal();
+});
+$('cancel').addEventListener('click', () => $('custom-dialog').close());
+$('custom-name').addEventListener('input', event => event.target.setCustomValidity(''));
+$('custom-target').addEventListener('input', event => event.target.setCustomValidity(''));
+$('custom-unit').addEventListener('change', () => {
+  $('custom-target').setCustomValidity('');
+  $('custom-target').inputMode = $('custom-unit').value === 'adet' ? 'numeric' : 'decimal';
+});
+$('custom-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('custom-name').value.trim().replace(/\s+/g,' ');
+  const unit = $('custom-unit').value;
+  const target = parseValue($('custom-target').value,unit);
+  if (!name || draft.some(metric => metric.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) {
+    $('custom-name').setCustomValidity(name ? 'Bu kalem bu dönemde zaten var.' : 'Kalem adı girin.');
+    $('custom-name').reportValidity();
+    return;
+  }
+  if (!Number.isFinite(target)) {
+    $('custom-target').setCustomValidity(help(unit));
+    $('custom-target').reportValidity();
+    return;
+  }
+  if (draft.length >= 37) {
+    $('custom-name').setCustomValidity('Bir döneme en fazla 30 özel kalem eklenebilir.');
+    $('custom-name').reportValidity();
+    return;
+  }
+  draft.push({id:crypto.randomUUID(),name,unit,target,actual:null,custom:true});
+  $('custom-dialog').close();
+  markDirty();
+  render();
+  $('rows').lastElementChild.querySelector('.value').focus();
+});
+window.addEventListener('beforeunload', event => {
+  if (dirty) event.preventDefault();
+});
+$('review-refresh').addEventListener('click',refreshReviews);
+void loadMonth();
+void refreshReviews();
+</script>
+</body>
+</html>
+
