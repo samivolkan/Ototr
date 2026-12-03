@@ -302,6 +302,7 @@ function inputFor(metric,field,label,progressCell) {
   const input = element('input','value');
   const inputKey = `${metric.id}/${field}`;
   input.type = 'text';
+  input.disabled = !loaded || saving;
   input.inputMode = metric.unit === 'adet' ? 'numeric' : 'decimal';
   input.value = invalidInputs.get(inputKey) ?? formatted(metric[field]);
   if (invalidInputs.has(inputKey)) {
@@ -347,7 +348,7 @@ function renderOverview() {
   const targets = draft.filter(item => Number.isFinite(item.target)).length;
   const actuals = draft.filter(item => Number.isFinite(item.actual)).length;
   const comparable = draft.map(progress).filter(value => value != null);
-  $('target-count').textContent = `${targets} / ${draft.length}`;
+  $('target-count').textContent = loaded ? `${targets} / ${draft.length}` : '—';
   $('actual-count').textContent = `${actuals} / ${draft.length}`;
   $('hit-count').textContent = comparable.length ? `${comparable.filter(value => value >= 100).length} / ${comparable.length}` : '—';
   $('hit-context').textContent = comparable.length ? 'Ölçülebilen kalemlerden' : 'Karşılaştırma verisi bekleniyor';
@@ -434,7 +435,7 @@ async function loadMonth() {
   loaded = false;
   $('save').disabled = true;
   $('add').disabled = true;
-  draft = [];
+  draft = mergeRows([]);
   reference = new Map();
   render();
   status('ERP hedefleri yükleniyor.');
