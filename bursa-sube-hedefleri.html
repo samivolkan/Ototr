@@ -419,9 +419,10 @@ async function refreshReviews() {
     reviewSnapshot = await loadReviewCounts(api.reviewRequest);
     const time = new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(reviewSnapshot.fetchedAt);
     $('review-state').textContent = `Google Business Profile · Son alım ${time}`;
-  } catch {
+  } catch (error) {
     reviewSnapshot = null;
-    $('review-state').textContent = 'Google yorumları alınamadı veya liste tamamlanamadı. Tekrar deneyin.';
+    const code = Number.isInteger(error?.status) ? ` (HTTP ${error.status})` : '';
+    $('review-state').textContent = `Google yorumları alınamadı veya liste tamamlanamadı${code}. Tekrar deneyin.`;
   } finally {
     renderReviewCounts();
     $('review-refresh').disabled = false;
@@ -449,8 +450,11 @@ async function loadMonth() {
     loaded = true;
     render();
     status(version ? 'Hedefler ERP’den yüklendi.' : 'Bu dönem için kayıtlı hedef yok.');
-  } catch {
-    if (request === monthRequest) status('ERP hedefleri okunamadı. Yetkinizi kontrol edin veya sayfayı yenileyin.',true);
+  } catch (error) {
+    const code = /^(?:PGRST\d{3}|[0-9A-Z]{5})$/.test(error?.code ?? '') ? ` (${error.code})` : '';
+    if (request === monthRequest) status(error?.code === '42501'
+      ? 'Bu şubenin hedeflerine erişim yetkiniz yok.'
+      : `ERP hedefleri okunamadı${code}. Sayfayı yenileyip tekrar deneyin.`,true);
   } finally {
     if (request === monthRequest) {
       $('save').disabled = !loaded;

@@ -55,3 +55,21 @@ test('saves the explicit branch and month with a version and never writes Google
   assert.equal(calls[1].payload.p_items[1].actual,25);
 });
 
+test('Google requests use the ERP session and only CORS-allowed headers', async t => {
+  const fakeClient = {
+    supabaseKey:'public-test-key',
+    auth:{getSession:async () => ({data:{session:{access_token:'synthetic-session'}}})}
+  };
+  const request = t.mock.method(globalThis,'fetch',async () => ({
+    ok:true,json:async () => ({totalReviewCount:0})
+  }));
+  const api = createGoalsApi(fakeClient);
+  assert.deepEqual(await api.reviewRequest('reviews',{branch_id:branchId}),{totalReviewCount:0});
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.ok(url.endsWith('/google-business-oauth'));
+  assert.deepEqual(Object.keys(options.headers).map(key=>key.toLowerCase()).sort(),[
+    'apikey','authorization','content-type'
+  ]);
+  assert.equal(options.headers.Authorization,'Bearer synthetic-session');
+});
+

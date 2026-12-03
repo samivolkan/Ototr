@@ -56,9 +56,21 @@ export function createGoalsApi(client) {
   }
   return {
     async reviewRequest(action, payload) {
-      const {data,error} = await client.functions.invoke('google-business-oauth', {body:{action,...payload}});
-      if (error) throw error;
-      return data;
+      const {data,error} = await client.auth.getSession();
+      if (error || !data.session?.access_token) throw Object.assign(new Error('ERP session required'),{status:401});
+      // Match the existing Google client. Its Edge Function only permits these headers in CORS.
+      const response = await fetch('https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-business-oauth', {
+        method:'POST',
+        headers:{
+          apikey:client.supabaseKey,
+          Authorization:`Bearer ${data.session.access_token}`,
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify({action,...payload}),
+        signal:AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw Object.assign(new Error('Google review request failed'),{status:response.status});
+      return response.json();
     },
     read(month) {
       return rpc('branch_performance_read',{p_branch:branchId,p_month:`${month}-01`});
