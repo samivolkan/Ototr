@@ -3,3 +3,6 @@
 .coordinator-findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.coordinator-findings article{margin:0}#coordinator h4{font-size:17px;margin:12px 0}#coordinator a{overflow-wrap:anywhere}#coordinator summary{cursor:pointer;min-height:44px;padding:12px 0}@media(max-width:600px){#coordinator{padding:14px}#coordinator article{padding:14px}#coordinator p{line-height:1.5}#coordinator h2{font-size:23px}}
 
 #coordinator h5{font-size:15px;margin:20px 0 6px}#coordinator details p{margin-top:6px}#coordinator article[id]{scroll-margin-top:24px}
+#evidence{overflow-wrap:anywhere}#evidence summary{min-height:44px;padding:12px 0;cursor:pointer}#evidence article{margin:12px 0;padding:16px}#evidence h4{margin:4px 0}#evidence p{margin:8px 0}#evidence [data-message]{font-weight:600}@media(max-width:600px){#evidence{padding:14px}#evidence button{width:100%}#evidence pre{padding:10px;font-size:13px}#evidence .row>label{min-width:0;flex-basis:100%}}
+
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}nav button{min-width:0;font-size:14px}}
