@@ -1,3 +1,5 @@
+import {readMemory} from './seo-research-memory-core.mjs';
+import {mountResearchMemory,mountOfflineAudit} from './seo-free-tools.mjs';
 import {mountEvidence} from './seo-evidence.mjs';
 import {deliveryFor} from './seo-alventra-deliveries.mjs';
 import {seoObservation,makePacket,deliverPacket} from './records-export.mjs';
@@ -5,11 +7,12 @@ import {mountCoordinator,addCoordinatorTasks} from './seo-coordinator.mjs';
 import {mountKnowledge} from './seo-knowledge.mjs';
 import {knowledgeRequest,contextText} from './seo-knowledge-api.mjs';
 import {read,write,submitDelivery,review,DRAFT} from './seo-workspace-store.mjs';
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let state,selected=null,deliveryDraft=null;const form=$('#taskForm');const learning=mountKnowledge($('#education'));const coordinator=mountCoordinator($('#coordinator'),{activateTasks(){if(!state)throw Error('Yerel kayıt okunamadı.');const draft=structuredClone(state);const count=addCoordinatorTasks(draft);if(count){state=write(draft,state.revision);render();}return count;}});
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let state,selected=null,deliveryDraft=null;const form=$('#taskForm');const learning=mountKnowledge($('#education'));const coordinator=mountCoordinator($('#coordinator'),{getResearchEntries:()=>readMemory(localStorage).entries,activateTasks(){if(!state)throw Error('Yerel kayıt okunamadı.');const draft=structuredClone(state);const count=addCoordinatorTasks(draft);if(count){state=write(draft,state.revision);render();}return count;}});
 function status(text){$('#status').textContent=text;}
 function reload(){try{state=read();render();return true;}catch(e){status(e.message);return false;}}
 function commit(mutator){if(!state)throw Error('Kayıt alanı okunamadığı için yazma kapalı.');const candidate=structuredClone(state);mutator(candidate);state=write(candidate,state.revision);render();}
 const evidence=mountEvidence($('#evidence'),{localTasks:()=>state?.tasks||[]});
+mountResearchMemory($('#coordinator'));mountOfflineAudit($('#evidence'));
 function view(name){$('#taskIntro').hidden=['education','coordinator','evidence'].includes(name);document.querySelector('header span').textContent=name==='education'?'Hesaba bağlı eğitim':name==='evidence'?'Kanıt ve görev merkezi':'Yerel çalışma alanı';if(name==='evidence')evidence.activate();if(name==='education')learning.activate();if(name==='coordinator')coordinator.activate();for(const id of ['new','tasks','review','education','coordinator','evidence'])$('#'+id).hidden=id!==name;document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));}
 function preparedFor(t){return t.researchPlan?.startsWith('alventra-2026-11-29:')?deliveryFor(t.researchPlan.split(':')[1]):null;}
 function render(){for(const [target,rows]of [['#taskList',state.tasks],['#reviewList',state.tasks.filter(t=>t.deliveries.length)]])$(target).innerHTML=rows.length?rows.slice().reverse().map(t=>`<article><span class="badge">${esc(t.status)}</span><h3>${esc(t.task)}</h3><p class="meta">${esc(t.id)} · ${esc(t.output)} · ${esc(t.priority)} · ${esc(t.deadline)}</p><p>${preparedFor(t)?'Hazırlık teslimi mevcut. Koordinatör kararlarında okuyabilirsiniz; canlı uygulama bekliyor.':t.status==='Bekliyor'?'Görev kayıtlı. Ajan çalıştırıcısı bağlantısı bekleniyor.':'Teslim sürümü: '+t.deliveries.length}</p><button data-open="${esc(t.id)}">Görevi ve teslimi aç</button></article>`).join(''):'<p>Henüz kayıt yok.</p>';}

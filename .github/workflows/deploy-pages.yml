@@ -102,7 +102,7 @@ jobs:
       - name: Verify SEO evidence pipeline offline
         run: |
           npm install --prefix /tmp/ototr-seo-tests --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.3.14 linkedom@0.18.12
-          OTOTR_PGLITE_MODULE=/tmp/ototr-seo-tests/node_modules/@electric-sql/pglite/dist/index.js OTOTR_LINKEDOM_MODULE=/tmp/ototr-seo-tests/node_modules/linkedom/esm/index.js node --test tests/seo-pipeline.test.mjs tests/seo-pipeline-sql.test.mjs tests/seo-evidence-ui.test.mjs
+          OTOTR_PGLITE_MODULE=/tmp/ototr-seo-tests/node_modules/@electric-sql/pglite/dist/index.js OTOTR_LINKEDOM_MODULE=/tmp/ototr-seo-tests/node_modules/linkedom/esm/index.js node --test tests/seo-pipeline.test.mjs tests/seo-pipeline-sql.test.mjs tests/seo-evidence-ui.test.mjs tests/seo-free-tools.test.mjs
 
       - name: Install deployment artifact client
         run: npm install --prefix /tmp/ototr-pages-artifact --no-audit --no-fund --ignore-scripts @actions/artifact@2.1.3
