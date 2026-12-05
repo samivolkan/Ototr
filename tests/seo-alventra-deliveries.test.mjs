@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {deliveries,deliveryFor} from '../ajan-ofisi/seo-alventra-deliveries.mjs';
+import {mountCoordinator} from '../ajan-ofisi/seo-coordinator.mjs';
+test('all routine preparation deliveries are source-backed and distinguish live validation',()=>{assert.deepEqual(deliveries.map(d=>d.id),['ALV-01','ALV-02','ALV-03','ALV-04','ALV-05']);for(const d of deliveries){assert.ok(d.liveState.includes('bekliyor')||d.liveState.includes('eklenmedi'));assert.ok(d.sections.length>=5);assert.ok(d.sources.every(u=>new URL(u).protocol==='https:'));}assert.equal(deliveryFor('ALV-06'),null)});
+test('coordinator renders full preparation deliveries without running tasks on mount',()=>{let invoked=0;const root={innerHTML:'',querySelector:()=>({textContent:''})};const screen=mountCoordinator(root,{activateTasks(){invoked++;return 0}});assert.equal(invoked,0);for(const d of deliveries){assert.ok(root.innerHTML.includes(d.sections[0][0]));assert.ok(root.innerHTML.includes(d.liveState));}assert.equal((root.innerHTML.match(/Hazırlanan teslimi oku/g)||[]).length,5);assert.ok(!root.innerHTML.includes('Yürütme durumu: başlamadı'));screen.activate();assert.equal(invoked,1)});
