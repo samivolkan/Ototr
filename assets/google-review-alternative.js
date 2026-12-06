@@ -1840,7 +1840,13 @@
 
   function openOfficeQueueLink() {
     if (root.parent===root || root.parent.location.origin!==root.location.origin) return;
-    const reviewId=new URLSearchParams(root.parent.location.search).get('review');
+    const params=new URLSearchParams(root.parent.location.search);
+    if (params.get('google_view')==='complaints') {
+      live().setScope('live');
+      root.switchView('complaint');
+      return;
+    }
+    const reviewId=params.get('review');
     if (!reviewId || reviewId.length>512 || !/^[A-Za-z0-9_-]+$/.test(reviewId)) return;
     live().setScope('live');
     root.switchView('reviews');

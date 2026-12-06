@@ -9,6 +9,7 @@ const integration=fs.readFileSync(path.join(root,'gm-sikayet','integration.js'),
 const app=fs.readFileSync(path.join(root,'assets','app-core.js'),'utf8');
 const ai=fs.readFileSync(path.join(root,'assets','google-review-ai.js'),'utf8');
 const entry=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const googleCenter=fs.readFileSync(path.join(root,'assets','google-review-alternative.js'),'utf8');
 
 test('uses only the requested three demo branches',()=>{
   assert.match(html,/const BR=\["Kocaeli Gebze","Bursa İnegöl","Bursa Nilüfer"\]/);
@@ -35,8 +36,9 @@ test('live Google work items are merged into the complaint center without automa
   assert.match(app,/return Boolean\(branch&&!branch\.demo\)/);
   assert.match(app,/data-testid="live-google-complaint-detail"/);
   assert.match(app,/type:x\.isLiveGoogle\?'googleComplaint':'complaint'/);
-  assert.match(app,/renderPages\(\);\s*route\('complaints'\)/);
-  assert.match(app,/Canlı Google şikâyet kaynağı kullanılamıyor/);
+  assert.match(app,/if\(current!=='google-reviews'\) route\('google-reviews'\)/);
+  assert.match(html,/index\.html\?google_view=complaints#google-reviews/);
+  assert.match(googleCenter,/params\.get\('google_view'\)==='complaints'[\s\S]{0,120}switchView\('complaint'\)/);
   assert.match(app,/Bu kayıt Google’a yanıt göndermez/);
   assert.match(app,/critical=base\.filter\(googleReviewIsCritical\)/);
   assert.match(app,/review\.riskLevel=risk\.riskLevel/);

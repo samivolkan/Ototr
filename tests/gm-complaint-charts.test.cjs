@@ -32,6 +32,21 @@ test("kanal × karar: toplam vaka sayısına eşit, karar yoksa 'Karar bekliyor'
   const c=C.channelDecision(rows);assert.equal(c.rows.reduce((a,r)=>a+r.n,0),rows.length);
   const web=c.rows.find(r=>r.ch==="Web");assert.equal(web.v["Haklı"],1);assert.ok(web.v["Karar bekliyor"]>=1);
 });
+test("genel bakış: çözüm aşamaları birikimli, trendler son 56 günle sınırlı",()=>{
+  const cases=[
+    mk({id:"new",s:1,gun:0},1),
+    mk({id:"overdue",s:3,gun:0,left:-1},2),
+    mk({id:"paused",s:4,gun:0,left:-1,bekle:1},3),
+    mk({id:"closed",s:7,gun:7,left:5},4),
+    mk({id:"approval",s:6,gun:55,left:2},5),
+    mk({id:"old",s:3,gun:56,left:-1},6)
+  ];
+  const metrics=C.overviewMetrics(cases,row=>["overdue","closed","old"].includes(row.id));
+  assert.deepEqual(metrics.stages,[6,5,3,2,1]);
+  assert.deepEqual(metrics.sla,[100,null,null,null,null,null,null,50]);
+  assert.deepEqual(metrics.legal,[0,0,0,0,0,0,1,1]);
+  assert.deepEqual(C.overviewMetrics([],()=>false).sla,Array(8).fill(null));
+});
 test("sayfa grafik modülünü yükler ve yeni grafikleri bağlar",()=>{
   const html=fs.readFileSync(path.join(__dirname,"../gm-sikayet/index.html"),"utf8");
   assert.match(html,/<script src="chart-model\.js"><\/script>/);

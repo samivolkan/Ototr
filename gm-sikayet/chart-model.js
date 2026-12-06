@@ -5,6 +5,18 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   const wk=x=>Math.min(7,Math.floor(x.gun/7));
   function weekly(rows,pred){const n=Array(8).fill(0);rows.forEach(x=>{if(!pred||pred(x))n[7-wk(x)]++});return n}
+  function overviewMetrics(rows, hasLegalRisk) {
+    const stages = [0, 3, 4, 6, 7].map(stage => rows.filter(row => row.s >= stage).length);
+    const recent = rows.filter(row => row.gun >= 0 && row.gun < 56);
+    const active = recent.filter(row => row.s < 7 && !row.bekle);
+    const activeByWeek = weekly(active);
+    const withinSla = weekly(active, row => row.left >= 0);
+    return {
+      stages,
+      sla: activeByWeek.map((total, index) => total ? Math.round(100 * withinSla[index] / total) : null),
+      legal: weekly(recent, hasLegalRisk)
+    };
+  }
   const delta=n=>({cur:n[7],prev:n[6],d:n[7]-n[6]});
   function trendSeries(rows){
     const yeni=weekly(rows),kap=weekly(rows,x=>x.s===7),asim=weekly(rows,x=>x.s<7&&x.left<0);
@@ -40,5 +52,5 @@
     rows.forEach(x=>{const c=x.ch||"Diğer",k=K.includes(x.karar)?x.karar:"Karar bekliyor";(m[c]=m[c]||Object.fromEntries(K.map(q=>[q,0])))[k]++});
     return {keys:K,rows:Object.entries(m).map(([ch,v])=>({ch,v,n:K.reduce((s,q)=>s+v[q],0)})).sort((a,b)=>b.n-a.n)};
   }
-  return {weekly,delta,trendSeries,used,bubbles,calendar,radar,channelDecision};
+  return {weekly,overviewMetrics,delta,trendSeries,used,bubbles,calendar,radar,channelDecision};
 });

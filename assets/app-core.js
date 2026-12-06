@@ -2510,7 +2510,7 @@ const Backend = {
   async reset(){ localStorage.removeItem(this.key); return this.connect(); }
 };
 const wait = ms => new Promise(r=>setTimeout(r,ms));
-let DB, current='dashboard', charts={}, selectedBranchId='BR-002', complaintFilters={}, qualityFilters={}, legalFilters={}, legalPerformanceFilters={};
+let DB, current='dashboard', charts={}, selectedBranchId='BR-002', qualityFilters={}, legalFilters={}, legalPerformanceFilters={};
 
 const legalCases = [
   {id:'LEG-2601',title:'Ataşehir ekspertiz raporu itirazı ve tazminat talebi',type:'Ekspertiz Raporu Uyuşmazlığı',branch:'İstanbul Ataşehir',region:'Marmara',owner:'Hukuk + Kalite',status:'CEO Onayı Bekliyor',priority:'Kritik',riskLevel:'Kritik',financialExposure:185000,sourceModule:'Customer Complaints',sla:'Aşıldı',dueDate:'02.05.2026 16:00',nextAction:'İkinci uzman raporu ve yazılı cevap CEO onayına sunulacak',ceoApprovalRequired:true,evidenceStatus:'Kanıt tamamlanıyor',customerImpact:'Yüksek',brandRisk:'Yüksek',crisisLinked:true,qualityScore:72,qualityAction:'Ataşehir için rapor anlatımı ve fotoğraf kanıt denetimi açılmalı.'},
@@ -2825,7 +2825,6 @@ function renderNav(){
   const nav=document.getElementById('nav');
   const leads = Array.isArray(DB?.leads) ? DB.leads : [];
   const tickets = Array.isArray(DB?.tickets) ? DB.tickets : [];
-  const complaintTickets = complaintCenter().complaintTickets || [];
   const sideAcademyItems = ACADEMY_ROOMS.filter(r=>r.id!=='overview').map(r=>`<button data-nav-route="${academyRouteFor(r.id)}" class="${current==='academy' && ACADEMY_VIEW.room===r.id?'active':''}"><span>${r.title}</span></button>`).join('');
   const sideHrItems = HR_CATEGORIES.filter(c=>c.id!=='hr-command').map(c=>{
     const room = HR_ROOM_BY_ID[c.defaultRoom] || HR_ROOM_BY_ID[c.rooms[0]] || HR_ROOM_BY_ID[HR_DEFAULT_ROOM];
@@ -2834,13 +2833,11 @@ function renderNav(){
   const sideArgeItems = (window.OTOTR_ERP_ARGE?.modules||[]).map(module=>
     `<button data-nav-route="${window.OTOTR_ERP_ARGE.routeFor(module)}" class="${selectedArgeModule===module.id?'active':''}"><span>${module.order} · ${module.shortName||module.name.replace(/^OTOTR\s+/,'')}</span></button>`
   ).join('');
-  const sideComplaintItems = `<button type="button" data-complaint-advanced><span>Gelişmiş Şikayet Operasyon Merkezi</span></button>`;
   const navButton = ([id,label,ic]) => {
-    const count = `${id==='franchise'?'<span class="count">'+leads.filter(l=>String(l.type||'').includes('Franchise')).length+'</span>':''}${id==='complaints'?'<span class="count">'+complaintTickets.filter(t=>t.status!=='Kapandı').length+'</span>':''}${id==='crisis'?'<span class="count">'+tickets.filter(t=>t.severity==='Yüksek').length+'</span>':''}`;
+    const count = `${id==='franchise'?'<span class="count">'+leads.filter(l=>String(l.type||'').includes('Franchise')).length+'</span>':''}${id==='crisis'?'<span class="count">'+tickets.filter(t=>t.severity==='Yüksek').length+'</span>':''}`;
     const btn = `<button data-nav-route="${id}" class="${id===current?'active':''}">${icon(ic)}<span>${label}</span>${count}</button>`;
     if(id==='academy') return `<div class="nav-node has-sub">${btn}<div class="nav-sub ${current==='academy'?'open':''}">${sideAcademyItems}</div></div>`;
     if(id==='erp-arge') return `<div class="nav-node has-sub arge-nav-node">${btn}<div class="nav-sub ${current==='erp-arge'?'open':''}">${sideArgeItems}</div></div>`;
-    if(id==='complaints') return `<div class="nav-node has-sub complaint-nav-node">${btn}<div class="nav-sub ${current==='complaints'?'open':''}">${sideComplaintItems}</div></div>`;
     return id==='hr' ? `<div class="nav-node has-sub">${btn}<div class="nav-sub ${current==='hr'?'open':''}">${sideHrItems}</div></div>` : `<div class="nav-node">${btn}</div>`;
   };
   nav.innerHTML = navGroups.map(([g,items]) => `<div class="nav-title">${g}</div>` + items.map(navButton).join('')).join('');
@@ -2875,7 +2872,6 @@ function renderNav(){
     }
     route(b.dataset.navRoute);
   }));
-  nav.querySelector('[data-complaint-advanced]')?.addEventListener('click',()=>window.location.assign('gm-sikayet/index.html'));
 }
 
 function renderHero(){
@@ -3991,11 +3987,8 @@ function createGoogleWorkTask(reviewId,kind){
 function openGoogleComplaintTicket(item,{existing=false}={}){
   const ticket=googleComplaintTicket(item);
   if(!ticket){ toast('Şikâyet kaydı doğrulanamadı. Görev listesini yenileyin.'); return null; }
-  complaintFilters={source:'Google'};
-  if(!document.getElementById('page-complaints')) window.__OTOTR_FULL_ADMIN_PAGES_RENDERED__=true;
-  renderPages();
-  route('complaints');
-  setTimeout(()=>openDetail(`googleComplaint:${ticket.id}`),80);
+  if(current!=='google-reviews') route('google-reviews');
+  openDetail(`googleComplaint:${ticket.id}`);
   toast(existing?`Mevcut şikâyet ${ticket.id} açıldı.`:`Şikâyet ${ticket.id} kalıcı görev kaydına bağlandı.`);
   return ticket;
 }
@@ -4022,7 +4015,6 @@ window.OTOTRGoogleReputation={
   convertGoogleReviewToComplaint(reviewId){ return createGoogleWorkTask(reviewId,'complaint'); },
   openComplaintForReview(reviewId){ const review=getGoogleReviewById(reviewId),item=googleComplaintWorkItem(review); return item?openGoogleComplaintTicket(item,{existing:true}):createGoogleWorkTask(reviewId,'complaint'); },
   onComplaintTaskCreated(item,meta={}){ return openGoogleComplaintTicket(item,{existing:Boolean(meta.existing)}); },
-  onWorkflowChanged(){ if(current==='complaints'){ renderPages(); route('complaints',{skipShellRender:true,preserveScroll:true}); } },
   generateReplyDraft(){ toast('AI yanıt modülü yükleniyor. Lütfen tekrar deneyin.'); return ''; },
   assignTaskToBranch(reviewId){ return createGoogleWorkTask(reviewId,'branch'); },
   sendToLegal(reviewId){ return createGoogleWorkTask(reviewId,'legal'); },
@@ -4183,7 +4175,6 @@ function renderPages(){
     pageShell('franchise', franchiseDashboard())+
     pageShell('crm', crmDashboard())+
     pageShell('chronic-issues', ChronicIssuesPage())+
-    pageShell('complaints', ComplaintsCenterPage())+
     pageShell('google-reviews', GoogleReputationPremiumDashboard())+
     pageShell('reputation', ReputationRadarDashboard())+
     pageShell('branches', Branches360Page())+
@@ -4255,10 +4246,6 @@ function complaintDerivedAlerts(){
   const rank=x=>(x.priority==='P0'||x.priority==='Kritik'?40:x.priority==='P1'?30:10)+(x.sla==='Aşıldı'?20:0)+(x.legalRisk==='Yüksek'?15:0);
   return rows.slice().sort((a,b)=>rank(b)-rank(a)).slice(0,5).map(x=>({text:x.sla==='Aşıldı'?`${x.id} SLA süresini aştı`:x.legalRisk==='Yüksek'?`${x.id} hukuki risk takibinde`:`${x.id} kritik müşteri takibinde`,branch:x.branch,time:x.lastAction||'Aktif dosya',route:'complaints',severity:rank(x)>=50?'critical':'warning'}));
 }
-function complaintDerivedBranchScores(){
-  const tickets=complaintCenter().complaintTickets||[];
-  return [...new Set(tickets.map(x=>x.branch).filter(Boolean))].map(branch=>{const all=tickets.filter(x=>x.branch===branch),open=all.filter(x=>x.status!=='Kapandı'),sla=open.filter(x=>x.sla==='Aşıldı').length,legal=open.filter(x=>x.legalRisk==='Yüksek').length,recovery=all.filter(x=>x.status==='Kapandı'&&x.compensation&&x.compensation!=='—').length,score=Math.max(40,100-sla*9-legal*7-Math.max(0,open.length-5)*2);return{branch,open:open.length,sla,legal,recovery,score,status:score>=85?'Lider':score>=70?'Takipte':'Riskli'};});
-}
 function ComplaintExecutiveSummary(){
   const c=complaintCenter(), rows=c.complaintTickets||[];
   const open=rows.filter(x=>x.status!=='Kapandı').length;
@@ -4300,86 +4287,7 @@ function DashboardComplaintCeoPanel(){
   const decision=legal>2?'Hukuk + Kalite ortak kapanış komitesi ve CEO onaylı müşteri iletişim standardı önerilir.':breached>2?'SLA aşımı yüksek; şube müdürü ve bölge müdürü günlük kapanış ritmine alınmalı.':'Şikayet temposu izlenebilir; kök neden kapatma oranı artırılmalı.';
   return `<div class="card dashboard-complaint-ceo dashboard-jump-target" id="dashboardComplaintsCeo"><div class="dashboard-complaint-hero"><div><span>Müşteri Şikayetleri & İtibar</span><b>${open} açık dosya · ${critical} kritik</b><small>CEO için amaç: marka riski, hukuki etki, SLA disiplini ve kök neden kapanışını tek bakışta görmek.</small></div><div class="dashboard-complaint-hero-actions"><button class="btn primary" data-route="complaints">${icon('message-circle-warning')}Şikayet merkezi</button><button class="btn" data-route="legal">${icon('scale')}Hukuki risk</button><button class="btn" data-route="quality">${icon('shield-check')}Kalite aksiyonu</button></div></div><div class="dashboard-complaint-kpis">${kpis.map(x=>`<div class="dashboard-complaint-kpi"><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]}</small></div>`).join('')}</div><div class="dashboard-complaint-grid"><div class="dashboard-complaint-panel"><div class="card-head" style="margin-bottom:0"><div><h3>CEO Öncelik Kuyruğu</h3><div class="card-sub">Kritik müşteri, şube, risk ve beklenen karar.</div></div>${complaintBadge(`SLA %${slaScore}`)}</div>${priority.map(r=>`<div class="dashboard-complaint-row"><div><b>${r.branch} · ${r.customer}</b><span>${r.type} · ${r.status} · ${r.nextAction}</span></div><div>${complaintBadge(r.priority)} ${complaintBadge(r.legalRisk)}</div></div>`).join('')}</div><div class="dashboard-complaint-panel"><h3>Kök Neden ve Hukuk Sinyali</h3>${roots.map(r=>`<div class="dashboard-complaint-root"><b>${r[0]}</b><div class="dashboard-complaint-track"><i style="width:${Math.max(10,Math.round(r[1]/maxRoot*100))}%"></i></div><strong>${r[1]}</strong></div>`).join('')}<div class="dashboard-complaint-decision"><b>CEO notu:</b> ${decision}</div></div></div><div class="dashboard-complaint-grid"><div class="dashboard-complaint-panel"><h3>Hukuki Riske Dönen Şikayetler</h3>${legalRows.map(r=>`<div class="dashboard-complaint-row"><div><b>${r.branch} · ${r.customer}</b><span>${r.subject} · ${r.deadline} · ${r.action}</span></div><div>${complaintBadge(r.risk)}<br><b style="font-size:11px">${fmtTL(r.amount)}</b></div></div>`).join('')}</div><div class="dashboard-complaint-panel"><h3>Dashboard Alarm Kuyruğu</h3>${alerts.slice(0,4).map(a=>`<div class="dashboard-complaint-row"><div><b>${a.text}</b><span>${a.branch} · ${a.time}</span></div><button class="micro-btn" data-route="${a.route}">Git</button></div>`).join('')}</div></div></div>`;
 }
-function complaintTone(text){
-  return text==='P0'||text==='Yüksek'||text==='Aşıldı'||text==='CEO takip'||text==='Riskli' ? 'b-red' : text==='P1'||text==='Kritik'||text==='Orta'||text==='Hukuk incelemesinde'||text==='Şube savunması bekleniyor'||text==='Yeniden açıldı' ? 'b-amber' : text==='P2'||text==='İçinde'||text==='Takipte'||text==='Kalite incelemesinde'||text==='İncelemede'||text==='Müşteriye dönüş yapıldı' ? 'b-blue' : 'b-green';
-}
-function complaintBadge(text){ return `<span class="badge ${complaintTone(text)}">${googleEsc(String(text??'—'))}</span>`; }
-function ComplaintResolutionFunnel(){
-  const c=complaintCenter(), tickets=c.complaintTickets||[];
-  const order=['Alındı','Sınıflandırıldı','Atandı','İnceleme','Karar','Telafi','Müşteri onayı','Kapandı'];
-  const atLeast=index=>tickets.filter(t=>Math.max(0,order.indexOf(t.status))>=index).length;
-  const flow=[
-    {label:'Toplam Şikayet',value:tickets.length,color:'#ef4444'},
-    {label:'İncelemeye Alındı',value:atLeast(3),color:'#f97316'},
-    {label:'Çözüm Aşamasında',value:atLeast(4),color:'#38a8e0'},
-    {label:'Müşteriye İletildi',value:atLeast(6),color:'#47c7b4'},
-    {label:'Kapandı / Çözüldü',value:tickets.filter(t=>t.status==='Kapandı').length,color:'#3db77a'}
-  ];
-  const max=Math.max(1,...flow.map(x=>x.value)), closed=flow[flow.length-1].value, open=flow[0].value-closed;
-  const solveRate=Math.round(closed/Math.max(1,flow[0].value)*100);
-  const legal=tickets.filter(x=>['Yüksek','CEO takip'].includes(x.legalRisk)).length;
-  return `<div class="card complaint-funnel-card"><div class="card-head"><div><div class="card-title">Şikayet Çözüm Hunisi</div><div class="card-sub">Açılış › inceleme › çözüm › müşteri iletişimi › kapanış akışı</div></div><button class="btn" data-open-action-modal="Şikayet çözüm hunisi takip aksiyonu">${icon('clipboard-plus')}Aksiyon aç</button></div><div class="complaint-funnel"><div><div class="complaint-funnel-bars">${flow.map(item=>`<div class="complaint-funnel-row"><span>${item.label}</span><div class="complaint-funnel-track"><div class="complaint-funnel-fill" style="width:${Math.max(18,Math.round(item.value/max*100))}%;background:${item.color}">${item.value}</div></div></div>`).join('')}</div><div class="complaint-funnel-actions"><button class="micro-btn" data-route="quality">Kaliteye aktar</button><button class="micro-btn" data-route="legal">Hukuki riskleri gör</button><button class="micro-btn" data-route="actions">Görevleri gör</button></div></div><div class="complaint-funnel-summary"><div><span>Açık</span><b class="danger">${open}</b></div><div><span>Çözüm %</span><b class="success">%${solveRate}</b></div><div><span>Ort. süre</span><b class="amber">4,2g</b></div><div><span>Hukuki risk</span><b>${legal}</b></div></div></div></div>`;
-}
 function uniq(arr){ return [...new Set(arr.filter(Boolean))]; }
-function filteredComplaints(){
-  const rows=complaintCenter().complaintTickets || [];
-  return rows.filter(r=>{
-    const f=complaintFilters;
-    return (!f.region||r.region===f.region) && (!f.branch||r.branch===f.branch) && (!f.priority||r.priority===f.priority) && (!f.status||r.status===f.status) && (!f.type||r.type===f.type) && (!f.legalRisk||r.legalRisk===f.legalRisk) && (!f.sla||r.sla===f.sla) && (!f.source||r.source===f.source);
-  });
-}
-function complaintSelect(id,label,values){
-  return `<select data-complaint-filter="${id}"><option value="">${label}</option>${values.map(v=>`<option ${complaintFilters[id]===v?'selected':''}>${v}</option>`).join('')}</select>`;
-}
-function ComplaintGoogleWorkflowStatus(liveGoogle){
-  const ai=window.OTOTRGoogleReviewAI,state=ai?.getWorkflowState?.();
-  const card=(title,note,color,badge,retry=false)=>`<div class="card" data-testid="live-google-complaint-banner" style="margin-bottom:16px;border-left:4px solid ${color}"><div class="card-head" style="margin:0"><div><div class="card-title">${googleEsc(title)}</div><div class="card-sub">${googleEsc(note)}</div></div><div class="quick-actions">${complaintBadge(badge)}${retry?'<button type="button" class="micro-btn" onclick="window.OTOTRGoogleReviewAI?.refreshWorkflow?.()">Yeniden dene</button>':''}</div></div></div>`;
-  if(!ai||!state) return card('Canlı Google şikâyet kayıtları yükleniyor','Görev modülü hazır olduğunda bu alan otomatik güncellenecek.','#38a8e0','Yükleniyor');
-  if(state.loading) return card('Canlı Google şikâyet kayıtları yenileniyor',liveGoogle.length?'Son başarılı kayıtlar yenileme tamamlanana kadar gösteriliyor.':'Kalıcı görev listesi Supabase kaynağından alınıyor.','#38a8e0','Yenileniyor');
-  const last=state.lastSuccessAt?new Date(state.lastSuccessAt).toLocaleString('tr-TR'):'Henüz başarılı bağlantı yok';
-  if(state.error) return card('Canlı Google şikâyet kaynağı kullanılamıyor',`${state.loaded&&liveGoogle.length?'Son başarılı kayıtlar gösteriliyor.':'Canlı Google kayıtları şu anda gösterilemiyor.'} Son başarılı kontrol: ${last}. Hata: ${String(state.error).slice(0,240)}`,'#ef4444','Kontrol gerekli',true);
-  if(!state.loaded) return card('Canlı Google şikâyet kaynağı bekleniyor','Yetkili oturum ve görev kaynağı doğrulanmadan yalnızca demo/entegrasyon kayıtları gösterilir.','#f59e0b','Bekleniyor');
-  return card(`${liveGoogle.length} canlı Google şikâyet kaydı bağlı`,`Son doğrulama: ${last}. Supabase görev kaydı kalıcıdır; arayüzde yaygın kişisel veri sinyalleri maskelenir ve Google’a otomatik yanıt gönderilmez.`,'#22c55e','Canlı');
-}
-function ComplaintsCenterPage(){
-  const c=complaintCenter(), rows=filteredComplaints(),liveGoogle=(c.complaintTickets||[]).filter(ticket=>ticket.isLiveGoogle);
-  return `<div class="toolbar">
-    <button class="btn primary" data-action="Yeni şikayet dosyası açıldı.">${icon('plus')}Yeni şikayet aç</button>
-    <button class="btn" onclick="window.location.href='gm-sikayet/index.html'">${icon('layout-dashboard')}Gelişmiş Şikayet Operasyon Merkezi</button>
-    ${complaintSelect('region','Bölge',uniq((c.complaintTickets||[]).map(x=>x.region)))}
-    ${complaintSelect('branch','Şube',uniq((c.complaintTickets||[]).map(x=>x.branch)))}
-    ${complaintSelect('priority','Öncelik',uniq((c.complaintTickets||[]).map(x=>x.priority)))}
-    ${complaintSelect('status','Durum',uniq((c.complaintTickets||[]).map(x=>x.status)))}
-    ${complaintSelect('type','Şikayet türü',uniq((c.complaintTickets||[]).map(x=>x.type)))}
-    ${complaintSelect('legalRisk','Hukuki risk',uniq((c.complaintTickets||[]).map(x=>x.legalRisk)))}
-    ${complaintSelect('sla','SLA durumu',uniq((c.complaintTickets||[]).map(x=>x.sla)))}
-    ${complaintSelect('source','Kaynak',uniq((c.complaintTickets||[]).map(x=>x.source)))}
-    <select data-complaint-filter="date"><option value="">Tarih aralığı</option><option>Bugün</option><option>Son 7 gün</option><option>Bu ay</option></select>
-  </div>
-  ${ComplaintGoogleWorkflowStatus(liveGoogle)}
-  <div class="kpi-grid">${complaintDerivedKpis().map(k=>`<div class="card kpi-card ${k.tone==='good'?'good':k.tone==='bad'?'warn':k.tone==='info'?'info':'warn'}"><div class="kpi-main"><div class="label">${k.label}</div><div class="kpi-line"><span class="kpi-value">${k.value}</span><span class="kpi-meta"><span class="card-sub">${k.trend}</span></span></div></div><div class="kpi-ico">${icon(k.icon)}</div></div>`).join('')}</div>
-  ${ComplaintResolutionFunnel()}
-  <div class="card complaint-health-card" style="margin-top:16px"><div class="card-head"><div><div class="card-title">Şikayet Sağlığı Skoru</div><div class="card-sub">Şube bazında açık dosya, SLA aşımı, hukuki risk ve geri kazanım etkisi tek yatay bantta okunur.</div></div></div>${ComplaintBranchScore()}</div>
-  <div class="complaints-main-grid">
-    <div class="card complaints-decision-card"><div class="card-head"><div><div class="card-title">Müşteri Şikayetleri Karar Masası</div><div class="card-sub">${rows.length} dosya listeleniyor; hukuk, kalite, Academy ve dashboard aksiyonları aynı kayıttan yönetilir.</div></div><button class="btn" data-action="Filtrelenmiş şikayet listesi dışa aktarım kuyruğuna alındı.">${icon('download')}Dışa aktar</button></div>${ComplaintTicketsTable(rows)}</div>
-  </div>
-  <div class="grid g3" style="margin-top:16px">
-    <div class="card"><div class="card-head"><div><div class="card-title">Şikayet Türleri</div><div class="card-sub">Dağılım analizi</div></div></div><canvas id="chartComplaintTypes" height="150"></canvas></div>
-    <div class="card"><div class="card-head"><div><div class="card-title">Şube Bazlı Açık Şikayet</div><div class="card-sub">Tekrar eden şube sinyali</div></div></div><canvas id="chartComplaintBranches" height="150"></canvas></div>
-    <div class="card"><div class="card-head"><div><div class="card-title">SLA Uyum Trendi</div><div class="card-sub">Çözüm disiplini</div></div></div><canvas id="chartComplaintSla" height="150"></canvas></div>
-    <div class="card"><div class="card-head"><div><div class="card-title">Google Negatif Yorum Trendi</div><div class="card-sub">24 saat alarmı</div></div></div><canvas id="chartComplaintSentiment" height="150"></canvas></div>
-    <div class="card"><div class="card-head"><div><div class="card-title">Kök Neden Dağılımı</div><div class="card-sub">Kalite ve Academy girdisi</div></div></div><canvas id="chartComplaintRoot" height="150"></canvas></div>
-    <div class="card"><div class="card-head"><div><div class="card-title">Hukuki Riske Dönüş Trend</div><div class="card-sub">İhtar, arabuluculuk, dava riski</div></div></div><canvas id="chartComplaintLegal" height="150"></canvas></div>
-  </div>
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card"><div class="card-head"><div><div class="card-title">Kalite & Academy Bağlantısı</div><div class="card-sub">Rapor dili, eksik açıklama, iletişim hatası ve teknik yorum farkı için önerilen aksiyonlar</div></div></div>${ComplaintQualityAcademy()}</div>
-    <div class="card"><div class="card-head"><div><div class="card-title">Dashboard Alarm Kuyruğu</div><div class="card-sub">CEO kokpitine aktarılan şikayet sinyalleri</div></div></div>${ComplaintAlertList()}</div>
-  </div>
-  <div class="card iso-accordion"><details><summary><span>ISO 10002 Şikayet Yönetim Disiplini</span><small class="card-sub">Tıklayınca kontrol adımlarını açar/kapatır.</small></summary><div class="iso-body"><p style="margin:0 0 12px;color:var(--muted);line-height:1.6">Her şikayet kayıt altına alınır, tarafsız incelenir, süresi içinde cevaplanır, kök nedeni kapatılır ve müşteri geri kazanımı ölçülür.</p>${Iso10002Panel()}</div></details></div>`;
-}
-function ComplaintTicketsTable(rows){
-  return `<div class="complaint-table-wrap"><table class="complaint-table"><thead><tr><th>Müşteri</th><th>Plaka</th><th>Şube</th><th>Konu / Kaynak</th><th>Risk</th><th>Sahip / Durum</th><th>Son aksiyon</th><th>CEO kararı</th><th>Detay</th></tr></thead><tbody>${rows.map(r=>{const detailType=r.isLiveGoogle?'googleComplaint':'complaint',detailRef=`${detailType}:${r.id}`;return `<tr${r.isLiveGoogle?' data-live-google-complaint="1"':''}><td><b>${googleEsc(String(r.customer||'—'))}</b><br><span class="card-sub">${googleEsc(String(r.region||'—'))}</span></td><td class="mono"><b>${googleEsc(String(r.plate||'—'))}</b><br><button class="micro-btn" data-detail="${googleEsc(detailRef)}">${r.isLiveGoogle?'Kayıt':'Rapor'}</button></td><td>${googleEsc(String(r.branch||'—'))}</td><td><b>${googleEsc(String(r.type||'—'))}</b><br><span class="card-sub">${googleEsc(String(r.source||'—'))}${r.isLiveGoogle?' · Canlı kayıt':''}</span></td><td>${complaintBadge(r.priority)} ${complaintBadge(r.sla)} ${complaintBadge(r.legalRisk)}</td><td><b>${googleEsc(String(r.team||'—'))}</b><br>${complaintBadge(r.status)}</td><td>${googleEsc(String(r.lastAction||'—'))}</td><td><b>${googleEsc(String(r.nextAction||'—'))}</b><br><span class="card-sub">${googleEsc(String(r.compensation||'—'))}</span></td><td><button class="btn detail-btn" data-detail="${googleEsc(detailRef)}">Aç</button></td></tr>`;}).join('')}</tbody></table></div>`;
-}
 function GoogleComplaintDetail(c){
   const esc=value=>googleEsc(String(value??'—'));
   const reviewLink=c.googleReviewUrl?`<a class="btn" href="${esc(c.googleReviewUrl)}" target="_blank" rel="noopener noreferrer">${icon('external-link')}Google kaydını aç</a>`:'<span class="card-sub">Doğrudan Google bağlantısı bu snapshotta bulunmuyor.</span>';
@@ -4389,21 +4297,6 @@ function GoogleComplaintDetail(c){
   ];
   return `<div data-testid="live-google-complaint-detail"><div class="card-head"><div><div class="card-title">${esc(c.id)} · ${esc(c.customer)}</div><div class="card-sub">Canlı Google görevi · ${esc(c.branch)} · ${esc(c.region)}</div></div><button class="btn" onclick="closeDrawer()">Kapat</button></div><div class="grid g2">${stat('Öncelik',esc(c.priority),esc(c.status),'red')}${stat('SLA',esc(c.sla),esc(c.opened),'amber')}${stat('Google puanı',`${esc(c.rating)}/5`,'Canlı yorum snapshotı','blue')}${stat('Hukuki Risk',esc(c.legalRisk),'İnsan onayı gerekli','red')}</div><div class="card" style="margin-top:14px"><div class="card-title">Kişisel veri sinyalleri maskelenmiş yorum özeti</div><p style="color:var(--muted);line-height:1.6;white-space:pre-wrap">${esc(c.reviewComment)}</p></div><div class="grid g2" style="margin-top:14px"><div class="card"><div class="card-title">Google kayıt kimlikleri</div><div class="mini-list"><div class="mini">${icon('message-circle-warning')}<div><b>Review ID</b><span class="mono">${esc(c.googleReviewId)}</span></div></div><div class="mini">${icon('workflow')}<div><b>Work item</b><span class="mono">${esc(c.googleWorkItemId)}</span></div></div><div class="mini">${icon('fingerprint')}<div><b>Correlation ID</b><span class="mono">${esc(c.correlationId)}</span></div></div></div>${reviewLink}</div><div class="card"><div class="card-title">Kontrol sınırı</div><div class="mini-list"><div class="mini">${icon('shield-check')}<div><b>Gizlilik</b><span>Arayüzde ad ve yaygın iletişim/kimlik sinyalleri maskelenir; kaynak snapshot yetkili backend kaydıdır.</span></div></div><div class="mini">${icon('user-check')}<div><b>İnsan onayı</b><span>Şikâyet kararı ve müşteri dönüşü yetkili kullanıcı tarafından yapılır.</span></div></div><div class="mini">${icon('circle-slash')}<div><b>Otomatik yayın kapalı</b><span>Bu kayıt Google’a yanıt göndermez.</span></div></div></div></div></div><div class="card" style="margin-top:14px"><div class="card-head"><div><div class="card-title">Zaman çizelgesi</div><div class="card-sub">Kaynak görev durumu yeniden yüklendiğinde aynı vaka güncellenir.</div></div></div><div class="action-timeline">${timeline.map(item=>`<div class="timeline-step"><span class="step-icon">${icon('clock')}</span><div><b>${esc(item.title)}</b><span>${esc(item.note)}</span></div><strong>${esc(item.time)}</strong></div>`).join('')}</div></div><div class="card" style="margin-top:14px"><div class="card-title">Sonraki aksiyon</div><p style="color:var(--muted)">${esc(c.nextAction)} · ${esc(c.compensation)}</p></div></div>`;
 }
-function Iso10002Panel(){
-  return `<div class="mini-list">${['Kayıt alındı','Müşteriye alındı bildirimi gönderildi','Sorumlu atandı','SLA başladı','Kanıtlar toplandı','Şube savunması alındı','Kök neden belirlendi','Çözüm önerisi üretildi','Müşteriye yazılı dönüş yapıldı','Memnuniyet tekrar ölçüldü','Kalıcı aksiyon açıldı'].map((x,i)=>`<div class="mini">${icon(i<7?'check-circle-2':'circle-dot')}<div><b>${x}</b><span>${i<7?'Aktif dosyalarda zorunlu kontrol tamamlanma oranı izleniyor.':'Kapanış öncesi kanıt ve müşteri geri kazanımı beklenir.'}</span></div></div>`).join('')}</div>`;
-}
-function ComplaintBranchScore(){
-  const rows=complaintDerivedBranchScores();
-  return `<div class="complaint-health-strip">${rows.map(b=>`<div class="complaint-health-item ${b.score<65?'critical':b.score<75?'risk':''}"><div class="complaint-health-head"><b>${b.branch}</b><span class="complaint-health-score">${b.score}</span></div><div>${complaintBadge(b.status)}</div><div class="progress"><div class="bar ${b.score<70?'amber':'green'}" style="width:${b.score}%"></div></div><div class="complaint-health-meta"><span>Açık ${b.open}</span><span>SLA ${b.sla}</span><span>Hukuk ${b.legal}</span><span>Geri ${b.recovery}</span></div></div>`).join('')}</div>`;
-}
-function ComplaintQualityAcademy(){
-  const needs=(complaintCenter().complaintRootCauses||[]).filter(x=>['rapor dili','eksik açıklama','iletişim hatası','teknik yorum farkı'].includes(x[0]));
-  return `<div class="mini-list">${needs.map(x=>`<div class="mini">${icon('graduation-cap')}<div><b>${x[0]} · ${x[1]} kayıt</b><span>Kalite düzeltme planı, Academy eğitim ataması, şube müdürü takip aksiyonu ve personel bazlı eğitim ihtiyacı oluşturuldu.</span><div class="quick-actions" style="margin-top:8px"><button class="micro-btn" data-action="${x[0]} için kalite düzeltme planı açıldı.">Kalite planı</button><button class="micro-btn" data-action="${x[0]} için Academy eğitimi atandı.">Eğitim ata</button><button class="micro-btn" data-open-action-modal="${x[0]} şube müdürü takip aksiyonu">Müdür takibi</button></div></div></div>`).join('')}</div>`;
-}
-function ComplaintAlertList(){
-  return `<div class="mini-list">${complaintDerivedAlerts().map(a=>`<div class="mini">${icon(a.severity==='critical'?'siren':'bell-ring')}<div><b>${a.text}</b><span>${a.branch} · ${a.time}</span><div class="quick-actions" style="margin-top:8px"><button class="micro-btn" data-route="${a.route}">Modüle git</button><button class="micro-btn" data-action="Alarm dashboard kuyruğuna eklendi.">Alarma ekle</button></div></div></div>`).join('')}</div>`;
-}
-
 function priorityList(){
   return `<div class="mini-list">
     ${DB.tickets.filter(t=>t.severity==='Yüksek').map(t=>`<div class="mini">${icon('alert-triangle')}<div><b>${t.title}</b><span>${t.branch} - SLA: ${t.sla} - Sorumlu: ${t.owner}</span></div></div>`).join('')}
@@ -15740,11 +15633,6 @@ function wirePageEvents(){
   const stageFilter=document.getElementById('stageFilter'); if(stageFilter) stageFilter.addEventListener('change',()=>{ document.getElementById('leadKanban').innerHTML=kanban(stageFilter.value); wirePageEvents(); if(window.lucide) lucide.createIcons(); });
   const reset=document.getElementById('resetDemo'); if(reset) reset.addEventListener('click',async()=>{DB=await Backend.reset(); renderAll(); toast('Demo verisi sıfırlandı.');});
   const exportBtn=document.getElementById('exportBtn'); if(exportBtn) exportBtn.addEventListener('click',exportDemoData);
-  document.querySelectorAll('[data-complaint-filter]').forEach(el=>el.addEventListener('change',()=>{
-    complaintFilters[el.dataset.complaintFilter]=el.value;
-    renderPages();
-    route('complaints');
-  }));
   document.querySelectorAll('[data-legal-filter]').forEach(el=>el.addEventListener('change',()=>{
     if(el.value) legalFilters[el.dataset.legalFilter]=el.value;
     else delete legalFilters[el.dataset.legalFilter];
@@ -15823,12 +15711,17 @@ function wirePageEvents(){
   const qModal=document.getElementById('qualityAuditModal');
   if(qModal && !qModal.dataset.bound){ qModal.dataset.bound='1'; qModal.addEventListener('click',e=>{ if(e.target.id==='qualityAuditModal') closeQualityAudit(); }); }
 }
+const COMPLAINTS_PAGE='gm-sikayet/index.html';
 function route(id,options={}){
   id = id==='expertise-report' ? 'report-design' : id;
   if(id!=='dealer' && id!=='ruhsat' && isDealerStandaloneRoute()){
     const dealerTab = dealerStandaloneRouteTab(id);
     if(dealerTab) saveDealerPortalState({tab:dealerTab});
     id = 'dealer';
+  }
+  if(id==='complaints'){
+    window.location.assign(COMPLAINTS_PAGE);
+    return;
   }
   const hrRoute = parseHRRoute(id);
   const academyRoute = hrRoute ? null : parseAcademyRoute(id);
@@ -15886,7 +15779,7 @@ function route(id,options={}){
   if(resolved==='dealer') setTimeout(()=>{
     document.querySelector('#dealerWorkOrderForm [name="vin"],#dealerWorkOrderForm [name="plate"],#dealerWorkOrderForm [name="vehicleMake"]')?.dispatchEvent(new Event('input',{bubbles:true}));
   },180);
-  if(resolved==='complaints'){
+  if(resolved==='google-reviews'){
     const workflowState=window.OTOTRGoogleReviewAI?.getWorkflowState?.();
     if(window.OTOTRGoogleReviewAI?.refreshWorkflow && workflowState?.loaded!==true && workflowState?.loading!==true && !workflowState?.error) setTimeout(()=>{ void window.OTOTRGoogleReviewAI.refreshWorkflow(); },0);
   }
@@ -16334,8 +16227,8 @@ function openSearchHit(type,id){
   document.getElementById('globalSearch').value='';
   if(type==='branch') return openBranchProfile(id);
   if(type==='lead'){ route('franchise'); setTimeout(()=>openDetail('lead:'+id),80); return; }
-  if(type==='complaint'){ route('complaints'); setTimeout(()=>openDetail('complaint:'+id),80); return; }
-  if(type==='googleComplaint'){ route('complaints'); setTimeout(()=>openDetail('googleComplaint:'+id),80); return; }
+  if(type==='complaint'){ openDetail('complaint:'+id); return; }
+  if(type==='googleComplaint'){ openDetail('googleComplaint:'+id); return; }
   if(type==='ticket'){ route('crisis'); toast('Kriz kaydı açıldı.'); return; }
   if(type==='legal'){ route('legal'); setTimeout(()=>openDetail('legal:'+id),80); return; }
   if(type==='task'){ route('actions'); setTimeout(()=>openDetail('task:'+id),80); return; }
@@ -16426,14 +16319,6 @@ function renderCharts(){
   const fm=financeRoyaltyModel(), decisionCounts=fm.dealers.reduce((acc,d)=>{ const k=getRoyaltyDecision(d).replace(' + Bayi Özel Müdahale',''); acc[k]=(acc[k]||0)+1; return acc; },{});
   make('chartFinanceDealerHealth','bar',{labels:fm.dealers.map(d=>d.branch.replace('İstanbul ','İST ').replace('Ankara ','ANK ')),datasets:[{label:'Sağlık skoru',data:fm.dealers.map(d=>d.score),backgroundColor:fm.dealers.map(d=>d.score<60?'#d71920':d.score<70?'#b76b00':d.score<85?'#185abc':'#14804a'),borderRadius:8},{type:'line',label:'Gerçekleşme %',data:fm.dealers.map(d=>d.realization),borderColor:'#111318',backgroundColor:'rgba(17,19,24,.08)',tension:.35,pointRadius:3}]},{plugins:{legend:{position:'bottom'}},scales:{x:{grid:{display:false},ticks:{color:theme.muted}},y:{min:40,max:115,grid:{color:theme.grid},ticks:{color:theme.muted}}}});
   make('chartFinanceRoyaltyDecision','doughnut',{labels:Object.keys(decisionCounts),datasets:[{data:Object.values(decisionCounts),backgroundColor:['#14804a','#185abc','#b76b00','#d71920','#6d3fc8'],borderColor:theme.panel,borderWidth:2}]},{cutout:'62%',plugins:{legend:{position:'bottom',labels:{color:theme.text,boxWidth:10}}}});
-  const cc=complaintCenter();
-  make('chartComplaintTypes','doughnut',{labels:(cc.complaintCategories||[]).map(x=>x[0]),datasets:[{data:(cc.complaintCategories||[]).map(x=>x[1]),backgroundColor:['#d71920','#111318','#185abc','#14804a','#b76b00','#6d3fc8']}]});
-  const complaintBranchScores=complaintDerivedBranchScores();
-  make('chartComplaintBranches','bar',{labels:complaintBranchScores.map(x=>x.branch),datasets:[{label:'Açık şikayet',data:complaintBranchScores.map(x=>x.open),backgroundColor:'#d71920'},{label:'Şikayet sağlığı skoru',data:complaintBranchScores.map(x=>x.score/10),backgroundColor:'#111318'}]});
-  make('chartComplaintSla','line',{labels:cc.complaintSla?.labels||[],datasets:[{label:'SLA uyum %',data:cc.complaintSla?.trend||[],borderColor:'#14804a',backgroundColor:'rgba(20,128,74,.12)',tension:.35,fill:true}]},{scales:{y:{min:50,max:100}}});
-  make('chartComplaintSentiment','line',{labels:cc.complaintSentiment?.labels||[],datasets:[{label:'Negatif yorum',data:cc.complaintSentiment?.trend||[],borderColor:'#d71920',backgroundColor:'rgba(215,25,32,.12)',tension:.35,fill:true}]});
-  make('chartComplaintRoot','polarArea',{labels:(cc.complaintRootCauses||[]).map(x=>x[0]),datasets:[{data:(cc.complaintRootCauses||[]).map(x=>x[1]),backgroundColor:['#d7192030','#11131830','#185abc30','#14804a30','#b76b0030','#6d3fc830'],borderColor:['#d71920','#111318','#185abc','#14804a','#b76b00','#6d3fc8']}]});
-  make('chartComplaintLegal','bar',{labels:['Kasım','Aralık','Ocak','Şubat','Mart','Nisan'],datasets:[{label:'Hukuki riske dönen',data:[1,2,2,4,5,(cc.complaintLegalRisks||[]).length],backgroundColor:'#111318'},{label:'İhtar / dava riski',data:[0,1,1,2,2,(cc.complaintLegalRisks||[]).filter(x=>x.risk==='Yüksek'||x.risk==='CEO takip').length],backgroundColor:'#d71920'}]});
   if(typeof academyChartData==='function'){
     const ac=academyChartData();
     const academyBreakdownTitle=document.getElementById('academyBreakdownTitle'); if(academyBreakdownTitle) academyBreakdownTitle.textContent=ac.breakdownTitle;
@@ -16528,6 +16413,10 @@ function renderAll(){
     history.replaceState(null,'',`${location.pathname}${location.search}#google-reviews`);
   }
   const initial=params.get('portal')==='dealer'?'dealer':(location.hash || '#dashboard').replace('#','');
+  if(initial==='complaints'){
+    window.location.replace(COMPLAINTS_PAGE);
+    return;
+  }
   const initialCanonical=initial==='expertise-report'?'report-design':initial;
   const initialHR=parseHRRoute(initialCanonical);
   const initialAcademy=parseAcademyRoute(initialCanonical);
@@ -16583,6 +16472,10 @@ function renderAll(){
 })();
 window.addEventListener('hashchange',()=>{
   const id=(location.hash||'#dashboard').replace('#','');
+  if(id==='complaints'&&!isDealerStandaloneRoute()){
+    window.location.replace(COMPLAINTS_PAGE);
+    return;
+  }
   if(id==='dealer'){
     route('dealer');
     return;

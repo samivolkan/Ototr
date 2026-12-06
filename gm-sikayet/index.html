@@ -112,9 +112,18 @@ label{font-weight:500}
 @media(max-width:820px){nav{width:100%;padding:8px;flex-direction:row}nav button{white-space:nowrap}.k4{grid-template-columns:repeat(2,1fr)}h1{font-size:20px}.kpi b{font-size:24px}}
 @media(max-width:620px){header{display:grid;grid-template-columns:1fr 1fr;position:static}header input,header select{width:100%;min-width:0}.k4,.k2,.two{grid-template-columns:1fr}.bar2{align-items:stretch}.bar2>label,.bar2>button{width:100%}.tabs{scroll-snap-type:x proximity}.tabs button{scroll-snap-align:start;min-height:44px}.wrap{max-width:100%;overflow:auto}table{min-width:760px}main{padding:12px}.box{padding:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.kpi:hover{transform:none}}
+.complaint-page-links{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px 16px}
+.complaint-page-links a{text-decoration:none;color:var(--tx)}
+.complaint-metrics{margin-top:16px}
+.complaint-funnel-bar{grid-template-columns:minmax(108px,1fr) minmax(44px,1fr) max-content}
+.complaint-weeks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin-top:12px}
+.complaint-weeks li{display:grid;justify-items:center;gap:4px;font-size:11px;font-variant-numeric:tabular-nums;text-align:center}
+.complaint-week-bar{height:72px;width:min(75%,24px);background:var(--sh);border-radius:4px;display:flex;align-items:flex-end;overflow:hidden}
+.complaint-week-bar i{display:block;width:100%;background:var(--grn);border-radius:4px}
+.complaint-weeks.legal i{background:var(--amb)}
 </style></head><body>
 <nav id="nav"></nav><div class="col"><header id="hd"></header><main id="m"></main></div><div id="toast" role="status"></div><div id="mo"></div>
-<script src="roles.js"></script><script src="evidence-model.js"></script><script>
+<script src="roles.js"></script><script src="evidence-model.js"></script><script src="chart-model.js?v=complaint-overview-1"></script><script>
 const ST=["Alındı","Sınıflandırıldı","Atandı","İnceleme","Karar","Telafi","Müşteri onayı","Kapandı"];
 const ON={K:"Kritik",Y:"Yüksek",N:"Normal",D:"Düşük"},SL={K:4,Y:24,N:48,D:120};
 const KAT=["Rapor hatası","Ölçüm / cihaz","Tarafsızlık","Hizmet / süreç","Fiyat / paket","Rapor sonrası anlaşmazlık"];
@@ -312,12 +321,32 @@ function karneGraf(){const Rw=karneRows(),M=[["Skor","sc","var(--tx)"],["SLA uyu
 return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Şube karnesi: skor, SLA uyumu ve haklı şikâyet oranı"><g style="stroke:var(--ln)">${[0,25,50,75,100].map(v=>`<line x1="${p}" x2="${W-p}" y1="${Y(v)}" y2="${Y(v)}"/>`).join("")}</g>${[0,50,100].map(v=>`<text x="${p-6}" y="${Y(v)+4}" font-size="10" text-anchor="end" style="fill:var(--mu)">${v}</text>`).join("")}${th(85,"var(--grn)","Normal ≥ 85")}${th(70,"var(--amb)","İzleme ≥ 70")}${Rw.map((r,i)=>M.map(([n,k,c],j)=>{const h=(r[k]/100)*(H-90),x=p+gw*i+gw*.12+j*bw*1.15;return `<rect x="${x}" y="${Y(r[k])}" width="${bw}" height="${h}" rx="3" tabindex="0" role="button" aria-label="${r.b} vakalarını listele" onclick="drill({b:'${r.b}'})" onkeydown="if(event.key=='Enter')drill({b:'${r.b}'})" style="cursor:pointer;fill:${c}"><title>${r.b} · ${n}: ${r[k]}</title></rect><text x="${x+bw/2}" y="${Y(r[k])-4}" font-size="10" text-anchor="middle" style="fill:var(--tx)">${r[k]}</text>`}).join("")+`<text x="${p+gw*i+gw/2}" y="${H-28}" font-size="11" text-anchor="middle" style="fill:var(--tx)">${r.b}</text>`).join("")}</svg><p class="mu">${M.map(([n,k,c],j)=>`<span style="display:inline-block;width:10px;height:10px;background:${c};margin:0 6px 0 ${j?14:0}px"></span>${n}`).join("")} · değerler çubukların üstünde yazılıdır; çubuğa tıklayınca şubenin vakaları listelenir</p>`}
 function karneTrend(){const B=BR.filter(b=>D.some(x=>x.b==b)),W=520,H=190,p=34,Sr=B.map(b=>{const n=Array(8).fill(0);D.filter(x=>x.b==b).forEach(x=>n[7-Math.min(7,Math.floor(x.gun/7))]++);return n}),mx=Math.max(3,...Sr.flat()),X=i=>p+i*(W-2*p)/7,Y=v=>H-26-(v/mx)*(H-56),dsh=["","6 4","2 3"],cols=["var(--tx)","var(--blu)","var(--amb)"],gl=["━━","╍╍","┅┅"];
 return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Şube bazında haftalık şikâyet sayısı"><g style="stroke:var(--ln)">${[0,1,2,3].map(g=>`<line x1="${p}" x2="${W-p}" y1="${Y(mx*g/3)}" y2="${Y(mx*g/3)}"/>`).join("")}</g>${[0,1,2,3].map(g=>`<text x="${p-8}" y="${Y(mx*g/3)+4}" font-size="10" text-anchor="end" style="fill:var(--mu)">${Math.round(mx*g/3)}</text>`).join("")}${Sr.map((n,j)=>`<path d="${n.map((v,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1)).join(" ")}" fill="none" stroke-width="2.5" stroke-dasharray="${dsh[j]}" style="stroke:${cols[j]}"/>`+n.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" style="fill:${cols[j]}"><title>${B[j]} · ${i==7?"Bu hafta":"H-"+(7-i)}: ${v}</title></circle>`).join("")).join("")}${Sr[0].map((_,i)=>`<text x="${X(i)}" y="${H-8}" font-size="10" text-anchor="middle" style="fill:var(--mu)">${i==7?"Bu hafta":"H-"+(7-i)}</text>`).join("")}</svg><p class="mu">${B.map((b,j)=>`<b style="color:${cols[j]}">${gl[j]}</b> ${b}`).join(" · ")} · çizgi biçimi şubeyi de gösterir</p>`}
+function complaintResolutionChart(stages){
+  const labels=["Toplam şikâyet","İncelemeye alındı","Çözüm aşamasına ulaştı","Müşteri onayına ulaştı","Kapandı"];
+  const maximum=Math.max(1,stages[0]);
+  return labels.map((label,index)=>`<div class="bar complaint-funnel-bar"><span>${label}</span><div aria-hidden="true"><i style="width:${100*stages[index]/maximum}%"></i></div><b>${stages[index]}</b></div>`).join("");
+}
+function complaintWeeklyChart(values,kind){
+  const isSla=kind==="sla";
+  const maximum=isSla?100:Math.max(1,...values);
+  return `<ol class="complaint-weeks ${kind}">${values.map((value,index)=>{
+    const week=values.length-1-index;
+    const label=week?`${week} hf.`:"Bu hf.";
+    const formatted=value===null?"—":isSla?`%${value}`:String(value);
+    return `<li><b>${formatted}</b><span class="complaint-week-bar" aria-hidden="true"><i style="height:${100*(value??0)/maximum}%"></i></span><span>${label}</span></li>`;
+  }).join("")}</ol>`;
+}
 function dash(){const a=flt(),o=opn(a),ih=o.filter(x=>x.left<0),kr=o.filter(x=>x.o=="K"),tut=o.filter(x=>x.tut&&x.onay!="Onaylandı").reduce((s,x)=>s+x.tut,0),ro=a.filter(x=>x.ro).length;
 const K=[["Açık",o.length,"Tümü","open"],["Kritik",kr.length,"Kritik"],["SLA aşımı",ih.length,"Tümü","sla"],["Ort. ilk yanıt","3,2 sa"],["Ort. çözüm","2,4 gün"],["Bekleyen telafi",tl(tut)],["Yeniden açılma","%"+Math.round(100*ro/Math.max(1,a.length))]];
 const kc=KAT.map((n,i)=>[n,a.filter(x=>x.k==i).length]),mx=Math.max(1,...kc.map(c=>c[1])),wk=[4,6,3,7,5,8,Math.max(1,a.length)];
-return `<h1>Genel bakış</h1><p class="sub">${FB=="Tümü"?"Tüm şubeler":FB} · ${a.length} vaka</p>
+const overview=OTOTRCharts.overviewMetrics(a,row=>Boolean(row.hk?.sevk)||hkR(row).length>0);
+return `<h1>Müşteri Şikâyetleri</h1><p class="sub">${FB=="Tümü"?"Tüm şubeler":FB} · ${a.length} vaka</p>
+<div class="complaint-page-links"><a class="btn" href="../index.html#dashboard">ERP ana sayfası</a><a class="btn" href="../index.html?google_view=complaints#google-reviews">Canlı Google şikâyet kayıtları</a></div>
 <div class="grid k4">${K.map(k=>`<button class="kpi" onclick="${k[2]?`FO='${k[2]}';FS='Tümü';OV=${k[3]=="sla"?1:0};SORT='sla';go('list')`:`toast('Bu gösterge raporlarda ayrıntılıdır')`}"><b class="${k[0]=="Kritik"||k[0]=="SLA aşımı"?"K":""}">${k[1]}</b><span>${k[0]}</span></button>`).join("")}</div>
-<div class="grid k2"><div class="box"><h2>Haftalık vaka akışı</h2>${trend(a)}</div>
+<div class="grid k2 complaint-metrics"><section class="box"><h2>Şikâyet çözüm hunisi</h2>${complaintResolutionChart(overview.stages)}</section>
+<section class="box"><h2>SLA uyum trendi</h2><p class="mu">Açılış haftasına göre SLA süresi devam eden aktif vakalar. —: Aktif vaka yok.</p>${complaintWeeklyChart(overview.sla,"sla")}</section>
+<section class="box"><h2>Haftalık hukuki risk</h2><p class="mu">Açılış haftasına göre risk işareti taşıyan veya hukuka sevk edilen vakalar.</p>${complaintWeeklyChart(overview.legal,"legal")}</section>
+<div class="box"><h2>Haftalık vaka akışı</h2>${trend(a)}</div>
 <div class="box"><h2>Kategori dağılımı</h2>${kc.map(([n,c])=>`<div class="bar" role="button" tabindex="0" style="cursor:pointer" onclick="drill({k:'${n}'})" onkeydown="if(event.key=='Enter')drill({k:'${n}'})"><span>${n}</span><div><i style="width:${100*c/mx}%"></i></div><b>${c}</b></div>`).join("")}</div>
 <div class="box"><h2>Şube karşılaştırması</h2>${BR.map(b=>{const c=a.filter(x=>x.b==b).length;return `<div class="bar" role="button" tabindex="0" style="cursor:pointer" onclick="drill({b:'${b}'})" onkeydown="if(event.key=='Enter')drill({b:'${b}'})"><span>${b}</span><div><i style="width:${100*c/Math.max(1,a.length)}%"></i></div><b>${c}</b></div>`}).join("")}</div>
 <div class="box"><h2>SLA risk kuyruğu</h2>${o.sort((x,y)=>x.left-y.left).slice(0,4).map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--ln);cursor:pointer" onclick="show('${x.id}')">${tg(x.o)} <b>${x.id}</b> ${e(x.t)}${slaB(x)}</div>`).join("")||'<p class="mu">Riskte vaka yok.</p>'}</div></div>

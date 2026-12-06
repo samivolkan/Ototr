@@ -5,8 +5,10 @@ const path=require('node:path');
 
 const source=fs.readFileSync(path.join(__dirname,'..','assets','app-core.js'),'utf8');
 
-test('gelişmiş şikayet merkezi ERP sol menüsünde müşteri şikayetlerinin altındadır',()=>{
-  assert.match(source,/id==='complaints'[\s\S]{0,260}sideComplaintItems/);
-  assert.match(source,/Gelişmiş Şikayet Operasyon Merkezi/);
-  assert.match(source,/data-complaint-advanced[\s\S]{0,220}gm-sikayet\/index\.html/);
+test('menü ve eski şikâyet bağlantısı tek bir ana sayfayı açar',()=>{
+  assert.match(source,/const COMPLAINTS_PAGE='gm-sikayet\/index\.html'/);
+  assert.match(source,/if\(id==='complaints'\)\{\s*window\.location\.assign\(COMPLAINTS_PAGE\)/);
+  assert.match(source,/if\(initial==='complaints'\)\{\s*window\.location\.replace\(COMPLAINTS_PAGE\)/);
+  assert.match(source,/if\(id==='complaints'&&!isDealerStandaloneRoute\(\)\)\{\s*window\.location\.replace\(COMPLAINTS_PAGE\)/);
+  assert.doesNotMatch(source,/data-complaint-advanced|pageShell\('complaints'/);
 });
