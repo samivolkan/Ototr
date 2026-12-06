@@ -1,5 +1,23 @@
 # SEO ajan işletim kuralları
 
+## Günlük Nilüfer taraması ve Search Console
+
+`ototr-nilufer-seo-daily` her gün 06.30 TSİ'de kurumsal Nilüfer sayfasını,
+Bursa sayfasını, paketleri, SSS'yi, randevu bağlantısını ve sitemap kaydını
+salt okunur kontrol eder. Sonuç özel önbellekte ve ERP'nin Günlük SEO ve
+Search Console sekmesinde görünür. Kurallar ücretli model çağrısı yapmaz.
+
+Search Console için Google Cloud projesinde Search Console API etkin olmalı.
+Yalnız bu ERP okuması için ayrılan hizmet hesabına `sc-domain:ototr.com`
+mülkünde rapor okuma yetkisi verin. Hizmet hesabı JSON dosyasını ERP'nin bağlı
+Supabase projesine `SEO_GSC_SERVICE_ACCOUNT` Edge Function sırrı olarak yükleyin.
+Yönetim arayüzü, kod veya iş kayıtları üzerinden JSON'u paylaşmayın.
+Search Console sorguları yalnız kurumsal Nilüfer URL'sine filtrelenir. GA4 ayrı
+kaynaktır. Bir sonraki çalışmada ilk başarılı Google alımı doğrulanmalıdır.
+
+Günlük takibi durdurmak için `ototr-nilufer-seo-daily` zamanlayıcısını kapatın.
+Saatlik İşletme Profili işine dokunmayın.
+
 24 Kasım 2026 · v1.0 · Nilüfer
 
 ## Gerçekte çalışan kapsam
