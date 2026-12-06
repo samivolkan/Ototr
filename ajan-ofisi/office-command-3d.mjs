@@ -1,9 +1,8 @@
-import * as THREE from './assets/three/three.module.min.js';
-import {OrbitControls} from './assets/three/OrbitControls.js';
 import {officeStations} from './office-stations-model.mjs';
 import {routes} from './office-handoff-model.mjs?v=radar-arrows-20261130-2';
 const host=document.querySelector('#office3d');host.innerHTML='<div id="threeLabels"></div><div class="three-navigation"><button data-three-turn="-1" aria-label="Ofisi sola döndür">Sola döndür</button><button data-three-reset>Önden görünüm</button><button data-three-turn="1" aria-label="Ofisi sağa döndür">Sağa döndür</button><button data-three-zoom="-1" aria-label="Ofisi yakınlaştır">+</button><button data-three-zoom="1" aria-label="Ofisi uzaklaştır">−</button></div><p class="three-help">Sürükle: döndür · İki parmak: yakınlaş · İstasyon veya oka tıkla: işi aç</p><p id="threeError" role="status"></p>';
 const labels=host.querySelector('#threeLabels'),points=[],pickables=[],stationPoints=new Map();
+let THREE,OrbitControls;
 let floorOrbit,scene,camera,renderer,controls,visible=false,started=false,frame=0,flows=[],latestRows=[],flowStamp='',failed=false;
 const positions={HR:[-7,-5],FIN:[-2.4,-5],FRA:[2.4,-5],PERF:[7,-5],GUARD:[-6,0],COO:[0,0],TASK:[6,0],REV:[-8,5],OPS:[-4,5],SALE:[0,5],COM:[4,5],SEO:[8,5]};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -86,7 +85,27 @@ function draw(time){if(!visible||document.hidden)return;controls.update();if(flo
 function fallback(){failed=true;switchView(false);document.querySelector('#view3d').disabled=true;document.querySelector('.three-version').textContent='3D açılamadı · Resimli ofis açık';}
 function switchView(on){if(on&&failed)return;visible=on;host.hidden=!on;document.querySelector('#sceneViewport').hidden=on;document.body.classList.toggle('office-3d-active',on);document.querySelector('#view3d').setAttribute('aria-pressed',String(on));document.querySelector('#viewIllustrated').setAttribute('aria-pressed',String(!on));cancelAnimationFrame(frame);if(on){try{if(!started)init();resize();frame=requestAnimationFrame(draw);}catch(e){fallback();}}}
 const version=document.createElement('span');version.className='three-version';version.textContent='3D Ofis · v2026.11.29.2';document.querySelector('.office-controls').append(version);
-const old=document.querySelector('.view-switch');old.setAttribute('aria-label','Görünüm seçimi');document.querySelector('#view3d').textContent='Canlı 3D ofis';document.querySelector('#view3d').onclick=()=>switchView(true);document.querySelector('#viewIllustrated').onclick=()=>switchView(false);
+const old=document.querySelector('.view-switch');old.setAttribute('aria-label','Görünüm seçimi');document.querySelector('#view3d').textContent='Canlı 3D ofis';const view3d=document.querySelector('#view3d');
+view3d.onclick=async()=>{
+ if(started){switchView(true);return;}
+ view3d.disabled=true;
+ view3d.setAttribute('aria-busy','true');
+ try{
+  const [three,orbit]=await Promise.all([
+   import('./assets/three/three.module.min.js'),
+   import('./assets/three/OrbitControls.js'),
+  ]);
+  THREE=three;
+  OrbitControls=orbit.OrbitControls;
+  switchView(true);
+ }catch{
+  fallback();
+ }finally{
+  view3d.removeAttribute('aria-busy');
+  view3d.disabled=failed;
+ }
+};
+document.querySelector('#viewIllustrated').onclick=()=>switchView(false);
 host.addEventListener('click',e=>{if(e.target.closest('[data-three-reset]'))controls?.reset();const turn=e.target.closest('[data-three-turn]'),zoom=e.target.closest('[data-three-zoom]');if(!camera)return;if(turn){const offset=camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0,1,0),Number(turn.dataset.threeTurn)*Math.PI/8);camera.position.copy(controls.target).add(offset);}if(zoom){const offset=camera.position.clone().sub(controls.target);offset.setLength(THREE.MathUtils.clamp(offset.length()*(Number(zoom.dataset.threeZoom)>0?1.15:.85),12,42));camera.position.copy(controls.target).add(offset);}controls.update();});
 window.addEventListener('office-handoffs-updated',e=>{latestRows=e.detail.rows;syncFlows();});
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frame);if(visible&&!document.hidden)frame=requestAnimationFrame(draw);});

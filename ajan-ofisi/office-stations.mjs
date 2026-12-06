@@ -95,7 +95,7 @@ function performance(){return renderPerformance(performanceReports,Date.now()-pe
 const themeControl=document.createElement('div');themeControl.className='office-theme-switch';themeControl.setAttribute('role','group');themeControl.setAttribute('aria-label','Ofis teması');
 themeControl.innerHTML='<button type="button" data-office-theme="light">☀ Aydınlık</button><button type="button" data-office-theme="dark">☾ Karanlık</button>';
 document.querySelector('.topbar').append(themeControl);
-function setOfficeTheme(value){const theme=value==='dark'?'dark':'light';document.body.dataset.officeTheme=theme;const image=document.querySelector('.architecture');const source=`assets/office-command-floor-${theme}-aligned.png`;if(image.getAttribute('src')!==source)image.src=source;for(const button of themeControl.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.officeTheme===theme));}
+function setOfficeTheme(value){const theme=value==='dark'?'dark':'light';document.body.dataset.officeTheme=theme;const image=document.querySelector('.architecture');const source=`assets/office-command-floor-${theme}-aligned.webp`;if(image.getAttribute('src')!==source)image.src=source;for(const button of themeControl.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.officeTheme===theme));}
 setOfficeTheme(document.body.dataset.officeTheme);
 let themeTransition=null,themeRequest=0;
 async function changeOfficeTheme(theme){
@@ -103,7 +103,7 @@ async function changeOfficeTheme(theme){
  themeTransition?.skipTransition();
  if(theme===document.body.dataset.officeTheme)return;
  // Decode the destination before taking snapshots to avoid a blank office frame.
- const background=new Image();background.src=theme==='light'?'assets/office-command-floor-light-aligned.png':'assets/office-command-floor-dark-aligned.png';
+ const background=new Image();background.src=theme==='light'?'assets/office-command-floor-light-aligned.webp':'assets/office-command-floor-dark-aligned.webp';
  try{await background.decode();}catch{}
  if(request!==themeRequest)return;
  const apply=()=>{setOfficeTheme(theme);try{localStorage.setItem('ototr.office.theme',theme);}catch{}};
