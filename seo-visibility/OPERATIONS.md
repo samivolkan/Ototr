@@ -64,6 +64,18 @@ Durdurma: yetkili yönetici `cron.unschedule('ototr-seo-gbp-hourly')` çağırı
 
 `node --test tests/seo-reporting.test.mjs tests/seo-erp-integration.test.mjs`
 
+## Marketing Skills büyüme katmanı
+
+Test repo'da sabit commit ile seçilmiş `seo-audit`, `ai-seo`, `schema`,
+`site-architecture`, `analytics`, `conversion-tracking`, `cro`,
+`marketing-loops` ve `ads` skill'leri OTOTR bağlamı ve insan onayı kapılarıyla
+çalışır. Bu skill'ler yalnız metodoloji ve kontrol listesi sağlar; canlı içerik,
+reklam bütçesi, backlink veya yorum yanıtı yayımlamaz.
+
+DataForSEO yalnızca API maliyeti ve ayrı kimlik doğrulama onayından sonra,
+Nilüfer için düşük hacimli haftalık SERP/keyword-gap/backlink pilotu olarak
+değerlendirilecektir. `growth-ops.html` bu kapsamı ve bekleyen kapıları gösterir.
+
 Prototype testleri ve üretim build'i ayrıca çalıştırılır. Yayın sonrası yetkili ERP'de günlük/aylık grafik, üç gerçek veri alt bölümü, mobil menü ve masaüstü doğrulanır. Özel rapor içeren ekran görüntüsü veya rapor dosyası repoya eklenmez.
 
 ## ChatGPT reklam takibi — 29 Kasım 2026
