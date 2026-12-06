@@ -76,6 +76,22 @@ DataForSEO yalnızca API maliyeti ve ayrı kimlik doğrulama onayından sonra,
 Nilüfer için düşük hacimli haftalık SERP/keyword-gap/backlink pilotu olarak
 değerlendirilecektir. `growth-ops.html` bu kapsamı ve bekleyen kapıları gösterir.
 
+## GEO çoklu motor ölçüm protokolü
+
+Yapay zekâ görünürlüğü tek bir cevaptan veya tek bir motordan çıkarılmaz.
+Haftalık sabit soru portföyü ChatGPT, Gemini, Claude ve Perplexity'de aynı
+konum/niyet bilgisiyle çalıştırılır. Her kayıt motor, tarih, konum, soru,
+önerilen işletmeler, OTOTR anılışı, citation URL'si, kaynak türü ve bilgi
+doğruluğunu içerir. İlk aday olma, anılma ve kendi web sitesinin kaynak olması
+ayrı metriklerdir.
+
+Yext'in 491.972 ortak sorguluk çalışmasındaki %91 bulgu, yalnızca dört motorun
+aynı işletmeyi birinci seçtiği koşullu alt kümede kendi web sitesinin citation
+olarak görünmesini anlatır; OTOTR için başarı garantisi değildir. Tekrarlanmayan
+sonuç aksiyon oluşturmaz. İki ölçüm döneminde tekrar eden ve kaynak URL'si
+doğrulanan bulgu, önce içerik/yerel profil görevi olarak hazırlanır; yayın ve
+platform değişikliği insan onayında kalır.
+
 Prototype testleri ve üretim build'i ayrıca çalıştırılır. Yayın sonrası yetkili ERP'de günlük/aylık grafik, üç gerçek veri alt bölümü, mobil menü ve masaüstü doğrulanır. Özel rapor içeren ekran görüntüsü veya rapor dosyası repoya eklenmez.
 
 ## ChatGPT reklam takibi — 29 Kasım 2026
