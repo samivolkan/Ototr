@@ -9,9 +9,6 @@ import {validateSource} from './operations-model.mjs';
 import {read as readSeo} from './seo-workspace-store.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scene=document.querySelector('#scene'),host=document.querySelector('.office-command');
-document.body.classList.add('command-office');
-document.querySelector('.architecture').src='assets/office-command-floor-dark-aligned.png';
-document.querySelector('.architecture').alt='Aynı katta üç sıra: merkez birimleri, dairesel Koordinatör konsolu ve günlük icra istasyonları';
 const stations=document.createElement('div');stations.className='office-stations';stations.setAttribute('aria-label','Birim istasyonları');
 stations.innerHTML=officeStations.map(s=>`<button class="office-station" data-office-station="${s.id}" style="left:${s.point[0]}%;top:${s.point[1]}%" aria-pressed="false" aria-controls="stationPanel"><span>${esc(s.name)}</span><small>${esc(s.row)}</small></button>`).join('');scene.append(stations);
 // Decorative floor lighting; it does not represent an agent or task status.
@@ -98,8 +95,8 @@ function performance(){return renderPerformance(performanceReports,Date.now()-pe
 const themeControl=document.createElement('div');themeControl.className='office-theme-switch';themeControl.setAttribute('role','group');themeControl.setAttribute('aria-label','Ofis teması');
 themeControl.innerHTML='<button type="button" data-office-theme="light">☀ Aydınlık</button><button type="button" data-office-theme="dark">☾ Karanlık</button>';
 document.querySelector('.topbar').append(themeControl);
-function setOfficeTheme(value){const theme=value==='dark'?'dark':'light';document.body.dataset.officeTheme=theme;document.querySelector('.architecture').src=theme==='light'?'assets/office-command-floor-light-aligned.png':'assets/office-command-floor-dark-aligned.png';for(const button of themeControl.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.officeTheme===theme));}
-let savedTheme;try{savedTheme=localStorage.getItem('ototr.office.theme');}catch{}setOfficeTheme(savedTheme);
+function setOfficeTheme(value){const theme=value==='dark'?'dark':'light';document.body.dataset.officeTheme=theme;const image=document.querySelector('.architecture');const source=`assets/office-command-floor-${theme}-aligned.png`;if(image.getAttribute('src')!==source)image.src=source;for(const button of themeControl.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.officeTheme===theme));}
+setOfficeTheme(document.body.dataset.officeTheme);
 let themeTransition=null,themeRequest=0;
 async function changeOfficeTheme(theme){
  const request=++themeRequest;
