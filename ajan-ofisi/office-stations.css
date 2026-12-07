@@ -5,14 +5,14 @@ body.command-office{background:#101215;color:#eceef1;color-scheme:dark;font-fami
 .command-office .office,.command-office .layout{background:#101215;margin:0;padding:0}.command-office .office-controls{background:#17191e;color:#acb0b9;min-height:46px;padding:8px 24px;gap:12px}
 .command-office .office-controls:before{content:'AJAN OFİSİ · TEK KAT / ÜÇ SIRA';font-size:11px;letter-spacing:1.5px}
 .command-office .view-switch,.command-office .phase-badge,.command-office #roomLabels,.command-office #occupants,.command-office .operations-zone,.command-office .office-master-labels,.command-office .scene-toolbar{display:none!important}
-.command-office .office-command{grid-template-columns:minmax(0,1fr) 360px;border:0;align-items:stretch}
+.command-office .office-command{grid-template-columns:minmax(0,1fr) 30rem;border:0;align-items:stretch}
 .command-office .office-command-visual{background:#141619;align-self:start}
 .command-office .office-command .scene-viewport{height:auto;aspect-ratio:1.5;min-height:0;display:block;overflow:hidden;container-type:inline-size;background:#141619}
 .command-office .office-command .scene{width:100%!important;min-width:0;max-width:none;transform:none!important;aspect-ratio:1.5}
 .command-office .architecture{width:100%;height:auto;display:block;opacity:1}
 .command-office #office3d{display:none!important}
 .command-office .office-command>.office-operation-panel:first-of-type{display:none!important}
-.command-office .office-operation-panel{box-sizing:border-box;width:360px;min-width:0;max-height:calc(100dvh - 125px);min-height:500px;background:#14161a;border-left:1px solid #ef302b;color:#ebedf0;padding:27px 24px;scrollbar-color:#555a64 #14161a;line-height:1.55;font-size:13px}
+.command-office .office-operation-panel{box-sizing:border-box;width:100%;min-width:0;max-height:calc(100dvh - 125px);min-height:500px;background:#14161a;border-left:1px solid #ef302b;color:#ebedf0;padding:27px 24px;scrollbar-color:#555a64 #14161a;line-height:1.55;font-size:13px}
 .command-office .office-operation-panel[hidden]{display:none!important}
 .command-office .office-operation-panel header{padding-bottom:18px;border-bottom:1px solid #53565f;margin-bottom:20px;align-items:start}
 .command-office .office-operation-panel h2{font-size:25px;line-height:1.15;margin:10px 0 0;color:#f3f4f6;letter-spacing:-.5px}
@@ -45,8 +45,8 @@ body.command-office{background:#101215;color:#eceef1;color-scheme:dark;font-fami
 .command-office .office-review-detail,.command-office .review-confirm,.command-office .review-notice{background:#20232a;color:#eceef2;border-color:#4d535e}.command-office .office-review-detail summary,.command-office .review-save-state,.command-office .office-review-detail small{color:#cbd0da}.command-office .office-handoff-panel dd{overflow-wrap:anywhere}
 .command-office .friendly-actions,.command-office .friendly-intro,.command-office .friendly-extra,.command-office .reporter-office-summary,.command-office .office-simulation{margin:20px 24px;background:#1a1d23;color:#e7e9ed;border-color:#3c414a}
 .command-office .friendly-actions a,.command-office .friendly-extra a,.command-office .reporter-office-summary button,.command-office .office-simulation button{background:#262a32;color:#e9edf3;border-color:#515762}.command-office .friendly-menu{background:#252931}.command-office .friendly-menu div{background:#252931}.command-office .friendly-intro p,.command-office .reporter-office-summary p{color:#bec5cf}
-@media(min-width:1900px){.command-office .office-command{grid-template-columns:minmax(0,1fr) 420px}.command-office .office-operation-panel{width:420px;padding:32px}}
-@media(max-width:1100px) and (min-width:800px){.command-office .office-command{grid-template-columns:minmax(0,1fr) 320px}.command-office .office-operation-panel{width:320px;padding:20px}.office-station{font-size:10px;min-height:30px;padding:4px 2px}.office-station[data-office-station=COO]{font-size:12px}}
+@media(min-width:1900px){.command-office .office-operation-panel{padding:32px}}
+@media(max-width:1100px) and (min-width:800px){.command-office .office-operation-panel{padding:20px}.office-station{font-size:10px;min-height:30px;padding:4px 2px}.office-station[data-office-station=COO]{font-size:12px}}
 @media(max-width:799px){.command-office .office-command{grid-template-columns:minmax(0,1fr)}.command-office .office-operation-panel{width:100%;max-height:none;min-height:0;border-left:0;border-top:1px solid #ef302b;padding:25px 20px;overflow:visible}.command-office .office-command .scene-viewport{aspect-ratio:1.5}.command-office .topbar{padding:10px 14px;gap:10px}.command-office .topbar>a:not(.brand):not([href='../']){display:none}.command-office .topbar .brand-official img{width:130px}.command-office .office-controls{padding:8px 12px;flex-wrap:wrap}.command-office .office-controls:before{font-size:9px;letter-spacing:.6px}.command-office .handoff-toggle{font-size:10px;min-height:34px;padding:6px}.office-station{font-size:clamp(6px,1.65vw,12px);min-height:20px;padding:3px 1px;border-left-width:2px}.office-station[data-office-station=COO]{font-size:clamp(8px,2vw,14px);min-height:23px}.station-directory{grid-template-columns:1fr;padding:16px;gap:15px}.station-directory button{min-height:44px}.station-directory strong{font-size:11px}.command-office .office-handoff-labels button{font-size:7px;max-width:100px;padding:3px;min-height:24px}.command-office .office-handoff-labels small{display:none}.command-office .friendly-actions,.command-office .friendly-intro,.command-office .friendly-extra,.command-office .reporter-office-summary{margin:16px}}
 @media(prefers-reduced-motion:reduce){.command-office *{animation:none!important;scroll-behavior:auto!important}}
 
@@ -151,7 +151,7 @@ body.command-office[data-office-theme=light]{--day-ink:#243342;--day-muted:#5665
  .command-office .station-directory>div{grid-template-rows:11px 28px;gap:3px 5px}
  .command-office .station-directory strong{font-size:8px;line-height:11px}
  .command-office .station-directory button{font-size:10px;min-height:28px;padding:4px 7px}
- .command-office .office-operation-panel{height:calc(100dvh - var(--office-header-height,140px));max-height:calc(100dvh - var(--office-header-height,140px));min-height:0;overflow-y:auto}
+ .command-office .office-operation-panel{height:calc(100dvh - var(--office-header-height,140px) - 62px);max-height:none;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
  .command-office #office3d{height:calc(100% - 58px);flex:1;min-height:0}
  .command-office.office-3d-active .three-navigation{bottom:34px}
  .command-office.office-3d-active .three-help{bottom:0}
@@ -266,3 +266,10 @@ html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animatio
 /* Subtle backlight behind the wall radar display. */
 .command-office .office-wall-radar{box-shadow:0 0 5px 1px #d7ecff70,0 0 15px 4px #90c4ff35,0 0 26px 7px #c7e5ff20}
 .command-office[data-office-theme=dark] .office-wall-radar{box-shadow:0 0 5px 1px #d7ecff85,0 0 16px 4px #90c4ff45,0 0 28px 7px #c7e5ff28}
+
+@media (max-width: 799px) {
+  .command-office .office-command > .office-operation-panel {
+    height: min(70dvh, 650px); max-height: none; overflow-y: auto; scrollbar-gutter: stable;
+  }
+  .command-office #ototr-account-exit { position: static; margin: 12px; }
+}
