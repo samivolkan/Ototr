@@ -50,12 +50,28 @@
 .review-verification:empty { display: none; }
 .review-comparison blockquote { max-block-size: 18rem; overflow: auto; }
 .command-office[data-office-theme=light] .office-review-detail :is(summary,.review-save-state,small) { color: #455463; }
-@media (min-width: 1200px) {
-  .command-office .office-command.review-panel-open { grid-template-columns: minmax(0,1fr) clamp(26rem,31vw,34rem); }
+@media (min-width: 800px) {
+  .command-office .office-command.review-panel-open { grid-template-columns: minmax(0, 1fr) 30rem; }
+}
+.office-review-panel .review-toolbar { gap: 8px; }
+.office-review-panel .review-toolbar nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.office-review-panel .review-toolbar a {
+  display: inline-flex; align-items: center; box-sizing: border-box; min-height: 40px;
+  padding: 8px 10px; border: 1px solid #5d626e; border-radius: 6px;
+  background: #23262c; color: #f4f5f7; font-size: 12px; text-decoration: none;
+}
+.command-office[data-office-theme=light] .office-review-panel .review-toolbar a {
+  background: #e8edf2; color: #202934; border-color: #aab6c2;
+}
+.office-review-panel .review-toolbar a:hover { border-color: #e4443d; }
+.command-office:not([data-office-theme=light]) .office-review-panel blockquote {
+  background: #282e37;
+  color: #f4f6f9;
 }
 
+
 /* The review grid track can grow independently of station sidebar widths. */
-.command-office .office-command > .office-review-panel { width: 100%; max-width: none; align-self: start; padding-bottom: 76px; }
+.command-office .office-command > .office-review-panel { width: 100%; max-width: none; align-self: start; padding-inline: 22px; padding-bottom: 76px; }
 .office-review-panel .ops-picker select { box-sizing: border-box; max-width: 100%; }
 .office-review-panel .review-next { padding: .65rem .75rem; border: 1px solid var(--day-line, #717782); border-radius: 6px; }
 .office-review-panel .review-next p { margin: .2rem 0 0; }
