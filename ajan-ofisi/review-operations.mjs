@@ -1,6 +1,8 @@
 import { officeRpc } from './reporter-api.mjs?v=review-operations-1';
 
 export const reasonLabels = {
+  auth_recheck: 'Taslak sağlayıcısı için tek bir kontrollü deneme.',
+  moderation: 'Google moderasyonu bekleniyor. Deneme sınırı dolduysa koordinatör Google İşletme Profili üzerinden durumu inceler.',
   conflict: 'Google’daki mevcut yanıt taslaktan farklı ve korundu.',
   verify: 'Google yayın sonucu denetleniyor.',
   draft_retry: 'Taslak hazırlığı yeniden deneniyor.',
@@ -74,6 +76,8 @@ function decisionCard(entry, management) {
   const operation = management ? 'return' : 'escalate';
   return `<article class="review-ops-card" data-case="${reviewText(entry.work_item_id)}">
    <strong>${reason}</strong>
+   ${management && entry.rating ? `<p>${reviewText(entry.rating)}/5 · ${reviewTime(entry.review_date)} · ${reviewText(entry.comment_excerpt || 'Yalnız yıldız değerlendirmesi')}</p>` : ''}
+   ${management && entry.rejection_reason ? `<p>Önceki iade gerekçesi “${reviewText(entry.rejection_reason)}”</p>` : ''}
    ${entry.decision_note ? `<p>${reviewText(entry.decision_note)}</p>` : ''}
    <details><summary>İş ve kanıt</summary>
      <p>${reviewText(entry.owner)} · Son deneme ${reviewTime(entry.last_attempt_at)} · ${reviewText(entry.attempts)} otomatik deneme</p>
@@ -108,7 +112,7 @@ function mount(host) {
       content.innerHTML = `<p><strong>${operationsHealth(data.health, data.checked_at)}</strong> · Son başarılı çalışma ${reviewTime(data.health?.last_success_at)} · Bugün ${reviewText(data.completed_today)} sonuçlanan iş</p>
         <h3>${management ? 'Senden beklenen' : 'Koordinatör işleri'}</h3>
         ${myCases.length ? myCases.map(entry => decisionCard(entry, management)).join('') : '<p>Bekleyen karar yok.</p>'}
-        ${!management && technical ? `<p>${technical} işi ajan otomatik takip ediyor.</p>` : ''}
+        ${!management && technical ? `<p>${technical} işi ajan otomatik takip ediyor.</p><ul>${entries.filter(entry=>entry.state==='automatic').map(entry=>`<li>${reasonLabels[entry.reason] || 'Otomatik takip'} Sonraki kontrol ${reviewTime(entry.next_attempt_at)}</li>`).join('')}</ul>` : ''}
         ${renderDailyReport(data.daily)}`;
       if (!writing) feedback.textContent = '';
     } catch (error) {

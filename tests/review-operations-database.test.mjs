@@ -37,7 +37,7 @@ test('review operations isolate authorization, cap retries, keep replies, and de
       version integer not null default 1, last_error text, constraint google_review_work_status check(true)
     );
     create table public.google_review_ai_generations(
-      connection_id text, branch_id text, review_id text, failure_code text, created_at timestamptz default now()
+      connection_id text, branch_id text, review_id text, failure_code text, created_at timestamptz default now(), status text default 'failed'
     );
     create table public.google_review_audit_log(
       entity_id text, connection_id text, action text, before_state jsonb, after_state jsonb, created_at timestamptz
@@ -48,6 +48,7 @@ test('review operations isolate authorization, cap retries, keep replies, and de
     );
   `);
   await db.exec(await readFile(new URL('../supabase/migrations/20261207221446_review_operations.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261207223837_review_recovery_followup.sql', import.meta.url), 'utf8'));
   const conflict = '20000000-0000-4000-8000-000000000001';
   const unknown = '20000000-0000-4000-8000-000000000002';
   const transient = '20000000-0000-4000-8000-000000000003';
@@ -94,6 +95,13 @@ test('review operations isolate authorization, cap retries, keep replies, and de
   assert.equal((await rpc('preserve',conflict,2)).state,'resolved');
   const work = (await db.query('select status,review_snapshot,published_at from public.google_review_work_items where id=$1',[conflict])).rows[0];
   assert.deepEqual(work, { status:'reply_preserved',review_snapshot:{reply_conflict:true,current_reply:'Existing Google answer'},published_at:null });
+  await db.exec("insert into public.google_review_ai_generations(connection_id,branch_id,review_id,failure_code,created_at) values ('ototr-primary','branch-google-nilufer','other','',now());");
+  await db.exec("update public.google_review_ai_generations set status='succeeded',created_at=now()+interval '1 second' where review_id='other';");
+  assert.equal((await db.query("select * from public.google_review_ops_claim('draft')")).rows[0]?.id, permanent);
+  await db.query("update public.google_review_work_items set status='preparing',attempt_id=gen_random_uuid() where id=$1",[permanent]);
+  await db.query(`update public.google_review_work_items set status='approval_pending',attempt_id=null,reply_text='Draft only',
+    draft_source='openai',review_snapshot='{"ai_analysis":{"requires_human_review":false}}' where id=$1`,[permanent]);
+  assert.equal((await db.query("select review_snapshot#>>'{ai_analysis,requires_human_review}' held from public.google_review_work_items where id=$1",[permanent])).rows[0].held,'true');
   const prior = '2026-12-07';
   await db.query(`insert into app_private.review_ops_events(work_item_id,action,at) values
     ($1,'published','2026-12-06T21:00:00Z'),
