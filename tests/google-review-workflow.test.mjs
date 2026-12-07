@@ -34,7 +34,7 @@ function workflowFixture(options = {}) {
     GOOGLE_OAUTH_CLIENT_ID: 'fixture-client', GOOGLE_OAUTH_CLIENT_SECRET: 'fixture-secret', GOOGLE_BUSINESS_ADMIN_USER_IDS: options.allowedUsers || '',
   };
   let remote = { reviewId: options.reviewId || 'review-one', name: `accounts/123/locations/${LOCATION}/reviews/${options.reviewId || 'review-one'}`, starRating: 'FIVE', comment: 'Fixture public review', reviewer: { displayName: 'Fixture reviewer' }, createTime: '2026-10-27T00:00:00Z', ...(options.remoteReply ? { reviewReply: { comment: options.remoteReply } } : {}), ...(options.reviewReplyUrl !== undefined ? { reviewReplyUrl: options.reviewReplyUrl } : {}) };
-  const state = { putFailure: null, getFailure: null, failPublishedWrite: false, failAllWrites: false, failReads: false, beforePut: null, putCount: 0, beforeAI: null, aiCount: 0, aiStatus: 200, aiDraft: null, readTransform: null, listResponse: null, putReplyState: '', putPolicyViolation: '', putResponse: null };
+  const state = { putFailure: null, getFailure: null, directNotFound: false, failPublishedWrite: false, failAllWrites: false, failReads: false, beforePut: null, putCount: 0, beforeAI: null, aiCount: 0, aiStatus: 200, aiDraft: null, readTransform: null, listResponse: null, putReplyState: '', putPolicyViolation: '', putResponse: null };
 
   function query(table) {
     const filters = [];
@@ -127,6 +127,7 @@ function workflowFixture(options = {}) {
         return state.putResponse ? state.putResponse(clone(remote.reviewReply)) : Response.json(remote.reviewReply);
       }
       if (state.getFailure) return Response.json({ error: { status: 'UNAVAILABLE', message: 'fixture Google read failed' } }, { status: state.getFailure });
+      if (state.directNotFound && !parsed.pathname.endsWith('/reviews')) return Response.json({ error: { status: 'NOT_FOUND', message: 'fixture review id not found' } }, { status: 404 });
       if (parsed.pathname.endsWith('/reviews')) return state.listResponse ? state.listResponse(parsed, clone(remote)) : Response.json({ reviews: [state.readTransform ? state.readTransform(clone(remote)) : remote], totalReviewCount: 1 });
       return Response.json(state.readTransform ? state.readTransform(clone(remote)) : remote);
     },
@@ -854,6 +855,19 @@ for (const scenario of ['missing', 'wrong-name', 'duplicate', 'malformed', 'cycl
     if (scenario === 'second-page-error') assert.equal(result.status, 403);
   });
 }
+
+test('a 404 individual review lookup falls back to the exact live list without PUT', async () => {
+  const f = workflowFixture({ remoteReply: 'Fixture existing Google reply' });
+  const draft = await saveDraft(f);
+  f.state.directNotFound = true;
+  const result = await f.request(publishBody(draft));
+  assert.equal(result.status, 200);
+  assert.equal(result.data.item.status, 'publish_failed');
+  assert.equal(result.data.item.review_snapshot.verification_source, 'reviews.list');
+  assert.equal(result.data.item.review_snapshot.verification_diagnostics.direct_get, '404');
+  assert.equal(f.state.putCount, 0);
+  assert.equal(f.getRemoteReply(), 'Fixture existing Google reply');
+});
 
 for (const state of ['PENDING', 'REJECTED']) {
   test(`list reply with ${state} moderation cannot be mislabeled as published`, async () => {

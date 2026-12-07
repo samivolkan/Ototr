@@ -780,15 +780,22 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     return { reviewReply_present: Object.hasOwn(review, 'reviewReply'), reviewReply_comment_length: typeof review.reviewReply?.comment === 'string' ? review.reviewReply.comment.length : null, reviewReply_state: state(review.reviewReply?.reviewReplyState), reply_present: Object.hasOwn(review, 'reply'), reply_comment_length: typeof review.reply?.comment === 'string' ? review.reply.comment.length : null, reply_state: state(review.reply?.reviewReplyState), ...link };
   }
   async function readReview() {
-    const review = await googleJson(reviewUrl(item), token, { signal }, true);
-    if (reviewIdentity(review) !== item.review_id) throw new GoogleApiError('Google yorum kimliği doğrulanamadı.', 502, 'INVALID_GOOGLE_RESPONSE');
-    replySnapshot = withReviewReplyUrl({ ...replySnapshot, verification_diagnostics: { get: replyDiagnostics(review) } }, review.reviewReplyUrl);
-    const needsModerationState = replySnapshot.google_reply_state === 'PENDING' && !review.reviewReply?.reviewReplyState;
-    const acceptedReplacementNotVisible = replySnapshot.google_reply_accepted === true &&
-      Boolean(item.expected_reply) && sameGoogleReply(review.reviewReply?.comment || '', item.expected_reply);
-    if (review.reviewReply?.comment && !needsModerationState && !acceptedReplacementNotVisible) {
-      replySnapshot = { ...replySnapshot, verification_source: 'reviews.get', verification_at: new Date().toISOString() };
-      return review;
+    let review: any = null;
+    let directNotFound = false;
+    try {
+      review = await googleJson(reviewUrl(item), token, { signal }, true);
+      if (reviewIdentity(review) !== item.review_id) throw new GoogleApiError('Google yorum kimliği doğrulanamadı.', 502, 'INVALID_GOOGLE_RESPONSE');
+      replySnapshot = withReviewReplyUrl({ ...replySnapshot, verification_diagnostics: { get: replyDiagnostics(review) } }, review.reviewReplyUrl);
+      const needsModerationState = replySnapshot.google_reply_state === 'PENDING' && !review.reviewReply?.reviewReplyState;
+      const acceptedReplacementNotVisible = replySnapshot.google_reply_accepted === true &&
+        Boolean(item.expected_reply) && sameGoogleReply(review.reviewReply?.comment || '', item.expected_reply);
+      if (review.reviewReply?.comment && !needsModerationState && !acceptedReplacementNotVisible) {
+        replySnapshot = { ...replySnapshot, verification_source: 'reviews.get', verification_at: new Date().toISOString() };
+        return review;
+      }
+    } catch (error) {
+      if (error instanceof GoogleApiError && error.status === 404) directNotFound = true;
+      else throw error;
     }
     // Google may omit a reply or a previously pending reply's moderation state
     // from reviews.get while its fresh list includes it.
@@ -798,16 +805,19 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     const matches = page.reviews.filter((candidate: any) => reviewIdentity(candidate) === item.review_id);
     if (matches.length !== 1) throw new GoogleApiError('Google yorum listesinde bu kayıt kesin olarak doğrulanamadı. Yeniden gönderim yapılmadı.', 502, 'REVIEW_NOT_CONFIRMED');
     replySnapshot = withReviewReplyUrl({ ...replySnapshot, verification_source: 'reviews.list', verification_at: new Date().toISOString(), verification_diagnostics: { ...replySnapshot.verification_diagnostics, list: replyDiagnostics(matches[0]) } }, matches[0].reviewReplyUrl);
-    const directComment = review.reviewReply?.comment, listedComment = matches[0].reviewReply?.comment;
+    const directComment = review?.reviewReply?.comment, listedComment = matches[0].reviewReply?.comment;
     // The direct endpoint can retain the previous reply while the list
     // shows the accepted replacement and its explicit moderation status.
-    if (acceptedReplacementNotVisible && !review.reviewReply?.reviewReplyState &&
+    const acceptedReplacementNotVisible = replySnapshot.google_reply_accepted === true &&
+      Boolean(item.expected_reply) && Boolean(review) && sameGoogleReply(review.reviewReply?.comment || '', item.expected_reply);
+    if (acceptedReplacementNotVisible && !review?.reviewReply?.reviewReplyState &&
         sameGoogleReply(listedComment || '', item.reply_text) &&
         ['PENDING', 'APPROVED', 'REJECTED'].includes(matches[0].reviewReply?.reviewReplyState)) return matches[0];
     if (directComment && listedComment && !sameGoogleReply(directComment, listedComment) && !sameGoogleReply(listedComment, directComment)) throw new GoogleApiError('Google yanıt metni okumalar arasında farklı. Yeniden göndermeden sonucu tekrar kontrol edin.', 409, 'GOOGLE_REPLY_CONTENT_CONFLICT');
-    const directState = review.reviewReply?.reviewReplyState;
+    const directState = review?.reviewReply?.reviewReplyState;
     if (directState && directState !== 'APPROVED' && directState !== matches[0].reviewReply?.reviewReplyState) throw new GoogleApiError('Google yanıtının moderasyon durumu okumalar arasında farklı. Yeniden göndermeden sonucu tekrar kontrol edin.', 409, 'GOOGLE_REPLY_STATE_CONFLICT');
     if (!matches[0].reviewReply?.comment && (directState || matches[0].reviewReply?.reviewReplyState)) throw new GoogleApiError('Google yanıt durumu mevcut ancak metin doğrulanamadı. Yeniden göndermeden sonucu tekrar kontrol edin.', 409, 'GOOGLE_REPLY_STATE_UNCONFIRMED');
+    if (directNotFound) replySnapshot = { ...replySnapshot, verification_diagnostics: { ...replySnapshot.verification_diagnostics, direct_get: '404', list_match: true } };
     return matches[0];
   }
   function rememberReply(reply: any) {
