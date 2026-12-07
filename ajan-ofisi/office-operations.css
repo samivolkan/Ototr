@@ -53,3 +53,26 @@
 @media (min-width: 1200px) {
   .command-office .office-command.review-panel-open { grid-template-columns: minmax(0,1fr) clamp(26rem,31vw,34rem); }
 }
+
+/* The review grid track can grow independently of station sidebar widths. */
+.command-office .office-command > .office-review-panel { width: 100%; max-width: none; align-self: start; padding-bottom: 76px; }
+.office-review-panel .ops-picker select { box-sizing: border-box; max-width: 100%; }
+.office-review-panel .review-next { padding: .65rem .75rem; border: 1px solid var(--day-line, #717782); border-radius: 6px; }
+.office-review-panel .review-next p { margin: .2rem 0 0; }
+.office-review-panel .review-draft-preview { margin: .35rem 0; padding: .65rem .75rem; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--day-line, #717782); border-radius: 6px; }
+.office-review-panel .review-comparison blockquote { max-block-size: none; overflow: visible; }
+.office-review-panel textarea { min-height: 105px; }
+@media (max-width: 799px) {
+  .command-office .office-command > .office-review-panel { max-height: none; overflow: visible; padding-bottom: 132px; }
+}
+@media (min-width: 800px) {
+  .command-office .office-command.review-panel-open > .office-review-panel {
+    height: calc(100dvh - var(--office-header-height, 140px) - 62px);
+    max-height: calc(100dvh - var(--office-header-height, 140px) - 62px);
+    min-height: 0;
+    padding-bottom: 24px;
+  }
+}
+@media (max-width: 799px) {
+  .command-office:has(.review-panel-open) #ototr-account-exit { position: static; margin: 12px; }
+}

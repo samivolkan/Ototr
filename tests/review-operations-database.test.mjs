@@ -50,6 +50,7 @@ test('review operations isolate authorization, cap retries, keep replies, and de
   await db.exec(await readFile(new URL('../supabase/migrations/20261207221446_review_operations.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261207223837_review_recovery_followup.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261207230750_review_close_unanswered.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261207231100_review_reopen_thanks.sql', import.meta.url), 'utf8'));
   const conflict = '20000000-0000-4000-8000-000000000001';
   const unknown = '20000000-0000-4000-8000-000000000002';
   const transient = '20000000-0000-4000-8000-000000000003';
@@ -105,7 +106,7 @@ test('review operations isolate authorization, cap retries, keep replies, and de
   assert.equal((await db.query("select review_snapshot#>>'{ai_analysis,requires_human_review}' held from public.google_review_work_items where id=$1",[permanent])).rows[0].held,'true');
   const declined = '20000000-0000-4000-8000-000000000005';
   await db.query(`insert into public.google_review_work_items(id,review_id,status,reply_text,review_snapshot)
-    values ($1,'declined','publish_failed','Draft','{"rejection":{"reason":"iptal"}}')`,[declined]);
+    values ($1,'declined','publish_failed','Draft','{"rating":5,"rejection":{"reason":"iptal"}}')`,[declined]);
   await db.exec('select app_private.review_ops_refresh()');
   await activate(coordinator);
   await rpc('escalate',declined,1,'Whether to close without responding');
@@ -113,6 +114,9 @@ test('review operations isolate authorization, cap retries, keep replies, and de
   await activate(management);
   assert.equal((await rpc('close_unanswered',declined,2,'Close without sending a reply')).state,'resolved');
   assert.equal((await db.query('select status from public.google_review_work_items where id=$1',[declined])).rows[0].status,'cancelled');
+  assert.equal((await rpc('reopen_thanks',declined,3,'Prepare a fresh positive reply for coordinator review')).state,'automatic');
+  assert.equal((await db.query('select status from public.google_review_work_items where id=$1',[declined])).rows[0].status,'draft_failed');
+  await assert.rejects(rpc('reopen_thanks',declined,3,'Repeated request should fail'), {code:'40001'});
   const prior = '2026-12-07';
   await db.query(`insert into app_private.review_ops_events(work_item_id,action,at) values
     ($1,'published','2026-12-06T21:00:00Z'),
