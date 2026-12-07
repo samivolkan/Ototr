@@ -3192,19 +3192,19 @@ function googleLiveReviewRisk(review){
   const bridged=window.OTOTRGoogleComplaintBridge?.riskFor?.(review);
   if(bridged) return bridged;
   const rating=googleLiveRating(review.starRating||review.rating);
-  const text=String(review.comment||'');
+  const text=String(review.comment||'').trim().replace(/^Yorum metni paylaşılmamış\.?$/i,'');
   const unresolvedIntent=/iade|geri\s*ödeme|çözüm\s*bekliyorum|dönüş\s*bekliyorum|şik[aâ]yet\s*edeceğim/i.test(text);
   const complaintIntent=/şik[aâ]yet|mağdur|iade|geri\s*ödeme|çözüm\s*bekliyorum|dönüş\s*bekliyorum|memnun\s*değilim|kötü|rezalet/i.test(text);
   const positiveResolution=/işini\s*bilen|teşekkür|memnun\s*kald|rahat\s*etti|yardımcı\s*old|profesyonel|iyi\s*(bir\s*)?ekip/i.test(text);
   const negativeContext=(rating>=1&&rating<=3) || unresolvedIntent || (complaintIntent && !positiveResolution);
   const legal=/dava|avukat|hukuk|mahkeme|tazminat|savcılık|şik[aâ]yet\s*edeceğim/i.test(text) && negativeContext;
-  const critical=rating===1 || (/dolandır|sahte|tehdit|can\s*güven|kişisel\s*veri/i.test(text) && negativeContext);
-  const riskLevel=critical?'critical':rating===2||unresolvedIntent||(complaintIntent&&!positiveResolution)?'negative':rating===3||rating===0?'neutral':'positive';
+  const critical=Boolean(text) && (rating===1 || (/dolandır|sahte|tehdit|can\s*güven|kişisel\s*veri/i.test(text) && negativeContext));
+  const riskLevel=critical?'critical':(rating>=1&&rating<=2)||unresolvedIntent||(complaintIntent&&!positiveResolution)?'negative':rating===3||rating===0?'neutral':'positive';
   return {rating,text,legal,critical,riskLevel};
 }
 function googleReviewIsCritical(review){
   const risk=googleLiveReviewRisk(review);
-  return Boolean(risk.critical||risk.legal||risk.riskLevel==='negative'||(risk.rating>=1&&risk.rating<=2));
+  return Boolean(risk.text.trim()&&(risk.critical||risk.legal||risk.riskLevel==='negative'||(risk.rating>=1&&risk.rating<=2)));
 }
 function googleComplaintWorkflowItems(){
   return (window.OTOTRGoogleReviewAI?.getWorkflowItems?.()||[]).filter(item=>{

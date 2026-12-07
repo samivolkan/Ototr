@@ -79,3 +79,16 @@ test('embedded state is neither restored nor written to browser demo storage',()
   assert.equal(vm.runInNewContext(`(function(){${load}})()`,c).demo,true);
   vm.runInNewContext(`(function(){${save}})()`,c);
 });
+
+test('star-only reviews are never critical and keep the recorded Google rating',()=>{
+  for (const rating of [1,2,4,5]) {
+    for (const comment of ['', '   ', 'Yorum metni paylaşılmamış.']) {
+      const {context}=fixture([{...live,rating,comment}]);
+      assert.equal(context.REVIEWS[0].stars,rating);
+      assert.ok(context.REVIEWS[0].risk<50);
+      assert.equal(context.REVIEWS[0].tag,rating<=2?'Düşük puan':'Olumlu');
+    }
+  }
+  const {context}=fixture([{...live,rating:1,comment:'Ekspertizle ilgili şikayetim var.'}]);
+  assert.equal(context.REVIEWS[0].tag,'Kritik');
+});

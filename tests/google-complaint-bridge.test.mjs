@@ -101,3 +101,14 @@ test('a malformed snapshot is not promoted to a one-star P0 complaint', () => {
   assert.equal(bridge.riskFor(item.review_snapshot).critical, false);
   assert.equal(bridge.ticketFor(item, {}), null);
 });
+
+test('rating-only reviews carry no critical or legal signal', () => {
+  for (const rating of ['ONE', 'TWO', 'FIVE']) {
+    for (const comment of ['', '   ', 'Yorum metni paylaşılmamış.']) {
+      const result = bridge.riskFor({ starRating: rating, comment });
+      assert.equal(result.critical, false);
+      assert.equal(result.legal, false);
+      assert.equal(result.riskLevel, rating === 'FIVE' ? 'positive' : 'negative');
+    }
+  }
+});

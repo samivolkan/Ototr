@@ -96,6 +96,8 @@
     const registry = window.OTOTRReviewLiveViews?.getBranchRegistry?.().find(item => item.id === branchId);
     const slaHours = Number(policy?.default_sla_hours) || Number(registry?.sla_hours) || 24;
     const target = targetFor(branchId);
+    const hasComment = review => Boolean(String(review.comment || '').trim().replace(/^Yorum metni paylaşılmamış\.?$/i, ''));
+    const isCritical = review => [1, 2].includes(Number(review.rating)) && hasComment(review);
     if (target) {
       target.actual = Number(live?.googleReviewCount ?? reviews.length);
       target.rating = Number(live?.googleRating ?? 0);
@@ -108,7 +110,7 @@
       target.gbp = live?.googleLocationId || live?.locationId || registry?.location_id || '';
       target.slaRate = 0;
       target.responseRate = reviews.length ? Math.round(reviews.filter(r => r.isReplied).length / reviews.length * 100) : 0;
-      target.criticalRate = reviews.length ? Math.round(reviews.filter(r => r.rating <= 2).length / reviews.length * 100) : 0;
+      target.criticalRate = reviews.length ? Math.round(reviews.filter(isCritical).length / reviews.length * 100) : 0;
       // The ERP already formats this display field in Turkish. Parsing it
       // again can fail, or silently swap day/month for dates such as 7.11.
       const syncText = String(live?.lastSyncedAt || '');
@@ -123,6 +125,8 @@
       const task = items.find(i => i.kind !== 'reply' && i.status === 'open' && i.branch_id === branchId && i.review_id === review.googleReviewId);
       const routedTo = task?.kind === 'branch' ? 'store' : task?.kind || null;
       const replyDate = review.replyUpdatedAt || review.replyDate || null;
+      const rating = Number(review.rating);
+      const critical = isCritical(review);
       return ({
       id: liveIds.get(review.id),
       erpReviewId: review.id,
@@ -132,10 +136,10 @@
       store: `${live?.city || live?.name?.match?.(/(Bursa|Kocaeli|İstanbul|Ankara)\s+([^,]+)/)?.[1] || target?.city || ''} ${live?.name?.replace?.(/^OTOTR(?: Oto Ekspertiz)?\s+/i, '').replace?.(/\s+Şubesi?$/i, '') || target?.name || ''}`.trim(),
       author: escape(review.reviewerName || 'Google kullanıcısı'),
       stars: Math.max(1, Math.min(5, Number(review.rating) || 1)),
-      risk: Number(review.starRating || review.rating || 0) <= 2 ? 85 : Number(review.starRating || review.rating || 0) === 3 ? 45 : 8,
+      risk: critical ? 85 : rating >= 1 && rating <= 3 ? 40 : 8,
       riskSource: 'Yıldız puanı kuralı; AI risk ölçümü değildir',
       aiAnalysis: item?.review_snapshot?.ai_analysis || null,
-      tag: Number(review.starRating || review.rating || 0) <= 2 ? 'Kritik' : Number(review.starRating || review.rating || 0) === 3 ? 'Takip' : 'Olumlu',
+      tag: critical ? 'Kritik' : rating >= 1 && rating <= 2 ? 'Düşük puan' : rating >= 4 ? 'Olumlu' : 'Takip',
       text: escape(review.comment || ''),
       drafts: [escape(review.isReplied ? review.replyText || '' : item?.reply_text || 'ERP üzerinden taslak hazırlamak için Yeniden düğmesini kullanın.')],
       status: review.isReplied ? 'gonderildi' : routedTo === 'legal' ? 'hukuk' : routedTo ? 'routed' : 'bekliyor',

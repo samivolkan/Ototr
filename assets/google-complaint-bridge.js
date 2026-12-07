@@ -15,7 +15,7 @@
 
   function riskFor(review = {}) {
     const rating = ratingOf(review.starRating ?? review.rating);
-    const text = clean(review.comment, 6000);
+    const text = clean(review.comment, 6000).replace(/^Yorum metni paylaşılmamış\.?$/i, '');
     const unresolvedIntent = /iade|geri\s*ödeme|çözüm\s*bekliyorum|dönüş\s*bekliyorum|şik[aâ]yet\s*edeceğim/i.test(text);
     const complaintIntent = /şik[aâ]yet|mağdur|iade|geri\s*ödeme|çözüm\s*bekliyorum|dönüş\s*bekliyorum|memnun\s*değilim|kötü|rezalet/i.test(text);
     const positiveResolution = /işini\s*bilen|teşekkür|memnun\s*kald|rahat\s*etti|yardımcı\s*old|profesyonel|iyi\s*(bir\s*)?ekip/i.test(text);
@@ -23,8 +23,8 @@
     const legalTerm = /dava|avukat|hukuk|mahkeme|tazminat|savcılık|şik[aâ]yet\s*edeceğim/i.test(text);
     const criticalTerm = /dolandır|sahte|tehdit|can\s*güven|kişisel\s*veri/i.test(text);
     const legal = legalTerm && negativeContext;
-    const critical = rating === 1 || (criticalTerm && negativeContext);
-    const riskLevel = critical ? 'critical' : rating === 2 || unresolvedIntent || (complaintIntent && !positiveResolution) ? 'negative' : rating === 3 || rating === 0 ? 'neutral' : 'positive';
+    const critical = Boolean(text) && (rating === 1 || (criticalTerm && negativeContext));
+    const riskLevel = critical ? 'critical' : (rating >= 1 && rating <= 2) || unresolvedIntent || (complaintIntent && !positiveResolution) ? 'negative' : rating === 3 || rating === 0 ? 'neutral' : 'positive';
     return { rating, text, legal, critical, riskLevel };
   }
 

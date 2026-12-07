@@ -281,7 +281,7 @@
       if (/^Risk \d+/.test(chip.textContent) && selected) { chip.textContent = `Puan ${selected.stars}/5 · kural tabanlı`; chip.title = 'Yıldız puanına göre öncelik; AI risk ölçümü değildir.'; }
     });
     const critical = byId('rvFilter')?.querySelector('option[value="kritik"]');
-    if (critical) critical.textContent = '1–2 yıldız';
+    if (critical) critical.textContent = 'Kritik yorumlar';
     const riskSort = byId('rvSort')?.querySelector('option[value="risk"]');
     if (riskSort) riskSort.textContent = 'Düşük puan önceliği';
   });
@@ -351,13 +351,13 @@
   }, false);
 
   wrap('renderRisk', () => {
-    const critical = rows().filter(r => r.stars <= 2 && r.status !== 'gonderildi');
+    const critical = rows().filter(r => r.risk >= 50 && r.status !== 'gonderildi');
     const legal = records('legalCases').filter(r => r.status !== 'closed');
     const a = stats();
-    set('riskMetrics', metric('Yanıtsız 1–2 yıldız', critical.length, 'Puan kuralı; AI risk skoru değildir') + metric('Hukuki görev', legal.length, 'ERP iş kuyruğu') + metric('Yanıt SLA aşımı', a.overdue ?? '—', a.slaHours ? `${a.slaHours} saat` : 'SLA ayarı alınamadı'));
+    set('riskMetrics', metric('Yanıtsız kritik yorum', critical.length, 'Yorum metni ve puan kuralı') + metric('Hukuki görev', legal.length, 'ERP iş kuyruğu') + metric('Yanıt SLA aşımı', a.overdue ?? '—', a.slaHours ? `${a.slaHours} saat` : 'SLA ayarı alınamadı'));
     if (byId('riskCritical')) byId('riskCritical').textContent = `${critical.length} yorum`;
     if (byId('riskLegal')) byId('riskLegal').textContent = `${legal.length} görev`;
-    set('riskCriticalList', critical.map(r => `<div class="risk-card" style="margin-bottom:10px"><div class="rc-head"><b>${mapped(r.author)}</b><span class="chip bad">${r.stars}★</span></div><div class="rc-body">${mapped(r.text)}</div><div class="rc-foot"><span>${esc(dateText(r.createdAt))}</span><button class="btn sm" onclick="openReviewFromStore(${Number(r.id)})">İncele</button></div></div>`).join('') || empty('Alınan kayıtlarda yanıtsız 1–2 yıldız yorum yok.'));
+    set('riskCriticalList', critical.map(r => `<div class="risk-card" style="margin-bottom:10px"><div class="rc-head"><b>${mapped(r.author)}</b><span class="chip bad">${r.stars}★</span></div><div class="rc-body">${mapped(r.text)}</div><div class="rc-foot"><span>${esc(dateText(r.createdAt))}</span><button class="btn sm" onclick="openReviewFromStore(${Number(r.id)})">İncele</button></div></div>`).join('') || empty('Alınan kayıtlarda yanıtsız kritik yorum yok.'));
     set('riskLegalList', legal.map(c => `<div class="risk-card"><div class="rc-head"><b>${mapped(c.customer)}</b><span class="chip purple">Hukuk</span></div><div class="rc-body">${mapped(c.review)}</div><div class="rc-foot"><button class="btn sm" onclick="openCase('${esc(c.id)}')">Görevi aç</button></div></div>`).join('') || empty('Açık hukuki görev bulunmuyor.'));
     set('riskSuspicious', empty('Şüpheli yorum tespiti için doğrulanmış veri bulunmuyor. Düşük puan tek başına rakip veya sahte yorum kanıtı değildir.'));
   }, false);
