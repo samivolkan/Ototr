@@ -49,6 +49,7 @@ test('review operations isolate authorization, cap retries, keep replies, and de
   `);
   await db.exec(await readFile(new URL('../supabase/migrations/20261207221446_review_operations.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261207223837_review_recovery_followup.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261207230750_review_close_unanswered.sql', import.meta.url), 'utf8'));
   const conflict = '20000000-0000-4000-8000-000000000001';
   const unknown = '20000000-0000-4000-8000-000000000002';
   const transient = '20000000-0000-4000-8000-000000000003';
@@ -102,6 +103,16 @@ test('review operations isolate authorization, cap retries, keep replies, and de
   await db.query(`update public.google_review_work_items set status='approval_pending',attempt_id=null,reply_text='Draft only',
     draft_source='openai',review_snapshot='{"ai_analysis":{"requires_human_review":false}}' where id=$1`,[permanent]);
   assert.equal((await db.query("select review_snapshot#>>'{ai_analysis,requires_human_review}' held from public.google_review_work_items where id=$1",[permanent])).rows[0].held,'true');
+  const declined = '20000000-0000-4000-8000-000000000005';
+  await db.query(`insert into public.google_review_work_items(id,review_id,status,reply_text,review_snapshot)
+    values ($1,'declined','publish_failed','Draft','{"rejection":{"reason":"iptal"}}')`,[declined]);
+  await db.exec('select app_private.review_ops_refresh()');
+  await activate(coordinator);
+  await rpc('escalate',declined,1,'Whether to close without responding');
+  await assert.rejects(rpc('close_unanswered',declined,2,'Close without sending a reply'),{code:'42501'});
+  await activate(management);
+  assert.equal((await rpc('close_unanswered',declined,2,'Close without sending a reply')).state,'resolved');
+  assert.equal((await db.query('select status from public.google_review_work_items where id=$1',[declined])).rows[0].status,'cancelled');
   const prior = '2026-12-07';
   await db.query(`insert into app_private.review_ops_events(work_item_id,action,at) values
     ($1,'published','2026-12-06T21:00:00Z'),
