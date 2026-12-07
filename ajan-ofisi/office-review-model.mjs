@@ -19,6 +19,7 @@ export function reviewComment(comment){
  return original||text||'Yalnız yıldız değerlendirmesi';
 }
 export function reviewActions(item){const s=item?.review_snapshot||{},status=item?.status;
+ if(s.reply_conflict)return {editable:false,publish:false,verify:!!item.approved_at&&!!item.approved_by};
  const uncertain=['publishing','publish_unknown'].includes(status)||status==='publish_failed'&&!!item?.approved_at;
  return {editable:['approval_pending','publish_failed','draft_failed'].includes(status)&&!uncertain,
  publish:['approval_pending','publish_failed'].includes(status)&&!!item.reply_text&&!uncertain&&!s.legal_hold&&!s.reply_conflict&&!s.rejection,

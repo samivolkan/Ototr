@@ -1,0 +1,7 @@
+[data-review-operations] { margin-block: 1rem; padding: 1rem; border: 1px solid #aab6c2; border-radius: 12px; overflow-wrap: anywhere; }
+[data-review-operations] h2, [data-review-operations] h3 { margin-block: .4rem; }
+[data-review-operations] [data-ops-feedback]:empty { display: none; }
+.review-ops-card { padding: .75rem 0; border-top: 1px solid #aab6c2; }
+.review-ops-card details, .review-ops-card button { margin-top: .5rem; }
+.review-ops-card label, .review-ops-card textarea { display: block; width: 100%; }
+.review-ops-card textarea { max-width: 48rem; padding: .5rem; box-sizing: border-box; }

@@ -3,7 +3,7 @@
 
   const AI_ENDPOINT = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-review-ai';
   const workflow = { items: [], loaded: false, loading: false, lastSuccessAt: 0, error: '' };
-  const statusNames = { preparing: 'AI yanıtı hazırlanıyor', draft_failed: 'Taslak hazırlanamadı', approval_pending: 'Onay bekliyor', publishing: 'Yayın doğrulanıyor', published: 'Google’da yayımlandı', publish_failed: 'Yayımlanamadı', publish_unknown: 'Yayın sonucu belirsiz', open: 'Açık görev', done: 'Tamamlandı' };
+  const statusNames = { preparing: 'AI yanıtı hazırlanıyor', draft_failed: 'Taslak hazırlanamadı', approval_pending: 'Onay bekliyor', publishing: 'Yayın doğrulanıyor', published: 'Google’da yayımlandı', publish_failed: 'Yayımlanamadı', publish_unknown: 'Yayın sonucu belirsiz', reply_preserved: 'Google’daki yanıt korundu', open: 'Açık görev', done: 'Tamamlandı' };
   const kindNames = { reply: 'Yanıt taslağı', branch: 'Şube yanıt görevi', complaint: 'Müşteri deneyimi görevi', legal: 'Hukuk incelemesi', quality: 'Kalite incelemesi', crisis: 'Kriz incelemesi' };
   const sourceNames = { openai: 'OpenAI taslağı', local_template: 'Yerel şablon · AI bağlantısı başarısız', manual: 'Elle düzenlenen taslak' };
   let editor = null, generationSequence = 0, workflowRevision = 0;
@@ -286,7 +286,8 @@
     regen.textContent = editor.regenerating ? 'Yeni yanıt hazırlanıyor…' : 'Yeni yanıt hazırla';
     regen.hidden = task || !editable; regen.disabled = editor.busy;
     const publish = modal.querySelector('[data-google-ai-publish]');
-    publish.hidden = task || status === 'published' || acceptedWaiting;
+    const pilotWaiting = item?.branch_id === 'branch-google-nilufer' && publicationWaiting(item);
+    publish.hidden = task || ['published','reply_preserved'].includes(status) || acceptedWaiting || pilotWaiting;
     publish.textContent = status === 'publish_unknown' ? 'Aynı yanıtı onayla ve yeniden yayımla' : 'Onayla ve Google’da yayımla';
     publish.disabled = editor.busy || acceptedWaiting || publicationLocks.has(item?.id) || !sameSavedText || !modal.querySelector('#googleAiApprove').checked || !['approval_pending', 'publish_failed', 'publish_unknown'].includes(status) || requiresResave;
     const verify = modal.querySelector('[data-google-ai-verify]');
@@ -307,7 +308,7 @@
     modal.querySelector('#googleAiExisting').hidden = task || item?.status === 'published' || !previous;
     modal.querySelector('#googleAiExisting').textContent = `Google’daki mevcut yanıt (yayımlarsanız değiştirilecek):\n${previous}`;
     modal.querySelector('#googleAiWarning').dataset.tone = publicationWaiting(item) ? 'waiting' : '';
-    modal.querySelector('#googleAiWarning').textContent = item?.status === 'published' ? 'Bu yanıtın Google’da yayımlandığı doğrulandı. Metin salt okunur.' : publicationWaiting(item) ? verificationNote(item) : item?.last_error || (task ? 'Not ve durum genel merkezde ortak kaydedilir.' : 'Önce taslağı kaydedin. Yalnızca açıkça onayladığınız tek yanıt Google’da yayımlanır.');
+    modal.querySelector('#googleAiWarning').textContent = item?.status === 'published' ? 'Bu yanıtın Google’da yayımlandığı doğrulandı. Metin salt okunur.' : publicationWaiting(item) ? verificationNote(item) : item?.status === 'reply_preserved' ? 'Google’daki mevcut yanıt korunarak iş kapatıldı.' : item?.last_error || (task ? 'Not ve durum genel merkezde ortak kaydedilir.' : 'Önce taslağı kaydedin. Yalnızca açıkça onayladığınız tek yanıt Google’da yayımlanır.');
     updateEditorControls();
   }
 

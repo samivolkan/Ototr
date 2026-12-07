@@ -627,7 +627,11 @@ async function prepareDraft(db: any, user: any, body: any, connection: any, auth
       }
       snapshot.edited_review = true;
     }
-    if (verified.expected_reply && !revising) { skipped = true; throw new RequestError('Bu yorum Google’da zaten yanıtlanmış. Mevcut yanıt korundu.', 409); }
+    if (verified.expected_reply && !revising) {
+      snapshot = { ...snapshot, reply_conflict: true, current_reply: verified.expected_reply, verification_at: new Date().toISOString(), verification_source: 'reviews.get' };
+      skipped = true;
+      throw new RequestError('Bu yorum Google’da zaten yanıtlanmış. Mevcut yanıt korundu.', 409);
+    }
     // Forward the same ERP identity to the existing AI service. Its authorization,
     // canonical prompt, moderation and signature validation remain the only path.
     const response = await fetch(`${env('SUPABASE_URL')}/functions/v1/google-review-ai`, { method: 'POST', signal, headers: { ...(authorization.startsWith('Worker ') ? {'x-ototr-worker-token':authorization.slice(7)} : {Authorization: authorization}), apikey: injectedSupabaseKey('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEYS'), 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'generate', branch: { id: identity.branch_id }, review: { id: identity.review_id, rating: snapshot.rating, comment: snapshot.comment, reviewerName: snapshot.reviewer_name } }) });
@@ -742,12 +746,16 @@ async function notifyEditedReview(db: any, item: any, published: boolean) {
 }
 async function publishWork(db: any, user: any, body: any, token: string) {
   const item = await getWork(db, body), verifyOnly = body.action === 'verify_reply';
+  const preserveExisting = item.branch_id === managementBranchId;
   if (item.kind !== 'reply') throw new RequestError('Bu kayıt yanıt taslağı değil.', 400);
   if (!verifyOnly && item.review_snapshot?.rejection) throw new RequestError('Taslak reddedilmiş. Düzenleyip yeniden kaydetmeden yayımlanamaz.', 409);
   if (!verifyOnly) await assertNoLegalHold(db, item);
   if (!verifyOnly && body.approved !== true) throw new RequestError('Bu yanıtı Google’da yayımlamak için açık onay gerekli.', 400);
   if (!verifyOnly && item.review_snapshot?.reply_conflict) throw new RequestError('Google’daki farklı yanıtı inceleyin ve taslağı yeniden kaydedin. Yeniden onay olmadan üzerine yazılmaz.', 409);
   if (item.status === 'published') return { item, already_published: true };
+  if (preserveExisting && !verifyOnly && item.status === 'publish_unknown') {
+    throw new RequestError('Gönderim sonucu belirsiz. Önce Google’daki sonucu doğrulayın.', 409);
+  }
   const stalePublishing = item.status === 'publishing' && Date.now() - new Date(item.updated_at).getTime() > 90_000;
   if (item.status === 'publishing' && !stalePublishing) throw new RequestError('Yayın işlemi sürüyor. Sonucu biraz sonra kontrol edin.', 409);
   if (stalePublishing && !verifyOnly) throw new RequestError('Önce önceki yayının sonucunu kontrol edin.', 409);
@@ -833,7 +841,19 @@ async function publishWork(db: any, user: any, body: any, token: string) {
           last_error: 'Google’da farklı bir yanıt bulundu ve korundu. Mevcut yanıtı inceleyip taslağı yeniden kaydedin; yeni sürüm için yeniden onay gerekir.',
         }) };
       }
-      return { item: await finishPublication(db, item, attemptId, { status: item.status === 'publish_failed' ? 'publish_failed' : 'publish_unknown', review_snapshot: replySnapshot, last_error: replySnapshot.google_reply_accepted ? sentPendingMessage : outcomePendingMessage }) };
+      const previousConflict = replySnapshot.reply_conflict === true;
+      if (previousConflict) { delete replySnapshot.reply_conflict; delete replySnapshot.current_reply; }
+      return { item: await finishPublication(db, item, attemptId, {
+        status: item.status === 'publish_failed' && !previousConflict ? 'publish_failed' : 'publish_unknown',
+        review_snapshot: replySnapshot, last_error: replySnapshot.google_reply_accepted ? sentPendingMessage : outcomePendingMessage,
+      }) };
+    }
+    if (preserveExisting && currentReply.trim()) {
+      return { item: await finishPublication(db, item, attemptId, {
+        status: 'publish_failed',
+        review_snapshot: { ...replySnapshot, reply_conflict: true, current_reply: currentReply },
+        last_error: 'Google’daki mevcut yanıt korundu. Koordinatörün incelemesi gerekiyor.',
+      }) };
     }
     if (!sameGoogleReply(currentReply, item.expected_reply)) throw new RequestError('Google’daki mevcut yanıt değişmiş. Yayın durduruldu; taslağı yeniden inceleyin.', 409);
     if (replySnapshot.google_reply_accepted) return { item: await finishPublication(db, item, attemptId, { status: replySnapshot.google_reply_state === 'REJECTED' ? 'publish_failed' : 'publish_unknown', review_snapshot: replySnapshot, last_error: replySnapshot.google_reply_state === 'REJECTED' ? 'Google yanıtı reddetti. Metni inceleyip yeniden kaydedin; yeni onay gerekir.' : sentPendingMessage }) };
@@ -882,6 +902,39 @@ Deno.serve(async (req) => {
     if(body.action==='automation_tick') return json(await runAutomation(db,req.headers.get('x-ototr-worker-token')||'',{
       connection:async()=>{const r=await db.from('google_business_connections').select('*').eq('id',connectionId).maybeSingle();databaseFailure(r.error);if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID'))throw new RequestError('Google bağlantısı yenilenmeli.',409);return {connection:r.data,user:{id:r.data.connected_by}};},
       observe:async(branch:any)=>observeOfficeBranch(db,branch),
+      preserveReplies: true,
+      recover: async () => {
+        const cutoff = Date.now() + 42_000;
+        const claimed = await db.rpc('google_review_ops_claim', { p_kind: 'verify' });
+        databaseFailure(claimed.error);
+        const rows = claimed.data || [];
+        if (rows.length) {
+          const connection = await db.from('google_business_connections').select('connected_by,refresh_token_encrypted').eq('id',connectionId).single();
+          databaseFailure(connection.error);
+          const user = { id: connection.data.connected_by };
+          const token = await accessToken(await decrypt(connection.data.refresh_token_encrypted));
+          for (const item of rows) {
+            if (Date.now() > cutoff - 20_000) break;
+            try {
+              const result = await publishWork(db,user,{action:'verify_reply',branch_id:managementBranchId,item_id:item.id,expected_version:item.version},token);
+              if (result.item?.status === 'published') await recordAiOutcome(db,{item:result.item,actorId:user.id,action:'published'});
+            } catch (_) { /* The attempt remains recorded and the next check is scheduled. */ }
+          }
+        }
+        if (Date.now() > cutoff - 35_000) return;
+        const drafts = await db.rpc('google_review_ops_claim', { p_kind: 'draft' });
+        databaseFailure(drafts.error);
+        for (const item of drafts.data || []) {
+          const connection = await db.from('google_business_connections').select('*').eq('id',connectionId).single();
+          databaseFailure(connection.error);
+          const user = { id: connection.data.connected_by };
+          const result = await prepareDraft(db,user,{
+            action:'prepare_draft',branch_id:managementBranchId,account_id:item.account_id,location_id:item.location_id,
+            review_id:item.review_id,retry:true,item_id:item.id,expected_version:item.version,
+          },connection.data,'Worker '+(req.headers.get('x-ototr-worker-token')||''));
+          if (result.item?.status === 'approval_pending') await recordAiOutcome(db,{item:result.item,actorId:user.id,action:'saved'});
+        }
+      },
       lifecycle:async(connection:any)=>assertReviewLifecycle({db,connection,branchId:managementBranchId}),
       sync:async(connection:any)=>syncReviews([managementBranchId],await accessToken(await decrypt(connection.refresh_token_encrypted)),AbortSignal.timeout(25000)),
       find:async(review:any,branch:any)=>preparationItem(db,workIdentity({branch_id:managementBranchId,account_id:branch.account_id,location_id:branch.location_id,review_id:review.reviewId})),

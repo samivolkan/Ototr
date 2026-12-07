@@ -1,4 +1,4 @@
-import {queueSnapshot,reviewQueueCounts} from './review-queue-model.mjs?v=triage-counts-1';
+import {queueSnapshot,reviewQueueCounts} from './review-queue-model.mjs?v=review-operations-1';
 import {reviewActivity} from './review-activity-model.mjs';
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./review-activity.css',import.meta.url);document.head.append(css);
 const box=document.createElement('details');box.className='review-activity';box.innerHTML='<summary>Yorum ajanı · Kaynak bekleniyor</summary><p>Nilüfer · 30 saniyede kontrol edilir. Yalnız gözlenen aşamalar gösterilir.</p><ol></ol><button type="button">Şimdi yenile</button>';document.querySelector('.office-controls')?.append(box);box.querySelector('button').onclick=()=>window.dispatchEvent(new Event('office-refresh-handoffs'));

@@ -450,9 +450,10 @@ test('another Google reply added after drafting is never silently overwritten', 
   const item = await saveDraft(f);
   f.setRemoteReply('A branch manager answered directly in Google.');
   const response = await f.request(publishBody(item));
-  assert.equal(response.status, 409, JSON.stringify(response));
+  assert.equal(response.status, 200, JSON.stringify(response));
+  assert.equal(response.data.item.review_snapshot.reply_conflict, true);
   assert.equal(f.state.putCount, 0);
-  assert.notEqual(f.rows[0].status, 'published');
+  assert.equal(f.rows[0].status, 'publish_failed');
   assert.equal(f.getRemoteReply(), 'A branch manager answered directly in Google.');
 });
 
@@ -476,21 +477,17 @@ test('Google server error during PUT remains uncertain rather than unlocking edi
   assert.equal(f.rows[0].status, 'publish_unknown');
 });
 
-test('a definite PUT rejection on an unknown retry unlocks review without overwriting Google', async () => {
+test('a direct retry while a Nilüfer send is uncertain is rejected before any Google write', async () => {
   const f = workflowFixture();
   const item = await saveDraft(f);
   f.state.putFailure = 'before';
   await f.request(publishBody(item));
   assert.equal(f.rows[0].status, 'publish_unknown');
-  f.state.putFailure = 400;
   const retried = await f.request(publishBody(item));
-  assert.equal(retried.status, 400);
-  assert.equal(f.rows[0].status, 'publish_failed');
+  assert.equal(retried.status, 409);
+  assert.equal(f.rows[0].status, 'publish_unknown');
   assert.equal(f.getRemoteReply(), '');
-  const edited = await saveDraft(f, { item_id: item.id, expected_version: item.version, reply_text: 'Corrected reply after Google rejected the old text.' });
-  assert.equal(edited.version, item.version + 1);
-  assert.equal(edited.status, 'approval_pending');
-  assert.equal(f.state.putCount, 2, 'Saving the correction does not publish it');
+  assert.equal(f.state.putCount, 1, 'Only the original attempt can write to Google');
 });
 
 test('a lost response after successful Google write is recovered read-only', async () => {
@@ -535,7 +532,7 @@ test('unknown publication preserves immutable text until its outcome is resolved
   assert.equal(f.rows[0].reply_text, REPLY);
 });
 
-test('verified conflicting external reply recovers unknown state through review and a fresh saved approval', async () => {
+test('even a new approval cannot overwrite a conflicting existing Nilüfer reply', async () => {
   const f = workflowFixture();
   const item = await saveDraft(f);
   f.state.putFailure = 'before';
@@ -559,9 +556,11 @@ test('verified conflicting external reply recovers unknown state through review 
   assert.equal(saved.review_snapshot.reply_conflict, undefined);
   assert.equal((await f.request(publishBody(item))).status, 409, 'Stale version must still fail');
   const published = await f.request(publishBody(saved));
-  assert.equal(published.data.item.status, 'published');
-  assert.equal(f.getRemoteReply(), 'Reviewed revised reply.');
-  assert.equal(f.state.putCount, 2);
+  assert.equal(published.data.item.status, 'publish_failed');
+  assert.equal(published.data.item.review_snapshot.current_reply, externalReply);
+  assert.equal(published.data.item.review_snapshot.reply_conflict, true);
+  assert.equal(f.getRemoteReply(), externalReply);
+  assert.equal(f.state.putCount, 1);
 });
 
 test('failed Google verification keeps outcome unknown and does not unlock draft edits', async () => {
@@ -668,9 +667,9 @@ test('verification of an unknown outcome never itself publishes the draft', asyn
   assert.equal(f.state.putCount, 1);
   assert.equal(f.getRemoteReply(), '');
   const retry = await f.request(publishBody(item));
-  assert.equal(retry.status, 200);
-  assert.equal(retry.data.item.status, 'published');
-  assert.equal(f.getRemoteReply(), REPLY);
+  assert.equal(retry.status, 409);
+  assert.equal(f.state.putCount, 1);
+  assert.equal(f.getRemoteReply(), '');
 });
 
 const GOOGLE_TRANSLATION = '\n\n(Translated by Google)\nThank you for sharing your experience. OTOTR Bursa Nilufer Branch Team';
@@ -794,7 +793,8 @@ test('empty preflight GET cannot overwrite a different reply found in the fresh 
   const f = workflowFixture(); const item = await saveDraft(f); f.setRemoteReply('Fixture different manager reply');
   f.state.readTransform = withoutReply; f.state.listResponse = (_, remote) => Response.json({ reviews: [remote] });
   const result = await f.request(publishBody(item));
-  assert.equal(result.status, 409); assert.equal(f.state.putCount, 0); assert.equal(f.getRemoteReply(), 'Fixture different manager reply');
+  assert.equal(result.status, 200); assert.equal(result.data.item.review_snapshot.reply_conflict, true);
+  assert.equal(f.state.putCount, 0); assert.equal(f.getRemoteReply(), 'Fixture different manager reply');
 });
 
 test('positive individual GET does not require a list lookup and records its source', async () => {

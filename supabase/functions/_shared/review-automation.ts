@@ -63,7 +63,7 @@ export async function runAutomation(db: any, workerToken: string, deps: any) {
         if(error.status===409) continue;
         throw error;
       }
-      const replacement = canRevisePublishedReply(review, existing) ? existing : null;
+      const replacement = deps.preserveReplies !== true && canRevisePublishedReply(review, existing) ? existing : null;
       if (existing && !replacement) continue;
       if (!replacement && String(review.reviewReply?.comment || '').trim()) continue;
       const result=await deps.prepare(user,connection,review,branch,workerToken,replacement);
@@ -81,7 +81,7 @@ export async function runAutomation(db: any, workerToken: string, deps: any) {
       const replacement = item.review_snapshot?.edited_review === true &&
         String(live?.reviewReply?.comment || '').trim() === String(item.expected_reply || '').trim() &&
         Boolean(item.expected_reply?.trim()) && matchesReviewSnapshot(live, item.review_snapshot);
-      if (item.review_snapshot?.edited_review ? !replacement : !unanswered.has(item.review_id)) continue;
+      if (item.review_snapshot?.edited_review ? deps.preserveReplies === true || !replacement : !unanswered.has(item.review_id)) continue;
       try { await deps.safe(item); } catch(e:any) { if(e.status===409)continue; throw e; }
       attempted++;
       const result=await deps.publish(user,item,connection);
@@ -89,6 +89,10 @@ export async function runAutomation(db: any, workerToken: string, deps: any) {
       else if(result.item?.status==='publish_failed') throw new Error(result.item.last_error||'Google yayını başarısız.');
     }
   } catch(e:any) { failure=String(e?.message||'Sunucu işlemi başarısız.').slice(0,500); }
+  if (googleSuccess && deps.recover && Date.now()-started<55_000) {
+    try { await deps.recover(); }
+    catch (e:any) { failure ||= String(e?.message||'Yorum takibi tamamlanamadı.').slice(0,500); }
+  }
   const finished=new Date().toISOString(),status=failure?'failed':'succeeded';
   const result=await db.from('google_review_automation_runs').update({...counts,status,error:failure,finished_at:finished}).eq('id',id);
   const saved=await db.from('google_review_automation').update({...counts,status,last_error:failure,last_finished_at:finished,lease_id:null,lease_until:null,...(googleSuccess?{last_google_success_at:googleSuccess}:{}),...(!failure?{last_success_at:finished}:{})}).eq('branch_id',AUTOMATION_BRANCH).eq('lease_id',id);
