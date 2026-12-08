@@ -8,7 +8,7 @@
   const publishableKey = 'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE';
   const niluferBranch = 'branch-google-nilufer';
   const niluferLocation = '13476693615171033693';
-  const erpSessionKey = 'ototr-dealer-supabase-session-v1';
+  let erpClient;
   let config;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -79,13 +79,13 @@
   }
 
   async function googleReviews(signal) {
-    let session;
-    try {
-      if (window.opener?.location.origin === window.location.origin) {
-        session = await window.opener.OTOTRGetLiveSession?.();
-      }
-    } catch { /* A different-origin tab cannot provide an ERP session. */ }
-    session ??= JSON.parse(localStorage.getItem(erpSessionKey) || 'null');
+    let session = null;
+    if (location.origin === 'https://samivolkan.github.io') {
+      const { r: client } = await (erpClient ??= import('../saha-satis/assets/feedbackLoader-puddZXLE.js')
+        .catch(error => { erpClient = null; throw error; }));
+      const { data: auth } = await client.auth.getSession();
+      session = auth.session;
+    }
     if (!session?.access_token) throw new Error('Canlı yorumlar için aynı tarayıcıda yetkili ERP oturumu açın.', { cause:401 });
     const response = await fetch(googleEndpoint, {
       method:'POST', signal, cache:'no-store', credentials:'omit',
@@ -164,15 +164,8 @@
     try { await update(config.feed); }
     finally { refreshButton.disabled = false; }
   });
-  window.addEventListener('storage', (event) => {
-    if (event.key !== erpSessionKey || config.source !== 'google') return;
-    if (!event.newValue) {
-      request?.abort();
-      data = null;
-      offset = 0;
-      render();
-    }
-    void update();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && config.source === 'google') void update();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() === 's' && !options.open && !event.ctrlKey && !event.metaKey && !event.altKey) openSettings();
