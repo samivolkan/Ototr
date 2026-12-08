@@ -1233,18 +1233,7 @@ Deno.serve(async (req) => {
       if (!Number.isSafeInteger(offset) || offset < 0) throw new RequestError('Geçersiz liste sayfası.', 400);
       const { data, error } = await db.from(workTable).select('*').eq('connection_id', connectionId).eq('branch_id',branchIdOf(body)).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 99);
       databaseFailure(error);
-      let items = data || [];
-      try {
-        const ids = items.map((row:any) => row.id).filter(Boolean);
-        if (ids.length) {
-          const cases = await db.from('app_private.review_ops_cases').select('work_item_id,state,reason,attempts,next_attempt_at').in('work_item_id', ids);
-          if (!cases.error) {
-            const byItem = new Map((cases.data || []).map((row:any) => [row.work_item_id, row]));
-            items = items.map((row:any) => ({ ...row, review_ops: byItem.get(row.id) || null }));
-          }
-        }
-      } catch (_) { /* Older/test fixtures may not expose the private operations projection. */ }
-      return json({ items, next_offset: data?.length === 100 ? offset + 100 : null });
+      return json({ items: data || [], next_offset: data?.length === 100 ? offset + 100 : null });
     }
     if (body.action === 'update_task') {
       const item = await getWork(db, body);
