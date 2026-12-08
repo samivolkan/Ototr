@@ -17,8 +17,10 @@ export function reviewQueue(items){return openReviewItems(items).map(r=>{const s
 export function queueSnapshot(items,checked,now=Date.now()){const fresh=Number.isFinite(checked)&&checked>0&&now>=checked&&now-checked<=90000;return {known:fresh,checked: fresh?checked:0,rows:fresh?reviewQueue(items):[]};}
 
 export function reviewQueueCounts(rows) {
- const counts={approval:0,draft:0,publication:0,other:0,monitoring:0};
+ const counts={approval:0,draft:0,publication:0,other:0,monitoring:0,automaticFollowup:0,coordinatorAction:0};
  for(const row of rows){
+   const automatic=row.status==='publish_unknown'||row.status==='preparing'||row.status==='publishing';
+   if(automatic)counts.automaticFollowup++;else counts.coordinatorAction++;
    const key=row.group==='monitoring'?'monitoring':
      ['Düzeltme bekliyor','Hukuki bekletme'].includes(row.state)?'other':
      row.state==='Google yanıtı farklı'||['publish_failed','publish_unknown'].includes(row.status)?'publication':
