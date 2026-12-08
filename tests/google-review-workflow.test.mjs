@@ -798,6 +798,17 @@ test('empty preflight GET cannot overwrite a different reply found in the fresh 
   assert.equal(f.state.putCount, 0); assert.equal(f.getRemoteReply(), 'Fixture different manager reply');
 });
 
+test('a coherent existing different reply is preserved and closes the case without PUT', async () => {
+  const f = workflowFixture(); const verify = await approvedVerification(f, 'publish_failed');
+  f.setRemoteReply('Fixture public review deneyiminiz için teşekkür ederiz.', { reviewReplyState: 'APPROVED' });
+  const result = await f.request(verify);
+  assert.equal(result.status, 200);
+  assert.equal(result.data.item.status, 'reply_preserved');
+  assert.equal(result.data.item.review_snapshot.existing_reply_accepted, true);
+  assert.equal(f.state.putCount, 0);
+  assert.equal(f.getRemoteReply(), 'Fixture public review deneyiminiz için teşekkür ederiz.');
+});
+
 test('positive individual GET does not require a list lookup and records its source', async () => {
   const f = workflowFixture(); const verify = await approvedVerification(f); f.setRemoteReply(REPLY, { reviewReplyState: 'APPROVED' });
   f.state.listResponse = () => { throw new Error('No list lookup expected'); };

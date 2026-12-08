@@ -824,6 +824,18 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     const state = String(reply?.reviewReplyState || replySnapshot.google_reply_state || '');
     replySnapshot = { ...replySnapshot, google_reply_state: state, google_reply_policy_violation: state === 'REJECTED' ? String(reply?.policyViolation || replySnapshot.google_reply_policy_violation || '').slice(0, 200) : '' };
   }
+  function acceptableExistingReply(text: string, live: any) {
+    const reply = String(text || '').trim();
+    if (reply.length < 20 || reply.length > 4000 || !['APPROVED', ''].includes(String(live?.reviewReply?.reviewReplyState || ''))) return false;
+    if (/\b(garanti|kesinlikle|tazminat|hukuki işlem|mahkeme|şikâyetiniz reddedildi)\b/i.test(reply)) return false;
+    const rating = Number(item.review_snapshot?.rating);
+    if (!Number.isFinite(rating) || rating < 4) return false;
+    const comment = String(item.review_snapshot?.comment || '').toLocaleLowerCase('tr-TR');
+    const normalized = reply.toLocaleLowerCase('tr-TR');
+    if (!comment.trim()) return /teşekkür|memnun|değerlendir|ziyaret/i.test(normalized);
+    const tokens = comment.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,' ').split(/\s+/).filter(t=>t.length>=4);
+    return tokens.some(token => normalized.includes(token));
+  }
   async function matchedReply(reply: any, alreadyPublished = false) {
     rememberReply(reply);
     delete replySnapshot.reply_conflict; delete replySnapshot.current_reply;
@@ -845,6 +857,13 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     if (sameGoogleReply(currentReply, item.reply_text)) return await matchedReply(live.reviewReply, true);
     if (verifyOnly) {
       if (!sameGoogleReply(currentReply, item.expected_reply)) {
+        if (currentReply.trim() && acceptableExistingReply(currentReply, live)) {
+          return { item: await finishPublication(db, item, attemptId, {
+            status: 'reply_preserved',
+            review_snapshot: { ...replySnapshot, google_reply_accepted: true, existing_reply_accepted: true, current_reply: currentReply },
+            last_error: null,
+          }) };
+        }
         return { item: await finishPublication(db, item, attemptId, {
           status: 'publish_failed',
           review_snapshot: { ...replySnapshot, reply_conflict: true, current_reply: currentReply },
