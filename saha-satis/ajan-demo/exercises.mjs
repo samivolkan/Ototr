@@ -1,9 +1,10 @@
+import {buildPortfolio, caseOwner, decisionHealth} from './portfolio.mjs?v=1.1.0';
 import {
   dispatch, demoTime, isOverdue,
-} from './model.mjs';
-import {proofTypes} from './policy.mjs';
-import {stream, seedDemo, must, moveTo, receive, decide, sourceEvent} from './fixtures.mjs';
-import {buildReport, reportAction, sendPerformance, exportFile} from './reporting.mjs';
+} from './model.mjs?v=1.1.0';
+import {proofTypes} from './policy.mjs?v=1.1.0';
+import {stream, seedDemo, must, moveTo, receive, decide, sourceEvent} from './fixtures.mjs?v=1.1.0';
+import {buildReport, reportAction, sendPerformance, exportFile} from './reporting.mjs?v=1.1.0';
 
 const day = '2026-12-08';
 const options = {day, period:'day', branch:''};
@@ -191,6 +192,90 @@ export const exercises = [
     const item = state.cases['renewal:PAK-101'];
     check(item?.owner === 'field' && state.packages['PAK-101'].size === 10,'Yenileme fırsatı otomatik pakete dönüştü veya devredilmedi.');
     check(state.packages['PAK-101'].used.length === 9 && state.packages['PAK-101'].gift === 1,'Ücretli ve hediye bakiyesi karıştı.');
+  }},
+  {id:'portfolio', title:'Galeri hunisi ve iki ayrı ziyaretten tekrar iş', tags:['inspection','followup','renewal'], test() {
+    let state = through(stream.length);
+    const account = () => buildPortfolio(state,'nil').rows.find(row => row.id === 'GAL-A');
+    check(account().work.length === 0 && account().reviews.length === 2,'Bekleyen onaylı iş emri kesin portföye girdi.');
+    state = accepted(state,'Z-101');
+    check(account().stage === 'inspected' && account().work.length === 1,'İlk ekspertiz doğru aşamaya taşınmadı.');
+    state = receive(state,sourceEvent('AYNI-ZIYARET-IS','inspection',state.at,{
+      visit:'Z-101',workOrder:'IS-101-YENI',proof:'ERP-IS-101-YENI',completedAt:state.at,
+    }));
+    check(account().stage === 'inspected' && !account().repeat,'Tek ziyaretteki iki iş tekrar müşteri sayıldı.');
+    state = accepted(state,'Z-110');
+    check(account().stage === 'repeat' && account().work.length === 3,'İkinci ziyaretin onayı portföye yansımadı.');
+    check(!buildPortfolio(state,'gbz').rows.some(row => row.id === 'GAL-A'),'Galeri başka şubeye sızdı.');
+  }},
+  {id:'territory', title:'Galeri sahipliği, slot çakışması ve yeni plan', tags:['capacity','ownership','invalid'], test() {
+    const base = through(42);
+    check(base.leads['GAL-A'].branch === 'nil' && base.cases['ownership:GAL-A']?.branch === 'nil','Çakışma mevcut şube sahibini değiştirdi.');
+    check(base.events['OLAY-040'].status === 'blocked' && !base.visits['Z-109'] && base.cases['capacity:GAL-R'],'Slot çakışması ile blokaj ayrılmadı.');
+    const candidate = buildPortfolio(base,'gbz').rows.find(row => row.id === 'GAL-R');
+    check(candidate.stage === 'discovered' && candidate.action.id === 'capacity:GAL-R','Kanıt ve sonraki iş adayla bağlanmadı.');
+    const rescheduled = receive(base,sourceEvent('YENI-SLOT-R','fieldPlan',base.at,{
+      branch:'gbz',person:'D02',gallery:'GAL-R',visit:'Z-111',due:demoTime('2026-12-10','10:30'),
+    }));
+    check(rescheduled.visits['Z-111']?.gallery === 'GAL-R','Boş slot kaydedilmedi.');
+    const duplicate = receive(rescheduled,sourceEvent('YINE-SLOT-R','fieldPlan',base.at,{
+      branch:'gbz',person:'D02',gallery:'GAL-R',visit:'Z-112',due:demoTime('2026-12-10','11:30'),
+    }));
+    check(!duplicate.visits['Z-112'] && duplicate.events['YINE-SLOT-R'].status === 'invalid','Aynı galeriye ikinci açık ziyaret yaratıldı.');
+  }},
+  {id:'commercial', title:'Yetkili kampanya kararı, sınır ve kaynakta tek kullanım', tags:['campaign','rights','unpaid'], test() {
+    const id = 'campaign:PAK-106';
+    let state = through(36);
+    const get = (action,patch = {}) => ({type:'commercial',id,rev:state.cases[id].rev,role:'hq',action,
+      note:'Belirli galeri ve paket için demo karar.',terms:'Yalnız Gebze ve ilgili paket için.',limit:2,expiresAt:state.at+2*hour,...patch});
+    check(!dispatch(state,get('approved')).ok,'Dosya yetkiliye taşınmadan ticari karar verildi.');
+    state = must(state,caseCommand(state,id,'escalate'));
+    check(!dispatch(state,get('approved',{role:'coordinator'})).ok && !dispatch(state,proof(state,id)).ok,'Koordinatör veya serbest kanıt ticari kararı atladı.');
+    state = must(state,get('information'));
+    check(state.cases[id].status === 'open' && !state.cases[id].proof,'Ek bilgi talebi kapanışa hazır sayıldı.');
+    state = must(state,caseCommand(state,id,'escalate'));
+    state = must(state,get('approved'));
+    const decision = state.cases[id].decision;
+    check(state.cases[id].status === 'proof' && state.packages['PAK-106'].gift === 0,'Yönetim kararı otomatik hak ekledi.');
+    const grant = (id, fields = {}) => sourceEvent(id,'gift',state.at,{
+      branch:'gbz',packageId:'PAK-106',proof:'HE-GM-DEMO',managementDecision:decision,quantity:2,...fields,
+    });
+    const rejected = receive(state,grant('HAK-YANLIS',{quantity:3}));
+    check(rejected.packages['PAK-106'].gift === 0,'Kararın hediye limiti aşıldı.');
+    state = must(state,caseCommand(state,id,'close'));
+    state = receive(state,grant('HAK-DOGRU'));
+    check(state.packages['PAK-106'].gift === 2,'Yetkili ve doğrulanmış hediye tekil kaydedilmedi.');
+    state = receive(state,grant('HAK-TEKRAR',{proof:'DEGISEN-REFERANS'}));
+    check(state.packages['PAK-106'].gift === 2,'Aynı yönetim kararı ikinci kez kullanıldı.');
+  }},
+  {id:'commercial-expiry', title:'İskonto ret, süre aşımı ve eski karar sürümü', tags:['pricing','campaign'], test() {
+    const id = 'pricing:GAL-B';
+    let state = through(8);
+    state = must(state,caseCommand(state,id,'escalate'));
+    const cmd = {type:'commercial',id,role:'hq',rev:state.cases[id].rev,action:'approved',note:'Örnek yüzde üst sınırı.',
+      terms:'Bir kere ve ilgili galeri.',limit:10,expiresAt:state.at+hour};
+    check(!dispatch(state,{...cmd,limit:101}).ok,'Yüzde sınırı geçersiz oranı aldı.');
+    const approved = must(state,cmd);
+    check(!dispatch(approved,cmd).ok,'Eski ticari karar sürümü ikinci kez işlendi.');
+    const expired = moveTo(approved,approved.at+hour);
+    check(!dispatch(expired,caseCommand(expired,id,'close')).ok,'Süresi biten ticari kanıtla dosya kapandı.');
+    state = must(expired,caseCommand(expired,id,'rework'));
+    state = must(state,{...cmd,action:'denied',rev:state.cases[id].rev});
+    state = must(state,caseCommand(state,id,'close'));
+    check(state.commercial[state.cases[id].decision].status === 'denied' && !Object.hasOwn(state.packages,'GAL-B'),'Ret satış kaydı oluşturdu.');
+  }},
+  {id:'desk', title:'Koordinatör karar bekleme sahibi ve termin hesabı', tags:['capacity','branchSla','hqSla','complaint'], test() {
+    const id = 'capacity:SLOT-GEBZE';
+    let state = through(4);
+    check(caseOwner(state.cases[id]) === 'coordinator','Yeni dosya Operasyonun gecikmesi olarak açıldı.');
+    state = moveTo(state,state.at + hour);
+    state = must(state,caseCommand(state,id,'assign'));
+    check(caseOwner(state.cases[id]) === 'ops','Atanan dosyanın bekleme rolü geçmedi.');
+    state = must(state,proof(state,id));
+    check(caseOwner(state.cases[id]) === 'coordinator','Kanıt sunulunca bekleme rolü Koordinatöre dönmedi.');
+    state = moveTo(state,state.at + 2 * hour);
+    state = must(state,caseCommand(state,id,'close'));
+    const stats = decisionHealth(state,'gbz');
+    check(stats.medianHours === 1 && stats.closed === 1 && stats.knownClosures === 1 && stats.inSla === 0,'Ortanca veya termin disiplini yanlış.');
   }},
   {id:'target', title:'Dönem sınırı, karşılaştırma ve hedef sapması', tags:['target'], test() {
     const state = through(stream.length);

@@ -96,3 +96,18 @@ footer {display:flex;flex-wrap:wrap;gap:.5rem 1.1rem;padding:1rem 0 2rem;font-si
   .actions form {width:100%}
   .filters > label {flex:1 1 9rem}
 }
+
+.portfolio-layout {margin-top:1rem}
+.funnel {display:grid;gap:.48rem;margin:.7rem 0 .3rem}
+.funnel-row {display:grid;grid-template-columns:minmax(9rem,1fr) minmax(7rem,2fr) 7rem 8.5rem;gap:.65rem;align-items:center;font-size:.87rem}
+.funnel-row meter {width:100%;height:1.2rem;accent-color:var(--primary)}
+.funnel-row meter::-webkit-meter-optimum-value {background:var(--primary)}
+@media (max-width:600px) {
+  .funnel-row {grid-template-columns:1fr minmax(5rem,.75fr);gap:.2rem .55rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
+}
+@media (max-width:740px) {
+  form[data-form="accountSearch"] {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  form[data-form="accountSearch"] > label:last-child {grid-column:1 / -1}
+  form[data-form="fieldPlan"] .filters {display:grid;grid-template-columns:minmax(0,1fr)}
+  :is(form[data-form="accountSearch"],form[data-form="fieldPlan"]) label > :is(input,select) {width:100%;min-width:0}
+}

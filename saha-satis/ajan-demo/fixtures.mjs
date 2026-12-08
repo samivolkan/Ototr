@@ -1,4 +1,4 @@
-import {createState, demoTime, dispatch} from './model.mjs';
+import {createState, demoTime, dispatch} from './model.mjs?v=1.1.0';
 
 const now = '2026-12-08';
 const local = (time, day = now) => demoTime(day, time);
@@ -48,6 +48,16 @@ export const stream = [
   plan('OLAY-032','Z-107',local('08:15','2026-12-09'),{gallery:'GAL-L',label:'Ertesi gün yeni bir takip planı.'}),
   result('OLAY-033','Z-107',local('09:15','2026-12-09'),'lost',1,{label:'Galeri başka sağlayıcı ile devam etti.'}),
   issue('OLAY-034','campaign',local('10:00','2026-12-09'),'PAK-106','Hediye hakkını kimin kullanacağı ve bitiş tarihi yazılı değil.','gbz'),
+  sourceEvent('OLAY-035','lead',local('10:12','2026-12-09'),{gallery:'GAL-A',person:'D01',title:'Demo Galeri A',segment:'dealer',proof:'ADAY-KAYNAK-A',label:'Nilüfer · mevcut galeri aday kaynağıyla eşleşti.'}),
+  sourceEvent('OLAY-036','lead',local('10:18','2026-12-09'),{gallery:'GAL-A',branch:'gbz',person:'D02',title:'Demo Galeri A',segment:'dealer',proof:'ADAY-CAKISMA-A',label:'Gebze · aynı galeri adayında sahiplik çakışması.'}),
+  sourceEvent('OLAY-037','lead',local('10:23','2026-12-09'),{gallery:'GAL-Q',branch:'gbz',person:'D02',title:'Demo Kandıra Filo',segment:'fleet',proof:'ADAY-KAYNAK-Q',label:'Gebze · filo adayı portföye girdi.'}),
+  sourceEvent('OLAY-038','lead',local('10:28','2026-12-09'),{gallery:'GAL-R',branch:'gbz',person:'D02',title:'Demo Yeni Galeri',segment:'independent',proof:'ADAY-KAYNAK-R',label:'Gebze · yeni bağımsız galeri adayı geldi.'}),
+  plan('OLAY-039','Z-108',local('11:00','2026-12-09'),{branch:'gbz',person:'D02',gallery:'GAL-Q',due:local('09:30','2026-12-10'),label:'Gebze · ilk filo ziyareti yarına planlandı.'}),
+  sourceEvent('OLAY-040','fieldPlan',local('11:12','2026-12-09'),{branch:'gbz',person:'D02',gallery:'GAL-R',visit:'Z-109',due:local('09:45','2026-12-10'),label:'Gebze · aynı danışmanın iki saha planı çakıştı.'}),
+  plan('OLAY-041','Z-110',local('13:30','2026-12-09'),{gallery:'GAL-A',due:local('10:20','2026-12-10'),label:'Nilüfer · mevcut galeriden yeni ekspertiz talebi için ziyaret.'}),
+  result('OLAY-042','Z-108',local('09:55','2026-12-10'),'offer',1,{branch:'gbz',label:'Gebze · filo adayı için teklif görüşmesi kaydedildi.'}),
+  result('OLAY-043','Z-110',local('10:45','2026-12-10'),'sale',1,{label:'Nilüfer · aynı galeriden ikinci ziyaret sonucu geldi.'}),
+  sourceEvent('OLAY-044','inspection',local('11:10','2026-12-10'),{visit:'Z-110',workOrder:'IS-110-S',proof:'ERP-IS-110-S',completedAt:local('11:05','2026-12-10'),label:'Nilüfer · ikinci ziyaretin ekspertiz iş emri geldi. Merkez onayı bekleniyor.'}),
 ];
 
 export function must(state, command) {

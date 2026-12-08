@@ -1,10 +1,10 @@
-export const version = 'SAHA-DEMO-1.0';
+export const version = 'SAHA-DEMO-1.1';
 export const initialDay = '2026-12-08';
 export const roles = {
   feed: 'Demo veri akışı', agent: 'Saha Satış Ajanı', field: 'Saha personeli',
   branch: 'Şube yöneticisi', hq: 'Genel Merkez', coordinator: 'Koordinatör',
   finance: 'Finans', ops: 'Şube Operasyon', data: 'Veri sorumlusu',
-  performance: 'KPI ve Performans', reporter: 'Raportör',
+  performance: 'KPI ve Performans', reporter: 'Raportör', scheduled: 'Termin bekliyor',
 };
 export const branches = {nil: 'Nilüfer', gbz: 'Gebze'};
 export const people = {D01: 'Demo Danışman 01', D02: 'Demo Danışman 02', M01: 'Demo Şube Yöneticisi'};

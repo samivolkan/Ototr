@@ -1,6 +1,6 @@
 # OTOTR Saha Satış Ajanı işletim ve eğitim rehberi
 
-Bu demo, galerilerden Nilüfer ve Gebze şubelerine ekspertiz işi kazandırma sürecini canlandırır. Örnek danışman, galeri, ziyaret, finans hareketi ve iş emri kimlikleri sentetiktir. 8–9 Aralık 2026 akışı ile Kasım ve Aralık aylarından karşılaştırma örnekleri birlikte kullanılır. Oturum aynı tarayıcı sekmesinde tutulur. Ekrandaki rol düğmeleri provada insanın yerine tıklamak içindir. Gerçek ERP onayları, müşteri iletişimi ve finans işlemleri bu demodan yürütülmez.
+Bu demo, galerilerden Nilüfer ve Gebze şubelerine ekspertiz işi kazandırma sürecini canlandırır. Örnek danışman, galeri, ziyaret, finans hareketi ve iş emri kimlikleri sentetiktir. 8–10 Aralık 2026 akışı ile Kasım ve Aralık aylarından karşılaştırma örnekleri birlikte kullanılır. Oturum aynı tarayıcı sekmesinde tutulur. Ekrandaki rol düğmeleri provada insanın yerine tıklamak içindir. Gerçek ERP onayları, müşteri iletişimi ve finans işlemleri bu demodan yürütülmez.
 
 ## Günlük iş akışı
 
@@ -39,6 +39,27 @@ Her istisna dosyasında konu, kayıt ve kaynak kimlikleri, şube, öncelik, duru
 | Galeri sahipliği ihtilafı · yüksek | Çakışan kayıtları incelet. Şube aktarımı için yetkili kararını al. | Operasyon · galeri ve şube kanıtları, atanmış sorumlu |
 | Olgun dönemde hedef sapması · orta | Kök neden incelemesi ve sonraki takip tarihi ver. Hedef veya prim değişikliğini yönetim kararlaştırır. | Performans · dönem, pay ve payda, hedef sürümü ve engel listesi |
 
+## Gelişmiş portföy ve saha planı
+
+Galeri portföyü her kayıt için şube, sorumlu, kaynak, kabul edilmiş ziyaretler, doğrulanmış iş emirleri ve açık kararları birleştirir. Aşama sayıları aday, ziyaret planı, ilk görüşme, teklif, paket beyanı, ilk ekspertiz ve tekrar iş olarak gösterilir. “Ulaştı” sayısı kanıtı olan galerileri, “güncel aşama” satır başına en ileri kanıtı gösterir. Paket teklifi atlanarak doğrudan ekspertiz yapılabilen kayıtlar iki tanım arasında fark yaratabilir. Aynı ziyarete bağlı iki iş emri tek başına tekrar iş sayılmaz. Tekrar oranı, en az iki farklı onaylı ziyaretten doğrulanmış iş getiren galerilerin, ilk ekspertizi doğrulanmış galerilere oranıdır.
+
+Portföy açık kritik dosya, geçen termin, plan, onay veya takip durumuna göre sonraki işi gösterir. Saha personeli adaydan yeni demo planı açabilir. Aynı galeride ikinci açık plan engellenir. Aynı şube ve danışmanda 30 dakika içinde çakışan plan kapasite dosyası açar. Galeri kaynağında şube çakışması varsa mevcut sahiplik korunur. Bu 30 dakika, saha planlama provası için seçilmiş örnek varsayımdır.
+
+## Karar takibi ve ticari istisnalar
+
+Koordinatör iş yükü, sıradaki rolü gösterir. Yeni dosya Koordinatörde, atanan dosya görevlide, kanıtı gelen dosya tekrar Koordinatörde bekler. Ertelenenler termin sırasında izlenir. Dört saat içinde dolacak süre, geçmiş termin, ilk Koordinatör kararına kadar ortanca saat ve kayıtlı terminine uygun kanıtlı kapanış ayrı ölçülür. Önceki demo sürümünden taşınan ve kapanış anındaki termini eksik olan satırlar zamanında kapanış paydasına girmez.
+
+| Karar adımı | Yetki ve sonuç |
+| --- | --- |
+| İskonto ya da hediye istisnası | Koordinatör dosyayı gerekçeli olarak Genel Merkeze taşır. |
+| Ek bilgi isteği | Genel Merkez gerekçeyi kaydeder. Dosya tamamlanması için Koordinatöre döner. |
+| Uygun bulunma | Genel Merkez kapsam, üst sınır veya hak adedi, geçerlilik ve gerekçe kaydeder. Sürüm ve karar kimliği saklanır. |
+| Ret | Genel Merkez gerekçeyi kaynaklı karar kaydına ekler. Koordinatör kanıtı kontrol ederek kapatır. |
+| Geçerli hediye kararının uygulanması | Ayrı demo kaynak olayı aynı şube, paket/galeri kapsamını, geçerliliği, karar sürümünü ve hak adedini kontrol eder. Aynı karar tek kez uygulanır. |
+| Süre dolması veya yeni kanıt | Eski geçerli karar yeniden incelemeye alınır. Yeni karar sürümü istenir. |
+
+İskonto kararının kaydı yönetim kanıtıdır. Gerçek fiyat, taahhüt veya müşteri iletişimi üretilmez. Hediye hakkı ayrı sentetik kaynak hareketiyle deftere işlenir.
+
 ## Performansın hesap yöntemi
 
 - Göstergeleri Europe/Istanbul gün sınırı, Pazartesi–Pazar hafta ve takvim ayı ile hesapla. İlerleyen dönemde önceki dönemin aynı süreli kesiti kullanılır. Önceki kesit kapsama alınmamışsa karşılaştırma gösterilmez.
@@ -54,6 +75,7 @@ Her istisna dosyasında konu, kayıt ve kaynak kimlikleri, şube, öncelik, duru
 | Dosya | İçerik ve kullanım |
 | --- | --- |
 | Yönetim özeti · Markdown | Dönem, şube, kesit, kaynak kalitesi, KPI, önceki dönem, performans gözlemi ve karar bekleyen işler |
+| Galeri portföyü · CSV | Demo rapor kesitinde şube, ilerlenen aşama, onay sırası, doğrulanmış iş, sonraki adım, termin ve kaynak kimlikleri |
 | Performans tablosu · CSV | Dönem, toplam, şube ve danışman kırılımı. Tutarlar kuruş, oranlar 0–1. Boş oran hesaplanamadığını gösterir. |
 | Koordinatör devri ve kaynak · JSON | Rapor sürümü, kaynak kayıtları, istisna önceliği, sorumlu, termin, gerekçe ve teslim geçmişi |
 | Geri bildirim ve eğitim · Markdown | Koordinatör kararı, vaka geri bildirimi, yapılan prova, sonuç ve sonraki eğitim adımı |
@@ -67,8 +89,10 @@ Günlük paket açık iş ve kritik engelleri, haftalık paket karşılaştırma
 3. Gebze kapasite vakasını Operasyona atayın. Doğrulanmış slotu kaynak kimliğiyle sunun. Gerekirse kanıtı iade edin. Sonraki sürümü inceleyip kapatın.
 4. Kapasite dosyasından eğitim geri bildirimi yazın. Eğitim ekranında ajan provayı çalıştırsın. Koordinatör incelemesinde tekrar prova isteyin veya sonucu doğrulayın.
 5. Performans’ta günlük, haftalık ve aylık kesitleri geçin. “2 Aralık / Haftalık / Gebze” ile olgun dönem hedef sapmasını Koordinatöre verin.
-6. Raportör’de bir dönem paketi hazırlayın ve dört dosyayı indirin. Kaynak koşulluysa veya kayıt değiştiyse önce revizyon verin. Yeni sürümü değerlendirin.
-7. Eğitim ekranındaki bağımsız provaları çalıştırın. Ziyaret yetkisi, iade, ret, kabul sonrası sürüm, gecikme, erteleme, iptal, kesinti, tekrar, çelişki, tahsilat, iade, hediye, bakiye ve şikâyet davranışları her defasında temiz sentetik kopyada sınanır.
+6. Raportör’de bir dönem paketi hazırlayın ve beş dosyayı indirin. Kaynak koşulluysa veya kayıt değiştiyse önce revizyon verin. Yeni sürümü değerlendirin.
+7. Galeri portföyünde ikinci ekspertiz iş emrinden önce ve sonra GAL-A kaydını karşılaştırın. İkinci ziyaretin Merkez onayını verdikten sonra tekrar iş aşaması görünür.
+8. PAK-106 kampanya dosyasını Genel Merkeze taşıyın, ek bilgi isteyin ve ikinci turda süreli karar verin. Kaynak olayını uygulayıp hediye kaydını denetleyin.
+9. Eğitim ekranındaki bağımsız provaları çalıştırın. Ziyaret yetkisi, iade, ret, kabul sonrası sürüm, gecikme, erteleme, iptal, kesinti, tekrar, çelişki, tahsilat, iade, hediye, bakiye ve şikâyet davranışları her defasında temiz sentetik kopyada sınanır.
 
 ## Üretime geçişte değerlendirilmesi gerekenler
 

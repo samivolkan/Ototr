@@ -1,5 +1,6 @@
-import {branches, roles, periods, caseStates, stages, version} from './policy.mjs';
-import {addCase, demoTime, istDay, isOverdue} from './model.mjs';
+import {buildPortfolio, commercialLabels, decisionHealth, funnel} from './portfolio.mjs?v=1.1.0';
+import {branches, roles, periods, caseStates, stages, version} from './policy.mjs?v=1.1.0';
+import {addCase, demoTime, istDay, isOverdue} from './model.mjs?v=1.1.0';
 
 const dayMs = 86_400_000;
 export const coverageFrom = demoTime('2026-11-01', '00:00');
@@ -128,6 +129,17 @@ export function buildReport(state, {day, period, branch = ''}) {
     giftLeft:pkg.gift - pkg.used.filter(use => use.right === 'gift').length,
     evidence:[...pkg.entries.flatMap(entry => [entry.event, entry.proof, entry.managementDecision]), ...pkg.used.flatMap(use => [use.event,use.proof])].filter(Boolean),
   }));
+  const accounts = buildPortfolio(state,branch);
+  const portfolio = {
+    totals:accounts.totals, all:accounts.all, inspected:accounts.inspected, repeats:accounts.repeats, lost:accounts.lost,
+    firstRate:accounts.firstRate, repeatRate:accounts.repeatRate,
+    rows:accounts.rows.map(row => ({
+      id:row.id, title:row.title, stage:row.stage, branch:row.branch, owner:row.owner, lost:row.lost,
+      reviews:row.reviews.length, work:row.work.length, next:row.action, evidence:row.evidence,
+    })),
+  };
+  const commercial = Object.values(state.commercial || {}).filter(item => !branch || item.branch === branch);
+  const decisionFlow = decisionHealth(state,branch,start,measuredEnd);
   const findings = [];
   if (!complete) findings.push({title:'Veri koşullu', detail:'Kaynak kapsamı, kesinti veya karantina nedeniyle göstergeler ön izleme niteliğinde.'});
   if (current.branchWait + current.hqWait + current.returned)
@@ -143,7 +155,7 @@ export function buildReport(state, {day, period, branch = ''}) {
     mode: 'sentetik-demo', policy: version, day, period, branch, asOf: iso(state.at), lastSourceAt: iso(state.source.last),
     start: istDay(start), end: istDay(end - 1), measuringUntil: iso(measuredEnd),
     previousStart: istDay(previous), previousUntil: iso(previousEnd), openPeriod: state.at < end,
-    complete, comparable, source, priorSource, current, comparator: comparable ? comparator : null, rows, persons, cases, findings, history, coaching, ledger,
+    complete, comparable, source, priorSource, current, comparator: comparable ? comparator : null, rows, persons, cases, findings, history, coaching, ledger, portfolio, commercial, decisionFlow,
   };
 }
 
@@ -214,6 +226,7 @@ const escMd = value => String(value).replace(/[<>\\]/g, '').replace(/\r?\n/g, ' 
 const csvCell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
 export const fileTypes = {
   brief:['yonetim-ozeti.md', 'text/markdown;charset=utf-8'],
+  portfolio:['galeri-portfoyu.csv', 'text/csv;charset=utf-8'],
   performance:['performans.csv', 'text/csv;charset=utf-8'],
   handoff:['koordinator-devir-ve-kanit.json', 'application/json'],
   learning:['geri-bildirim-ve-egitim.md','text/markdown;charset=utf-8'],
@@ -226,6 +239,16 @@ export function exportFile(record, type) {
     id, status, source: r.mode, policy: r.policy, report: r, trail,
     decisionScope: 'Koordinatör triage ve rapor incelemesi yapar. Ziyaret ve ticari kararlar yetkili insanda kalır.',
   }, null, 2);
+  if (type === 'portfolio') {
+    const headers = ['Kaynak','Rapor','Gözlem kesiti','Şube','Galeri','Aşama','Sorumlu','Kayıp','Onayda','Doğrulanmış iş',
+      'Sonraki adım','İş sırası','Termin','Kanıt'];
+    const output = (r.portfolio?.rows || []).map(row => [
+      'SENTETİK DEMO',id,r.asOf,branches[row.branch],row.id,funnel[row.stage],row.owner,row.lost ? 'Evet' : 'Hayır',
+      row.reviews,row.work,row.next.label,roles[row.next.owner],row.next.at == null ? '' : iso(row.next.at),row.evidence.join(' · '),
+    ]);
+    const rows = output.length ? output : [['SENTETİK DEMO',id,r.asOf,'Bu rapor sürümünde portföy kaydı bulunmuyor.']];
+    return '\uFEFF' + [headers,...rows].map(values => values.map(csvCell).join(';')).join('\r\n') + '\r\n';
+  }
   if (type === 'performance') {
     const keys = Object.keys(metricLabels);
     const lines = [['Kaynak','Rapor kimliği','Dönem başlangıcı','Dönem sonu','Veri durumu','Şube','Danışman',...keys.map(k => metricLabels[k]),'Hedef','Hedef oranı','Hedef dönemi olgun']];
@@ -267,6 +290,17 @@ export function exportFile(record, type) {
     '', '## Karar ve iş devri', '',
     ...r.cases.map(item => '- ' + item.id + ' · ' + item.title + ' · ' + caseStates[item.status] + ' · ' +
       roles[item.owner] + ' · termin ' + item.due + ' · ' + item.recommendation + ' · dayanak ' + item.evidence.join(', ')),
+    '', '## Güncel galeri portföyü ve karar akışı', '',
+    ...(r.portfolio ? [
+      '- Portföy · ' + r.portfolio.all + ' galeri · ' + r.portfolio.inspected + ' ilk ekspertiz · ' + r.portfolio.repeats + ' tekrar iş',
+      ...r.portfolio.totals.map(stage => '- ' + funnel[stage.key] + ' · ulaşılan ' + stage.attained + ' · güncel aşama ' + stage.current),
+    ] : []),
+    ...(r.decisionFlow ? [
+      '- Açık ' + r.decisionFlow.active + ' · geciken ' + r.decisionFlow.late + ' · kritik ' + r.decisionFlow.critical,
+      ...r.decisionFlow.owners.map(item => '- ' + roles[item.role] + ' · ' + item.active + ' açık / ' + item.late + ' geciken'),
+    ] : []),
+    ...(r.commercial || []).map(d => '- ' + d.id + ' · ' + commercialLabels[d.status] + ' · ' + d.subject +
+      (d.expiresAt ? ' · geçerlilik ' + iso(d.expiresAt) : '')),
     '', '## Kaynak kayıtları', '', r.current.evidence.join(', ') || 'Dönem kaydı yok.',
   ].join('\n');
 }

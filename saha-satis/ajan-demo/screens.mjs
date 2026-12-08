@@ -1,9 +1,10 @@
-import {branches, roles, stages, outcomes, periods, caseStates, coordinatorActions, reviewActions, proofTypes, people} from './policy.mjs';
-import {isOverdue} from './model.mjs';
-import {coachingStates} from './coaching.mjs';
-import {fileTypes, formatMetric, metricLabels, ratioLabel} from './reporting.mjs';
-import {exercises} from './exercises.mjs';
-import {stream} from './fixtures.mjs';
+import {branchPeople, caseOwner, commercialLabels, leadSegments, funnel} from './portfolio.mjs?v=1.1.0';
+import {branches, roles, stages, outcomes, periods, caseStates, coordinatorActions, reviewActions, proofTypes, people} from './policy.mjs?v=1.1.0';
+import {isOverdue} from './model.mjs?v=1.1.0';
+import {coachingStates} from './coaching.mjs?v=1.1.0';
+import {fileTypes, formatMetric, metricLabels, ratioLabel} from './reporting.mjs?v=1.1.0';
+import {exercises} from './exercises.mjs?v=1.1.0';
+import {stream} from './fixtures.mjs?v=1.1.0';
 
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, key => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[key]);
 export const stamp = value => value == null ? '—' : new Date(value).toLocaleString('tr-TR', {
@@ -31,7 +32,7 @@ export function feedScreen(state, ui) {
   return `<div class="layout">
   <article class="panel">
     <div class="pair"><h2>Demo veri akışı</h2>${chip(ui.cursor + ' / ' + stream.length + ' olay')}</div>
-    <p>Kaynak takvimi 8–9 Aralık 2026. Bir sonraki olayla demo saati ilerler. 24 saat ilerletmek bekleyen olayları da teslim eder.</p>
+    <p>Kaynak takvimi 8–10 Aralık 2026. Bir sonraki olayla demo saati ilerler. 24 saat ilerletmek bekleyen olayları da teslim eder.</p>
     <div class="actions">
       <button class="primary" data-action="play"${ui.cursor >= stream.length ? ' disabled' : ''}>${ui.playing ? 'Akışı durdur' : 'Akışı başlat'}</button>
       <button data-action="step"${ui.cursor >= stream.length ? ' disabled' : ''}>Bir olay getir</button>
@@ -89,6 +90,87 @@ export function reviewScreen(state, ui) {
     : '<h2>Ziyaret ayrıntısı</h2><p class="muted">Ziyaret verisi geldiğinde onay sahibi ve dayanaklar burada görünür.</p>'}</aside></div>`;
 }
 
+export function portfolioScreen(state, ui, snapshot) {
+  const search = ui.accountQuery.toLocaleLowerCase('tr-TR');
+  const filtered = snapshot.rows.filter(row => (!ui.accountStage || row.stage === ui.accountStage) &&
+    (!search || (row.title + ' ' + row.id).toLocaleLowerCase('tr-TR').includes(search)));
+  const row = filtered.find(item => item.key === ui.account) || filtered[0];
+  return `<article class="panel"><div class="pair"><h2>Galeri portföyü</h2>${chip('Demo saati · ' + stamp(state.at))}</div>
+    <div class="filters">${branchFilter(ui.branch)}</div>
+    <div class="grid">${metric('Portföydeki galeri',snapshot.all)}${metric('İlk ekspertize ulaşan',snapshot.inspected)}
+      ${metric('Tekrar iş getiren galeri',snapshot.repeats)}${metric('İlk ekspertiz → tekrar iş',ratioLabel(snapshot.repeatRate))}</div>
+    <details><summary>Satış hunisi ve aşama sayıları</summary>
+      <p class="muted">Bir galeri ara aşamaları atlayabilir. Tekrar iş için iki farklı ziyarete bağlı doğrulanmış ekspertiz aranır.</p>
+      <div class="funnel">${snapshot.totals.map(stage => `<div class="funnel-row"><span>${e(funnel[stage.key])}</span>
+        <meter min="0" max="${snapshot.all || 1}" value="${stage.attained}" aria-label="${e(funnel[stage.key])} aşamasına ulaşan"></meter>
+        <strong>${stage.attained} ulaştı</strong><small>${stage.current} güncel aşama</small></div>`).join('')}</div>
+    </details></article>
+    <div class="layout portfolio-layout"><article class="panel"><h2>Galeri iş listesi</h2>
+    <form class="filters" data-form="accountSearch"><label>Galeri adı veya kodu<input name="query" value="${e(ui.accountQuery)}" maxlength="75"></label>
+      <button>Ara</button><label>Aşama<select data-filter="accountStage" aria-label="Aşama">${opt('','Tüm aşamalar',ui.accountStage)}${options(funnel,ui.accountStage)}</select></label></form>
+    <ul class="list rail">${filtered.map(item => `<li><div class="pair"><button data-action="account" data-id="${e(item.key)}"
+      aria-pressed="${item.key === row?.key}">${e(item.title)}</button>${chip(funnel[item.stage],item.repeat ? 'good' : '')}</div>
+      <small>${e(branchLabel(item.branch))} · ${e(people[item.owner] || 'Saha sorumlusu belirlenebilir')}${item.lost ? ' · Kayıp' : ''}</small>
+      <small>${e(item.action.label)} · ${e(item.action.at ? stamp(item.action.at) : roles[item.action.owner])}</small></li>`).join('') || '<li>Bu filtrede galeri yok.</li>'}</ul>
+    </article><aside class="panel">${row ? `<h2>${e(row.title)}</h2>
+      <p>${e(row.id)} · ${e(branchLabel(row.branch))}${row.segment ? ' · ' + e(leadSegments[row.segment]) : ''}</p>
+      <div class="grid">${metric('Portföy yaşı · gün',row.daysOpen)}${metric('Kesin görüşme',row.accepted.length)}
+        ${metric('Doğrulanmış iş emri',row.work.length)}${metric('Açık onay / düzeltme',row.reviews.length)}</div>
+      <p class="prompt"><strong>${e(row.action.label)}</strong><br>${e(roles[row.action.owner])}${row.action.at ? ' · ' + e(stamp(row.action.at)) : ''}</p>
+      ${row.action.kind === 'case' ? `<button data-action="goCase" data-id="${e(row.action.id)}">Koordinatör dosyasını incele</button>` :
+        row.action.kind === 'visit' ? `<button data-action="goVisit" data-id="${e(row.action.id)}">Ziyaret kaydını incele</button>` : ''}
+      ${!row.plans.length ? `<form data-form="fieldPlan" data-id="${e(row.id)}" data-branch="${e(row.branch)}"><fieldset><legend>Saha · yeni demo ziyaret planı</legend>
+        <div class="filters"><label>Danışman<select name="person" aria-label="Danışman">
+          ${branchPeople[row.branch].map(id => opt(id,people[id],row.owner)).join('')}</select></label>
+          <label>Ziyaret · TSİ<input name="when" type="datetime-local" required></label></div>
+        ${noteField('Ziyaret amacı')}<button>Planı kaydet</button></fieldset></form>` : ''}
+      <details><summary>Ziyaret ve iş emri geçmişi</summary><ul class="list">${row.visits.map(visit => `<li>
+        <button data-action="goVisit" data-id="${e(visit.id)}">${e(visit.id)}</button> · ${e(stages[visit.status])} · ${e(outcomes[visit.outcome] || 'Plan')}
+        <small>${e(stamp(visit.completedAt ?? visit.due))}</small></li>`).join('') || '<li>Adayın kaynak kaydı var. İlk ziyaret henüz planlanmadı.</li>'}
+        ${row.work.map(order => `<li>${e(order.id)} · ${e(order.visit)} · ${e(stamp(order.at))}<small>${e(order.proof)}</small></li>`).join('')}</ul></details>
+      <details><summary>İlişkili açık dosyalar ve kaynaklar</summary>
+        <ul class="list">${row.cases.map(item => `<li><button data-action="goCase" data-id="${e(item.id)}">${e(item.title)}</button> · ${e(roles[caseOwner(item)])}</li>`).join('')}</ul>
+        ${evidence(row.evidence)}</details>` : '<h2>Galeri ayrıntısı</h2><p>Seçili filtrede galeri kaydı yok.</p>'}</aside></div>`;
+}
+
+function decisionBoard(health) {
+  const timing = health.medianHours == null ? '—' : health.medianHours.toLocaleString('tr-TR',{maximumFractionDigits:1}) + ' sa';
+  return `<article class="panel"><h2>Karar iş yükü ve terminler</h2><div class="grid">
+    ${metric('Açık dosya',health.active)}${metric('Kritik',health.critical)}${metric('Termin geçti',health.late)}
+    ${metric('İlk Koordinatör kararı · ortanca',timing)}</div>
+    <details><summary>Bekleme sahibi ve kapanış disiplini</summary>
+      <p>${health.opened} açılış · ${health.closed} kanıtlı kapanış · termin bilgisi olan ${health.inSla}/${health.knownClosures} zamanında.</p>
+      <div class="table-wrap"><table aria-label="Karar sorumluları"><thead><tr><th>Şu anda beklediği rol</th><th>Açık</th><th>Kritik</th><th>4 saat içinde</th><th>Geciken</th></tr></thead>
+      <tbody>${health.owners.map(row => `<tr><th scope="row">${e(roles[row.role])}</th><td>${row.active}</td><td>${row.critical}</td>
+        <td>${row.risk}</td><td>${row.late}</td></tr>`).join('')}</tbody></table></div></details></article>`;
+}
+
+function commercialPanel(state,item) {
+  const decision = state.commercial[item.decision];
+  const history = Object.values(state.commercial).filter(row => row.caseId === item.id).toReversed();
+  const result = decision && decision.status !== 'information' ? `
+    <p><strong>${e(commercialLabels[decision.status])}</strong> · ${e(decision.id)}</p>
+    ${decision.expiresAt ? `<p>${e(decision.terms)} · ${decision.limit}${decision.kind === 'pricing' ? '%' : ' hak'} ·
+      ${decision.expiresAt > state.at ? 'Geçerli olduğu son zaman' : 'Geçerlilik doldu'} ${e(stamp(decision.expiresAt))}</p>` : ''}` : '';
+  const applied = decision && Object.values(state.packages).some(pkg => pkg.entries.some(entry => entry.managementDecision === decision.id));
+  const packages = !applied && decision?.status === 'approved' && decision.kind === 'campaign' && decision.expiresAt > state.at
+    ? Object.values(state.packages).filter(pkg => pkg.branch === decision.branch &&
+      [pkg.id,state.visits[pkg.visit]?.gallery].includes(decision.subject) &&
+      !pkg.entries.some(entry => entry.managementDecision === decision.id)) : [];
+  return `${result}
+    ${item.status === 'escalated' ? `<form data-form="commercial" data-id="${e(item.id)}" data-rev="${item.rev}">
+      <fieldset><legend>Demo Genel Merkez · ticari karar</legend>
+        <div class="filters"><label>Yetkili karar<select name="action" aria-label="Yetkili karar">${options(commercialLabels)}</select></label>
+        <label>${item.kind === 'pricing' ? 'İskonto üst sınırı · %' : 'Hediye hakkı · adet'}<input name="limit" type="number" min="1"${item.kind === 'pricing' ? ' max="100"' : ''}></label>
+        <label>Onay geçerliliği · saat<input name="hours" type="number" min="1" max="720" value="24"></label></div>
+        <label>Onay koşulu ve kapsamı<input name="terms" minlength="3" maxlength="300"></label>
+        ${noteField('Genel Merkez gerekçesi')}<button class="primary">Ticari kararı kaydet</button></fieldset></form>` : ''}
+    ${packages.length === 1 ? `<form data-form="commercialGift" data-id="${e(decision.id)}" data-package="${e(packages[0].id)}">
+      <button>Onaylı hediyeyi demo kaynağında işle</button></form>` : ''}
+    ${history.length ? `<details><summary>Ticari karar geçmişi</summary><ul class="list">${history.map(row => `<li>
+      <small>${e(row.id)} · ${e(commercialLabels[row.status])} · ${e(stamp(row.at))}</small>${e(row.note)}</li>`).join('')}</ul></details>` : ''}`;
+}
+
 const proofLabels = {
  source_reconciled:'Kaynak yeniden oynatma ve mutabakat belgesi', source_verified:'Kaynak doğrulama belgesi',
  visit_reconciled:'Güncel ziyaret karar kaydı', slot_verified:'Doğrulanmış şube slotu',
@@ -98,7 +180,7 @@ const proofLabels = {
  ownership_review:'Şube ve galeri sahipliği incelemesi', performance_review:'Dönem ve hedef incelemesi',
 };
 
-export function coordinatorScreen(state, ui, all) {
+export function coordinatorScreen(state, ui, all, health) {
   const items = all.filter(item => !ui.openOnly || !['closed','declined'].includes(item.status));
   const item = items.find(row => row.id === ui.caseId) || items[0];
   const roleInfo = item && roles[item.owner];
@@ -106,7 +188,8 @@ export function coordinatorScreen(state, ui, all) {
   const reviewable = item?.status === 'proof';
   const awaiting = ['assigned','escalated'].includes(item?.status);
   const coachRecord = state.coaching[item?.id];
-  return `<div class="layout">
+  const commercial = ['pricing','campaign'].includes(item?.kind);
+  return `${decisionBoard(health)}<div class="layout portfolio-layout">
     <article class="panel"><h2>Koordinatör karar kuyruğu</h2>
       <p>Öncelik sırasına göre iş ata, termin belirle, yetkili kararı iste veya sunulan dayanağı incele.</p>
       <div class="filters">${branchFilter(ui.branch)}
@@ -114,7 +197,7 @@ export function coordinatorScreen(state, ui, all) {
       <button data-view="raportor">Raportör teslimlerini aç</button></div>
       <ul class="list rail">${items.map(row => `<li><div class="pair">
         <button data-action="case" data-id="${e(row.id)}" aria-pressed="${row.id === item?.id}">${e(row.title)}</button>${pri(row)}</div>
-        <small>${e(branchLabel(row.branch))} · ${e(caseStates[row.status])} · ${e(roles[row.owner])}</small>
+        <small>${e(branchLabel(row.branch))} · ${e(caseStates[row.status])} · ${e(roles[caseOwner(row)])}</small>
         <small>${e(row.subject)} · ${e(stamp(row.due))}${isOverdue(state,row) ? ' · Termin geçti' : ''}</small></li>`).join('') ||
         '<li>Açık dosya yok. Veri akışındaki istisnalar geldikçe burada görünür.</li>'}</ul>
     </article>
@@ -133,7 +216,8 @@ export function coordinatorScreen(state, ui, all) {
         <label>Termin · saat sonra<input name="hours" type="number" min="1" max="168" value="4"></label></div>
         ${noteField()}<button class="primary">Kararı işle</button>
       </fieldset></form>` : ''}
-      ${awaiting ? `<form data-form="proof" data-id="${e(item.id)}" data-rev="${item.rev}" data-role="${e(item.owner)}">
+      ${commercial ? commercialPanel(state,item) : ''}
+      ${awaiting && !commercial ? `<form data-form="proof" data-id="${e(item.id)}" data-rev="${item.rev}" data-role="${e(item.owner)}">
         <fieldset><legend>Demo rolü · ${e(roleInfo)}</legend>
         <label>${e(proofLabels[proofTypes[item.kind]])}<input name="ref" placeholder="KANIT-DEMO-01" pattern="[A-Z][A-Z0-9\\-]{2,70}" required></label>
         ${noteField('Doğrulama notu')}<button>Kanıtı Koordinatöre sun</button>
@@ -189,13 +273,13 @@ export function performanceScreen(ui,r) {
 }
 
 const reportStates = {submitted:'Koordinatör incelemesinde', acknowledged:'Koordinatör inceledi', revision:'Revizyon istendi', superseded:'Yeni sürüm oluşturuldu'};
-const fileNames = {brief:'Yönetim özeti · MD', performance:'Performans tablosu · CSV', handoff:'Devir ve kaynak paketi · JSON', learning:'Geri bildirim ve eğitim · MD'};
+const fileNames = {portfolio:'Portföy tablosu · CSV',brief:'Yönetim özeti · MD', performance:'Performans tablosu · CSV', handoff:'Devir ve kaynak paketi · JSON', learning:'Geri bildirim ve eğitim · MD'};
 export function reporterScreen(state, ui,r) {
   const reports = Object.values(state.reports).toReversed();
   const saved = state.reports[ui.reportId] || reports[0];
   return `<div class="layout"><article class="panel"><h2>Raportör · dönem paketi</h2>
     ${periodsBar(ui)}${reportSummary(r)}
-    <p>Yönetim özeti, performans tablosu, kanıtlı devir ve eğitim notu aynı veri kesitinden hazırlanır.</p>
+    <p>Yönetim özeti, performans, galeri portföyü, kanıtlı devir ve eğitim notu aynı veri kesitinden hazırlanır.</p>
     <ul class="compact">${Object.values(fileNames).map(label => `<li>${e(label)}</li>`).join('')}</ul>
     <div class="actions"><button class="primary" data-action="publish">Raporu hazırla ve demo Koordinatöre ilet</button></div>
     <h3>Rapor teslimleri</h3><ul class="list">${reports.map(row => `<li><div class="pair">

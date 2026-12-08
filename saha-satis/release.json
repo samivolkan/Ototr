@@ -3,5 +3,6 @@
   "channel": "main",
   "buildId": "2026-12-08T01:17:11.159Z",
   "sourceCommit": "7293b69186a5c3794a63c6840bbeb6584ad3194e",
-  "agentDemo": "SAHA-DEMO-1.0"
+  "agentDemo": "SAHA-DEMO-1.1",
+  "agentDemoSourceCommit": "4a04d11e92d1bfd82198fb63f2151b150c81adf2"
 }

@@ -1,15 +1,16 @@
-import {initialDay, version, proofTypes} from './policy.mjs';
-import {dispatch, istDay} from './model.mjs';
-import {stream, seedDemo, nextInput, moveTo, sourceEvent} from './fixtures.mjs';
-import {buildReport, exportFile, fileTypes, queue, reportAction, sendPerformance} from './reporting.mjs';
-import {exercises, runExercise} from './exercises.mjs';
-import {coach} from './coaching.mjs';
+import {buildPortfolio, decisionHealth} from './portfolio.mjs?v=1.1.0';
+import {initialDay, version, proofTypes} from './policy.mjs?v=1.1.0';
+import {dispatch, demoTime, istDay, upgradeState} from './model.mjs?v=1.1.0';
+import {stream, seedDemo, nextInput, moveTo, sourceEvent} from './fixtures.mjs?v=1.1.0';
+import {buildReport, exportFile, fileTypes, queue, reportAction, sendPerformance} from './reporting.mjs?v=1.1.0';
+import {exercises, runExercise} from './exercises.mjs?v=1.1.0';
+import {coach} from './coaching.mjs?v=1.1.0';
 import {
-  escape, stamp, feedScreen, reviewScreen, coordinatorScreen, performanceScreen, reporterScreen, trainingScreen,
-} from './screens.mjs';
+  escape, stamp, feedScreen, reviewScreen, portfolioScreen, coordinatorScreen, performanceScreen, reporterScreen, trainingScreen,
+} from './screens.mjs?v=1.1.0';
 
 const storageKey = 'ototr-saha-sentetik-demo-v1';
-const views = new Set(['akis','onaylar','koordinator','performans','raportor','egitim']);
+const views = new Set(['akis','portfoy','onaylar','koordinator','performans','raportor','egitim']);
 const content = document.querySelector('#workspace');
 const status = document.querySelector('#source-status');
 const notice = document.querySelector('#notice');
@@ -20,7 +21,7 @@ let state;
 let timer;
 const ui = {
   view:initialView(), cursor:0, playing:false, branch:'', period:'day', day:initialDay, audit:'',
-  openOnly:true, showSeed:false, visit:'', caseId:'', reportId:'', testResults:{},
+  openOnly:true, showSeed:false, visit:'', caseId:'', reportId:'', account:'', accountQuery:'', accountStage:'', testResults:{},
 };
 
 function message(text = '', error = false) {
@@ -32,9 +33,9 @@ function message(text = '', error = false) {
 function restore() {
   try {
     const data = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
-    if (data?.version === version && Number.isInteger(data.cursor) && data.cursor >= 0 && data.cursor <= stream.length &&
+    if ([version,'SAHA-DEMO-1.0'].includes(data?.version) && Number.isInteger(data.cursor) && data.cursor >= 0 && data.cursor <= stream.length &&
         Number.isFinite(data.state?.at) && Array.isArray(data.state?.audit) && data.state.coaching) {
-      state = data.state;
+      state = upgradeState(data.state);
       ui.cursor = data.cursor;
       ui.day = istDay(state.at);
       return;
@@ -67,7 +68,9 @@ function render() {
   if (['performans','raportor'].includes(ui.view)) report = buildReport(state,reportOptions());
   const screens = {
     akis:() => feedScreen(state,ui), onaylar:() => reviewScreen(state,ui),
-    koordinator:() => coordinatorScreen(state,ui,queue(state,ui.branch)), performans:() => performanceScreen(ui,report),
+    portfoy:() => portfolioScreen(state,ui,buildPortfolio(state,ui.branch)),
+    koordinator:() => coordinatorScreen(state,ui,queue(state,ui.branch),decisionHealth(state,ui.branch)),
+    performans:() => performanceScreen(ui,report),
     raportor:() => reporterScreen(state,ui,report), egitim:() => trainingScreen(state,ui),
   };
   content.innerHTML = screens[ui.view]();
@@ -157,11 +160,27 @@ const clickActions = {
     if (!confirm('Bu sekmedeki sentetik kararlar, raporlar ve eğitim geçmişi sıfırlansın mı?')) return;
     pause();
     state = seedDemo();
-    Object.assign(ui,{cursor:0,day:initialDay,period:'day',branch:'',caseId:'',visit:'',reportId:'',audit:'',testResults:{},openOnly:true,showSeed:false});
+    Object.assign(ui,{cursor:0,day:initialDay,period:'day',branch:'',caseId:'',visit:'',reportId:'',account:'',accountQuery:'',accountStage:'',audit:'',testResults:{},openOnly:true,showSeed:false});
     persist(); render(); message('Demo oturumu sıfırlandı.');
   },
   visit(button) { ui.visit = button.dataset.id; message(); render(); },
   case(button) { ui.caseId = button.dataset.id; message(); render(); },
+  account(button) { ui.account = button.dataset.id; message(); render(); },
+  goCase(button) {
+    const item = state.cases[button.dataset.id];
+    if (!item) return;
+    ui.caseId = item.id;
+    ui.branch = item.branch;
+    changeView('koordinator');
+  },
+  goVisit(button) {
+    const visit = state.visits[button.dataset.id];
+    if (!visit) return;
+    ui.visit = visit.id;
+    ui.branch = visit.branch;
+    if (!visit.id.startsWith('Z-')) ui.showSeed = true;
+    changeView('onaylar');
+  },
   report(button) { ui.reportId = button.dataset.id; message(); render(); },
   auditSubject(button) { ui.audit = button.dataset.id; changeView('akis'); },
   clearAudit() { ui.audit = ''; render(); },
@@ -205,6 +224,7 @@ content.addEventListener('change',event => {
     case 'day': if (value && control.checkValidity()) ui.day = value; else { control.value = ui.day; return; } break;
     case 'queue': ui.openOnly = value === 'open'; break;
     case 'history': ui.showSeed = value === 'with'; break;
+    case 'accountStage': ui.accountStage = value; break;
     default: return;
   }
   message();
@@ -225,6 +245,27 @@ content.addEventListener('submit',event => {
     pause();
     ui.audit = String(values.get('query') || '').trim();
     render();
+    return;
+  }
+  if (type === 'accountSearch') {
+    ui.accountQuery = String(values.get('query') || '').trim();
+    render();
+    return;
+  }
+  if (type === 'fieldPlan') {
+    const local = String(values.get('when')).split('T');
+    const due = local.length === 2 ? demoTime(local[0],local[1]) : NaN;
+    if (!Number.isSafeInteger(due) || due <= state.at) { message('Demo saatinden sonraki bir ziyaret zamanı seçin.',true); return; }
+    const visit = 'Z-PL-' + (state.version + 1);
+    const code = 'PLAN-' + visit;
+    const event = sourceEvent(code,'fieldPlan',state.at,{
+      branch, gallery:id, person:values.get('person'), visit, due, label:'Saha planı · ' + note,
+    });
+    const result = dispatch(state,{type:'source',role:'feed',event});
+    const outcome = result.state.events[code]?.status;
+    apply(result,outcome === 'received' ? 'Demo ziyaret planı aday kaydına işlendi.' :
+      outcome === 'held' ? 'Ziyaret planı kaynak kesintisi sırasında bekletiliyor.' :
+        outcome === 'blocked' ? 'Plan çakıştı. Koordinatöre kapasite dosyası açıldı.' : 'Plan kaynak incelemesine alındı.');
     return;
   }
   if (type === 'review') {
@@ -257,6 +298,24 @@ content.addEventListener('submit',event => {
   } else if (type === 'proof') {
     apply(dispatch(state,{...command,role,evidenceType:proofTypes[state.cases[id]?.kind],reference:String(values.get('ref') || '').trim().toUpperCase()}),
       'Sorumlunun kanıtı Koordinatör incelemesine alındı.');
+  } else if (type === 'commercial') {
+    const result = dispatch(state,{
+      ...command,role:'hq',action:values.get('action'),limit:Number(values.get('limit')),
+      expiresAt:state.at + Number(values.get('hours')) * 3_600_000,terms:String(values.get('terms') || '').trim(),
+    });
+    apply(result,'Genel Merkez kararı demo işlem izine kaydedildi.');
+  } else if (type === 'commercialGift') {
+    const decision = state.commercial[id];
+    const pkg = state.packages[form.dataset.package];
+    if (!decision || !pkg) { message('Güncel paket ve karar kaydı gerekir.',true); return; }
+    const event = sourceEvent('HE-OLAY-' + (state.version + 1),'gift',state.at,{
+      packageId:pkg.id,branch:pkg.branch,quantity:decision.limit,proof:'HE-' + decision.id,managementDecision:decision.id,
+      label:'Genel Merkez kararıyla demo hediye hakkı.',
+    });
+    const result = dispatch(state,{type:'source',role:'feed',event});
+    const outcome = result.state.events[event.id]?.status;
+    apply(result,outcome === 'received' ? 'Hediye hakkı demo paket defterine işlendi.' :
+      outcome === 'held' ? 'Hediye işlemi kesintide bekliyor.' : 'Hediye işlemi dayanak kontrolünde durduruldu.');
   } else if (type === 'reportReview') {
     apply(reportAction(state,{...command,role:'coordinator'}),'Rapor değerlendirmesi kaydedildi.');
   } else if (type === 'coaching') {

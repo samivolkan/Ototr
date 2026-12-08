@@ -1,6 +1,7 @@
+import {branchPeople, commercialLabels, leadSegments} from './portfolio.mjs?v=1.1.0';
 import {
   initialDay, branches, people, outcomes, signals, proofTypes, workflowHours, statusOwners,
-} from './policy.mjs';
+} from './policy.mjs?v=1.1.0';
 
 const hour = 3_600_000;
 const terminal = new Set(['accepted', 'rejected', 'cancelled']);
@@ -15,7 +16,7 @@ export const istDay = at => new Date(at + 3 * hour).toISOString().slice(0, 10);
 export function createState(at = demoTime()) {
   return {
     at, version: 0, source: {online: true, last: at, gaps: [], held: []},
-    visits: {}, packages: {}, work: {}, cases: {}, reports: {}, coaching: {}, events: {}, audit: [],
+    leads: {}, commercial: {}, visits: {}, packages: {}, work: {}, cases: {}, reports: {}, coaching: {}, events: {}, audit: [],
   };
 }
 
@@ -50,17 +51,52 @@ function visitFor(state, event) {
   return visit;
 }
 
+function readLead(state, event) {
+  const {id, branch, gallery, person, title, segment, proof} = event;
+  assert(ref(gallery) && branchPeople[branch].includes(person) && plain(title) &&
+    Object.hasOwn(leadSegments,segment) && ref(proof), 'Aday için şube, sorumlu, sınıf ve kaynak belgesi gerekli.');
+  const current = state.leads[gallery];
+  const previousBranch = current?.branch || Object.values(state.visits).find(visit => visit.gallery === gallery)?.branch;
+  if (previousBranch && previousBranch !== branch) {
+    addCase(state,'ownership',gallery,id,previousBranch);
+    return 'Şube sahipliği çakıştı. Mevcut galeri korunuyor.';
+  }
+  assert(!current || event.rev === current.rev, 'Adayın güncel sürümünü kullan.');
+  state.leads[gallery] = {id:gallery, branch, person, title:title.trim(), segment, proof, evidence:id,
+    at:current?.at ?? event.at, updatedAt:event.at, rev:(current?.rev || 0) + 1};
+}
+
+function fieldSlot(state, event) {
+  const {gallery, branch, person, due, id} = event;
+  const lead = state.leads[gallery];
+  const visits = Object.values(state.visits).filter(visit => visit.gallery === gallery && visit.branch === branch);
+  assert(lead?.branch === branch || (!lead && visits.length), 'Saha planı bu şubenin kayıtlı galerisine ait olmalı.');
+  assert(branchPeople[branch].includes(person) && due > event.at, 'Doğru şubeden bir sorumlu ve ileri saat gerekli.');
+  const open = Object.values(state.visits).filter(visit => ['planned','postponed'].includes(visit.status));
+  const existing = open.find(visit => visit.gallery === gallery && visit.branch === branch);
+  assert(!existing, 'Bu galeri için açık ziyaret planı var.');
+  if (open.some(visit => visit.branch === branch && visit.person === person && Math.abs(visit.due - due) < 30 * 60_000)) {
+    addCase(state,'capacity',gallery,id,branch);
+    return 'Aynı danışmanın 30 dakikalık demo slotu dolu. Operasyona iş açıldı.';
+  }
+}
+
 function readEvent(state, event) {
   const {id, kind, branch, visit: visitId} = event;
+  if (kind === 'lead') return readLead(state,event);
   if (kind === 'issue') {
     assert(issueTypes.has(event.signal) && ref(event.subject) && plain(event.reason), 'İstisna için geçerli konu ve gerekçe gerekir.');
     addCase(state, event.signal, event.subject, id, branch);
     return;
   }
-  if (kind === 'plan') {
+  if (kind === 'plan' || kind === 'fieldPlan') {
     assert(ref(visitId) && ref(event.gallery) && Object.hasOwn(people,event.person) && !state.visits[visitId], 'Plan kimliği, galeri veya sorumlu doğrulanamadı.');
     assert(event.person !== 'M01' || branch === 'nil', 'Şube yöneticisi kendi şubesiyle sınırlı.');
     assert(Number.isSafeInteger(event.due) && event.due >= event.at, 'Geçerli bir plan saati gerekir.');
+    if (kind === 'fieldPlan') {
+      const collision = fieldSlot(state,event);
+      if (collision) return collision;
+    }
     state.visits[visitId] = {id: visitId, branch, gallery: event.gallery, person: event.person, due: event.due,
       status: 'planned', rev: 1, stageAt: state.at, evidence: [id]};
     return;
@@ -142,8 +178,17 @@ function packageEvent(state, event) {
     if (kind === 'refund' || next < pkg.amount) addCase(state, 'unpaid', packageId, id, branch);
     pkg.entries.push({event: id, kind, at: state.at, amount: signed, proof: event.proof});
   } else if (kind === 'gift') {
-    if (!ref(event.managementDecision) || !Number.isSafeInteger(event.quantity) || event.quantity <= 0 ||
-        pkg.entries.some(entry => entry.managementDecision === event.managementDecision || entry.kind === 'gift' && entry.proof === event.proof)) {
+    const decision = state.commercial[event.managementDecision];
+    const caseItem = decision && state.cases[decision.caseId];
+    const gallery = state.visits[pkg.visit]?.gallery;
+    const authorized = decision ? decision.status === 'approved' && decision.kind === 'campaign' &&
+      decision.branch === branch && decision.expiresAt > state.at && decision.limit === event.quantity &&
+      [packageId, gallery].includes(decision.subject) && caseItem?.decision === decision.id
+      : event.managementDecision === 'GM-KAMP-101' && event.id === 'OLAY-017' &&
+        branch === 'nil' && packageId === 'PAK-101' && event.proof === 'KAMP-101-YAZILI' && event.quantity === 1;
+    if (!authorized || !Number.isSafeInteger(event.quantity) || event.quantity <= 0 ||
+        Object.values(state.packages).some(packageRow => packageRow.entries.some(entry =>
+          entry.managementDecision === event.managementDecision || entry.kind === 'gift' && entry.proof === event.proof))) {
       addCase(state, 'campaign', packageId, id, branch);
       return 'Yazılı kampanya kararı ve tekil dayanak gerekir. Hak eklenmedi.';
     }
@@ -241,7 +286,9 @@ function handleCase(state, command) {
   const item = state.cases[command.id];
   assert(item && item.rev === command.rev, 'Koordinatör dosyası değişmiş. Güncel sürümü aç.');
   assert(!closed.has(item.status) && plain(command.note), 'Açık dosya ve gerekçe gerekli.');
+  const dueBefore = item.due;
   if (command.type === 'proof') {
+    assert(!['pricing','campaign'].includes(item.kind), 'Ticari dosyada Genel Merkez kararı kaydedilmeli.');
     assert(['assigned','escalated'].includes(item.status) && command.role === item.owner &&
       command.evidenceType === proofTypes[item.kind] && ref(command.reference), 'Atanan rol, uygun kanıt türü ve belge kimliği gerekiyor.');
     if (item.kind === 'outage') assert(state.source.gaps.find(gap => gap.id === item.subject)?.restored, 'Kaynak tekrar açılmadan mutabakat sunulamaz.');
@@ -261,9 +308,15 @@ function handleCase(state, command) {
     const {action} = command;
     if (action === 'close' || action === 'rework') {
       assert(item.status === 'proof' && item.proof, 'Önce sorumlu doğrulama kanıtı sunmalı.');
+      if (action === 'close' && item.decision) {
+        const decision = state.commercial[item.decision];
+        assert(decision?.status !== 'approved' || decision.expiresAt > state.at, 'Ticari kararın geçerliliği dolmuş. Yeni inceleme iste.');
+      }
       item.status = action === 'close' ? 'closed' : 'assigned';
       if (action === 'close' && item.kind === 'outage') state.source.gaps.find(gap => gap.id === item.subject).verified = state.at;
       if (action === 'rework') {
+        item.status = item.decision ? 'escalated' : 'assigned';
+        delete item.decision;
         assert(Number.isSafeInteger(command.due) && command.due > state.at, 'Yeniden inceleme için gelecek bir tarih belirle.');
         item.due = command.due;
         delete item.proof;
@@ -280,9 +333,45 @@ function handleCase(state, command) {
       item.status = actions[action];
     }
   }
-  item.feedback.push({at: state.at, role: command.role, action: command.action || 'proof', note: command.note, proof: item.proof?.reference});
+  item.feedback.push({at: state.at, role: command.role, action: command.action || 'proof', note: command.note, proof: item.proof?.reference, dueBefore});
   item.rev++;
   note(state, command.role, item.status, item.id, command.note);
+}
+
+function handleCommercial(state, command) {
+  const item = state.cases[command.id];
+  assert(item && item.rev === command.rev && item.status === 'escalated' && ['pricing','campaign'].includes(item.kind) &&
+    item.owner === 'hq' && command.role === 'hq', 'Güncel ve Genel Merkeze taşınmış ticari dosya gerekir.');
+  assert(Object.hasOwn(commercialLabels,command.action) && plain(command.note), 'Geçerli karar ve yönetim gerekçesi gerekir.');
+  const approved = command.action === 'approved';
+  if (approved) {
+    assert(plain(command.terms) && Number.isSafeInteger(command.expiresAt) && command.expiresAt > state.at,
+      'Onayda koşul ve geçerlilik zamanı gerekir.');
+    assert(Number.isSafeInteger(command.limit) && command.limit > 0 &&
+      (item.kind !== 'pricing' || command.limit <= 100), 'Pozitif geçerli limit gerekli (iskonto yüzde, hediye adet).');
+  }
+  const reference = 'GM-DEMO-' + String(Object.keys(state.commercial).length + 1).padStart(3,'0');
+  const decision = {id:reference, caseId:item.id, branch:item.branch, subject:item.subject, kind:item.kind,
+    status:command.action, note:command.note.trim(), role:command.role, at:state.at, caseRev:item.rev,
+    terms:approved ? command.terms.trim() : null, limit:approved ? command.limit : null,
+    expiresAt:approved ? command.expiresAt : null};
+  state.commercial[reference] = decision;
+  item.decision = reference;
+  item.feedback.push({at:state.at, role:command.role, action:command.action, note:command.note, proof:reference, dueBefore:item.due});
+  item.evidence.push(reference);
+  item.rev++;
+  if (command.action === 'information') {
+    item.status = 'open';
+    delete item.proof;
+  } else {
+    item.status = 'proof';
+    item.proof = {role:command.role, type:'management_decision', reference, at:state.at};
+  }
+  note(state,command.role,command.action,item.id,command.note + ' · ' + reference);
+}
+
+export function upgradeState(state) {
+  return {...state, leads:state.leads || {}, commercial:state.commercial || {}};
 }
 
 function findOverdue(state) {
@@ -310,7 +399,7 @@ export function isOverdue(state, item) {
 }
 
 export function dispatch(previous, command) {
-  const next = structuredClone(previous);
+  const next = structuredClone(upgradeState(previous));
   try {
     switch (command.type) {
       case 'source':
@@ -325,6 +414,7 @@ export function dispatch(previous, command) {
       case 'review': review(next, command); break;
       case 'case':
       case 'proof': handleCase(next, command); break;
+      case 'commercial': handleCommercial(next, command); break;
       default: throw Error('Bilinmeyen demo işlemi.');
     }
     findOverdue(next);

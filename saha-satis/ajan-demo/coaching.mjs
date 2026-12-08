@@ -1,4 +1,4 @@
-import {exercises, runExercise} from './exercises.mjs';
+import {exercises, runExercise} from './exercises.mjs?v=1.1.0';
 
 export const coachingStates = {
   asked:'Ajan yanıtı bekleniyor', tested:'Koordinatör doğrulaması bekleniyor',
