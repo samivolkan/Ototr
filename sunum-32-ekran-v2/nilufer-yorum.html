@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OTOTR Bursa Nilüfer · Google Yorumları</title>
+<link rel="stylesheet" href="./nilufer-yorum.css">
+<script src="./nilufer-yorum.js" defer></script>
+</head>
+<body>
+<main id="display">
+  <header>
+    <img class="logo" src="./assets/ototr-logo-official-dark.png" alt="OTOTR Oto Ekspertiz">
+    <p class="branch">Bursa · Nilüfer</p>
+    <h1>Deneyiminizi paylaşın</h1>
+    <p>Google’da değerlendirmek için QR kodu okutun.</p>
+    <a class="qr" href="https://g.page/r/CU35DsMMfu-LEAE/review" target="_blank" rel="noopener noreferrer">
+      <img src="./assets/nilufer-google-yorum-qr.png" width="370" height="370" alt="Nilüfer şubesine Google’da yorum yaz">
+    </a>
+  </header>
+  <section class="review-area" aria-labelledby="review-heading">
+    <div class="profile"><span class="google" aria-hidden="true">G</span><div><strong>Google İşletme Profilimiz</strong><div id="rating" hidden></div></div></div>
+    <h2 id="review-heading">Son müşteri yorumları</h2>
+    <div id="reviews" aria-live="off"></div>
+    <p id="empty">Yorum kaynağı Ayarlar’dan bağlanabilir.</p>
+    <footer>OTOTR Oto Ekspertiz · Bursa Nilüfer</footer>
+  </section>
+</main>
+<button id="settings" type="button" aria-label="Ayarlar" title="Ayarlar">⚙</button>
+<dialog id="options" aria-labelledby="options-title">
+  <form id="settings-form">
+    <div class="dialog-heading"><h2 id="options-title">Ekran ayarları</h2><button type="button" id="close-options" aria-label="Ayarları kapat">×</button></div>
+    <label>Görünüm<select name="theme"><option value="blue">Mavi</option><option value="red">OTOTR kırmızısı</option></select></label>
+    <label>Ekran yerleşimi<select name="orientation"><option value="auto">Otomatik</option><option value="portrait">Dikey</option><option value="landscape">Yatay</option></select></label>
+    <label>Görünen yorum sayısı<select name="limit"><option>3</option><option>4</option><option>5</option></select></label>
+    <label>Yorum değişim süresi<select name="seconds"><option value="0">Sabit</option><option value="10">10 saniye</option><option value="20">20 saniye</option><option value="30">30 saniye</option></select></label>
+    <label>Yorum kaynağı<select name="source"><option value="google">Google İşletme Profili · Nilüfer</option><option value="json">HTTPS / JSON veya dosya</option></select></label>
+    <label>JSON adresi (isteğe bağlı)<input name="feed" type="url" placeholder="https://…"></label>
+    <label>Google yorum dosyası (JSON)<input name="file" type="file" accept=".json,application/json"></label>
+    <p class="help">Canlı Google yorumları için bu tarayıcıda yetkili OTOTR ERP oturumu gerekir. JSON dosyası için reviews dizisi kullanın.</p>
+    <p class="help"><a href="https://samivolkan.github.io/Ototr/#google-reviews" target="_blank" rel="noopener">ERP’de Google Yorum Merkezi’ni aç</a></p>
+    <p id="status" role="status"></p>
+    <div class="actions"><button type="button" id="refresh-reviews">Yorumları yenile</button><button type="button" id="fullscreen">Tam ekran</button><button type="submit">Kaydet</button></div>
+  </form>
+</dialog>
+</body>
+</html>
