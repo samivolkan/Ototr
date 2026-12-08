@@ -26,6 +26,7 @@ footer { padding-top: 14px; text-align: center; font-size: .78em; }
 dialog { width: min(92vw, 485px); max-height: 92dvh; border: 0; border-radius: 16px; padding: 22px; color: #17233c; }
 dialog::backdrop { background: #101b30a6; }
 .dialog-heading, .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.actions { flex-wrap: wrap; }
 .dialog-heading h2 { margin: 0; }
 label { display: grid; gap: 4px; margin-top: 12px; font-weight: 650; }
 select, input, dialog button { max-width: 100%; padding: 8px; min-height: 36px; border: 1px solid #cbd6e7; border-radius: 7px; background: white; color: inherit; font: inherit; }
@@ -43,3 +44,53 @@ select, input, dialog button { max-width: 100%; padding: 8px; min-height: 36px; 
 }
 @media (min-width: 720px) { .review { font-size: clamp(16px, 1.8vh, 26px); } }
 @media (max-width: 600px) { #display[data-layout="landscape"] { display: block; } }
+#display[data-screen-size="26-inch"] .review {
+  padding: clamp(10px, 1.05vh, 20px) clamp(12px, 2vw, 26px);
+  font-size: clamp(16px, 1.75vh, 28px);
+}
+#display[data-screen-size="26-inch"] .review-head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#display[data-screen-size="26-inch"][data-layout="portrait"] {
+  max-width: min(100%, 1080px, 100dvh * 9 / 16);
+}
+@media (orientation: portrait) {
+  #display[data-screen-size="26-inch"][data-layout="auto"] {
+    max-width: min(100%, 1080px);
+  }
+}
+
+/* Nilüfer dik ekran düzeni */
+body { background: #101a32; }
+#display { --accent: #086bc4; --deep: #073c88; max-width: 900px; background: linear-gradient(180deg,#fff 48%,#e8eef9 100%); }
+header { padding: clamp(13px, 2.1vh, 40px) 18px clamp(44px, 4.8vh, 91px); background: radial-gradient(ellipse at 76% 60%, #ffffff24, transparent 65%), linear-gradient(156deg,var(--deep),var(--accent)); }
+header .logo { width: clamp(90px,12vh,160px); }
+header .branch { margin: 5px 0 clamp(10px,1.4vh,24px); }
+h1 { font-size: clamp(23px,3.8vh,52px); }
+header p { margin: 6px 0 13px; font-size: clamp(13px,1.8vh,25px); }
+.qr { border-radius: 11px; }
+.qr img { width: clamp(110px,16.5vh,250px); }
+.review-area { padding-inline: clamp(14px,3.5vw,40px); }
+.profile { margin-top: calc(-1 * clamp(27px,3.4vh,63px)); padding: clamp(9px,1.4vh,24px) clamp(13px,2.1vw,28px); border: 1px solid #d9e2f0; }
+.google { background: conic-gradient(#4285f4 0deg 105deg,#34a853 105deg 193deg,#fbbc05 193deg 255deg,#ea4335 255deg 360deg); color: #1765cd; background-clip: text; -webkit-text-fill-color: transparent; }
+#rating { color: #8b5000; font-weight: 700; font-size: .88em; }
+.review-area h2 { margin: clamp(12px,1.7vh,29px) 0 9px; }
+#reviews { gap: clamp(7px,1vh,17px); }
+.review { border-radius: 9px; box-shadow: 0 2px 5px #20395012; padding: clamp(8px,1.15vh,19px) clamp(10px,1.6vw,22px); }
+.review:nth-child(4n+2) .avatar { background: #187d56; }
+.review:nth-child(4n+3) .avatar { background: #7542a3; }
+.review:nth-child(4n+4) .avatar { background: #255e99; }
+.review .stars { display: block; margin: 3px 0; }
+#empty { padding: 12px; border: 1px dashed #b5c5dc; border-radius: 9px; margin: 0; }
+@media (orientation:landscape) {
+  #display:not([data-layout="portrait"]) header { padding-bottom: clamp(13px,2.1vh,40px); }
+}
+#display[data-layout="landscape"] header { padding-bottom: clamp(13px,2.1vh,40px); }
+
+#rating { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+#rating[hidden] { display: none; }
+.profile-stars { color: #ce8000; letter-spacing: .07em; white-space: nowrap; }
+.profile-total { color: #4b607a; font-weight: 600; font-size: .78em; }
+#freshness { display:block; color:#4b607a; font-size:.58em; margin-top:3px; }
+#freshness:empty { display:none; }

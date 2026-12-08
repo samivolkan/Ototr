@@ -3,12 +3,16 @@
   const form = $('settings-form');
   const options = $('options');
   const key = 'ototr.nilufer.reviews.screen.v2';
-  const defaults = { theme:'blue', orientation:'auto', limit:'3', seconds:'0', source:'google', feed:'', snapshot:null };
+  const defaults = { theme:'blue', orientation:'auto', screenSize:'standard', limit:'5', seconds:'0', source:'google', feed:'', snapshot:null };
   const googleEndpoint = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-business-oauth';
   const publishableKey = 'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE';
   const niluferBranch = 'branch-google-nilufer';
   const niluferLocation = '13476693615171033693';
+  const deviceEndpoint = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/nilufer-screen-reviews';
+  const deviceStorage = 'ototr.nilufer.screen.session';
   let erpClient;
+  let updatedAt = null;
+  let stale = false;
   let config;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -49,11 +53,23 @@
   function render() {
     $('display').dataset.theme = config.theme;
     $('display').dataset.layout = config.orientation;
+    $('display').dataset.screenSize = config.screenSize;
     const all = data?.reviews ?? [];
     const average = data?.average;
     $('rating').hidden = !(average >= 1 && average <= 5);
-    $('rating').textContent = $('rating').hidden ? '' : average.toLocaleString('tr-TR', {minimumFractionDigits:1, maximumFractionDigits:1}) + ' ★' +
-      (data.total > 0 ? ' · ' + data.total.toLocaleString('tr-TR') + ' yorum' : '');
+    $('rating').replaceChildren();
+    if (!$('rating').hidden) {
+      const score = element('strong', average.toLocaleString('tr-TR', {minimumFractionDigits:1, maximumFractionDigits:1}));
+      const rounded = Math.round(average);
+      const stars = element('span', '★'.repeat(rounded) + '☆'.repeat(5-rounded), 'profile-stars');
+      stars.setAttribute('aria-hidden', 'true');
+      $('rating').append(score, stars);
+      if (Number.isFinite(data.total)) $('rating').append(element('span', data.total.toLocaleString('tr-TR') + ' yorum', 'profile-total'));
+    }
+    $('freshness').textContent = updatedAt
+      ? 'Güncellendi ' + new Date(updatedAt).toLocaleTimeString('tr-TR', { timeZone:'Europe/Istanbul', hour:'2-digit', minute:'2-digit' }) + (stale ? ' · Bağlantı kesildi' : '')
+      : '';
+    $('freshness').dataset.updatedAt = updatedAt ?? '';
     const limit = Math.min(all.length, Math.max(3, Math.min(5, Number(config.limit) || 3)));
     const cards = Array.from({ length:limit }, (_, i) => {
       const review = all[(offset + i) % all.length];
@@ -78,7 +94,23 @@
       : 'Yorum kaynağı Ayarlar’dan bağlanabilir.';
   }
 
+  async function readDevice(deviceKey, signal) {
+    const response = await fetch(deviceEndpoint, {
+      signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
+      headers:{ 'x-ototr-screen-key':deviceKey },
+    });
+    if (response.status === 401 || response.status === 403) throw new Error('Nilüfer ekran yetkisi geçersiz.', { cause:response.status });
+    if (!response.ok) throw new Error('Nilüfer yorum servisine ulaşılamadı.');
+    const payload = await response.json();
+    if (payload.branch !== 'nilufer' || !Number.isFinite(Date.parse(payload.updatedAt))) {
+      throw new Error('Nilüfer yorum kaynağı doğrulanamadı.');
+    }
+    return { ...parse(payload), updatedAt:payload.updatedAt };
+  }
+
   async function googleReviews(signal) {
+    const deviceKey = sessionStorage.getItem(deviceStorage);
+    if (deviceKey) return readDevice(deviceKey, signal);
     let session = null;
     if (location.origin === 'https://samivolkan.github.io') {
       const { r: client } = await (erpClient ??= import('../saha-satis/assets/feedbackLoader-puddZXLE.js')
@@ -118,6 +150,8 @@
       if (controller.signal.aborted) return;
       if (next.reviews[0]?.date !== data?.reviews[0]?.date) offset = 0;
       data = next;
+      updatedAt = next.updatedAt ?? ((config.source === 'google' || feed) ? new Date().toISOString() : null);
+      stale = false;
       $('status').textContent = 'Yorum kaynağı güncellendi.';
       render();
     } catch (error) {
@@ -125,8 +159,11 @@
       if (config.source === 'google' && [401,403].includes(error.cause)) {
         data = null;
         offset = 0;
-        render();
+        updatedAt = null;
+        sessionStorage.removeItem(deviceStorage);
       }
+      stale = Boolean(updatedAt);
+      render();
       $('status').textContent = error.message;
       if (!data?.reviews.length) $('empty').textContent = error.message;
     }
@@ -149,7 +186,7 @@
   }
 
   function openSettings() {
-    for (const name of ['theme','orientation','limit','seconds','source','feed']) form.elements[name].value = config[name];
+    for (const name of ['theme','orientation','screenSize','limit','seconds','source','feed']) form.elements[name].value = config[name];
     options.showModal();
   }
   $('settings').addEventListener('click', openSettings);
@@ -169,6 +206,25 @@
   });
   document.addEventListener('keydown', (event) => {
     if (event.key.toLowerCase() === 's' && !options.open && !event.ctrlKey && !event.metaKey && !event.altKey) openSettings();
+  });
+  $('device-file').addEventListener('change', async (event) => {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    if (!file) return;
+    input.disabled = true;
+    try {
+      if (file.size > 1000000) throw new Error('Geçerli Nilüfer HTML dosyasını seçin.');
+      const text = await file.text();
+      const match = text.match(/const screenKey = '([a-f0-9]{64})';/);
+      if (!match) throw new Error('Yetkili Nilüfer HTML dosyasını seçin.');
+      await readDevice(match[1], AbortSignal.timeout(20000));
+      sessionStorage.setItem(deviceStorage, match[1]);
+      config = { ...config, source:'google' };
+      localStorage.setItem(key, JSON.stringify(config));
+      form.elements.source.value = 'google';
+      start();
+    } catch (error) { $('status').textContent = error.message; }
+    finally { input.value = ''; input.disabled = false; }
   });
   $('close-options').addEventListener('click', () => options.close());
   $('fullscreen').disabled = !document.fullscreenEnabled;
@@ -195,6 +251,8 @@
       localStorage.setItem(key, JSON.stringify(next));
       config = next;
       data = config.source === 'json' ? snapshot : null;
+      updatedAt = null;
+      stale = false;
       offset = 0;
       form.elements.file.value = '';
       $('status').textContent = 'Ayarlar kaydedildi.';
