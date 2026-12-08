@@ -1,3 +1,4 @@
+import { reviewDecision } from './office-review-model.mjs';
 // Read-only coordination projection. Eligibility is not publication authorization.
 export function latestReviews(items){const unique=new Map();for(const r of items||[]){if(r?.kind!=='reply'||r.branch_id!=='branch-google-nilufer'||typeof r.id!=='string'||!r.id)continue;const old=unique.get(r.id);if(!old||Number(r.version||0)>Number(old.version||0)||Number(r.version||0)===Number(old.version||0)&&(Date.parse(r.updated_at||r.created_at)||0)>=(Date.parse(old.updated_at||old.created_at)||0))unique.set(r.id,r);}return [...unique.values()];}
 export function reviewStage(r){
@@ -12,7 +13,7 @@ export function reviewStage(r){
 export function openReviewItems(items){
  return latestReviews(items).filter(r=>!['published','reply_preserved','cancelled','superseded','done','archived'].includes(r.status));
 }
-export function reviewQueue(items){return openReviewItems(items).map(r=>{const stage=reviewStage(r);return {id:'review:'+r.id,recordId:r.id,source:'reviews',from:'REV',to:'COO',title:'Yorum yanıtı · '+(r.review_snapshot?.reviewer_name||'Google kullanıcısı'),state:stage.label,waiting:stage.waiting,group:stage.group,priority:stage.priority,version:r.version,at:r.updated_at||r.created_at,status:r.status};}).sort((a,b)=>a.priority-b.priority||(Date.parse(a.at)||0)-(Date.parse(b.at)||0)||a.id.localeCompare(b.id));}
+export function reviewQueue(items){return openReviewItems(items).map(r=>{const stage=reviewStage(r),decision=reviewDecision(r);return {id:'review:'+r.id,recordId:r.id,source:'reviews',from:'REV',to:'COO',title:'Yorum yanıtı · '+(r.review_snapshot?.reviewer_name||'Google kullanıcısı'),state:stage.label,waiting:stage.waiting,group:stage.group,priority:stage.priority,next_action:decision.action,decision_route:decision.route,can_publish:decision.canPublish,version:r.version,at:r.updated_at||r.created_at,status:r.status};}).sort((a,b)=>a.priority-b.priority||(Date.parse(a.at)||0)-(Date.parse(b.at)||0)||a.id.localeCompare(b.id));}
 export function queueSnapshot(items,checked,now=Date.now()){const fresh=Number.isFinite(checked)&&checked>0&&now>=checked&&now-checked<=90000;return {known:fresh,checked: fresh?checked:0,rows:fresh?reviewQueue(items):[]};}
 
 export function reviewQueueCounts(rows) {

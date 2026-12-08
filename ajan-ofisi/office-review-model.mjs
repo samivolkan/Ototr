@@ -18,6 +18,21 @@ export function reviewComment(comment){
  const original=text.split(/\s*\(Translated by Google\)\s*/i,1)[0].trim();
  return original||text||'Yalnız yıldız değerlendirmesi';
 }
+export function reviewDecision(item, context={}) {
+ const s=item?.review_snapshot||{}, a=s.ai_analysis||{}, rating=Number(s.rating), status=item?.status;
+ const transientError=/(timeout|tempor|unavailable|429|5\d\d|provider_error|zaman aşım|bağlantı)/i.test(String(item?.last_error||''));
+ if(s.legal_hold) return {route:'management', action:'legal_review', canPublish:false, reason:'Hukuki bekletme var.'};
+ if(s.reply_conflict && String(s.current_reply||'').trim()) return {route:'coordinator', action:'preserve_existing_reply', canPublish:false, reason:'Google’daki mevcut yanıt korunmalı.'};
+ if(['publish_unknown','publishing'].includes(status) || (status==='publish_failed' && item?.approved_at)) return {route:'coordinator', action:'verify_live_without_publish', canPublish:false, reason:'Gönderim sonucu kesinleşmedi; yeniden yayın yok.'};
+ if(s.google_reply_state==='PENDING') return {route:'coordinator', action:'follow_moderation_backoff', canPublish:false, reason:'Google moderasyonu bekleniyor.'};
+ if(s.google_reply_state==='REJECTED') return {route:'coordinator', action:'revise_rejected_draft', canPublish:false, reason:'Google yanıtı reddetti; yeni taslak gerekir.'};
+ if(status==='draft_failed') return {route:'coordinator', action:transientError?'retry_draft_bounded':'inspect_draft_failure', canPublish:false, reason:item?.last_error||'Taslak üretilemedi.'};
+ if(context.liveAvailable===false) return {route:'coordinator', action:'retry_live_read_bounded', canPublish:false, reason:'Canlı Google verisi alınamadı.'};
+ if(context.aiAvailable===false) return {route:'coordinator', action:'retry_ai_bounded', canPublish:false, reason:'Yapay zekâ yanıtı alınamadı.'};
+ if(!Number.isFinite(rating) || rating<4 || a.requires_human_review===true || s.rejection) return {route:'management', action:'human_decision', canPublish:false, reason:'Yorum politika/itibar incelemesi gerektiriyor.'};
+ if(status==='approval_pending' && item?.draft_source==='openai' && a.requires_human_review===false && a.generation_id) return {route:'automatic', action:'safe_publish_after_server_checks', canPublish:true, reason:'Düşük riskli 4–5 yıldızlı yorum.'};
+ return {route:'coordinator', action:'inspect_and_route', canPublish:false, reason:'Eksik veya doğrulanmamış kanıt.'};
+}
 export function reviewActions(item){const s=item?.review_snapshot||{},status=item?.status;
  if(s.reply_conflict)return {editable:false,publish:false,verify:!!item.approved_at&&!!item.approved_by};
  const uncertain=['publishing','publish_unknown'].includes(status)||status==='publish_failed'&&!!item?.approved_at;
