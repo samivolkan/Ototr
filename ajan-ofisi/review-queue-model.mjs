@@ -19,7 +19,7 @@ export function queueSnapshot(items,checked,now=Date.now()){const fresh=Number.i
 export function reviewQueueCounts(rows) {
  const counts={approval:0,draft:0,publication:0,other:0,monitoring:0,automaticFollowup:0,coordinatorAction:0};
  for(const row of rows){
-   const automatic=row.status==='publish_unknown'||row.status==='preparing'||row.status==='publishing';
+   const automatic=row.group==='monitoring'||row.status==='publish_unknown'||row.status==='preparing'||row.status==='publishing';
    if(automatic)counts.automaticFollowup++;else counts.coordinatorAction++;
    const key=row.group==='monitoring'?'monitoring':
      ['Düzeltme bekliyor','Hukuki bekletme'].includes(row.state)?'other':
