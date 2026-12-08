@@ -67,6 +67,9 @@ jobs:
       - name: Verify reporter configuration and office handoffs
         run: node --test tests/reporter-model.test.mjs tests/reporter-live.test.mjs tests/reporter-detail.test.mjs tests/review-queue.test.mjs tests/review-activity.test.mjs tests/office-handoff-model.test.mjs tests/office-stations.test.mjs tests/office-review-model.test.mjs
 
+      - name: Verify field sales training demo
+        run: node --test tests/sales-training-demo.test.mjs
+
       - name: Protect ERP entry screens
         run: node scripts/apply-erp-access-gate.cjs
 

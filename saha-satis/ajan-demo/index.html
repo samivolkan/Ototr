@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#101923">
+  <title>Saha Satış Ajanı · OTOTR Demo</title>
+  <link rel="icon" href="../brand/icon-192.png">
+  <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <img src="../brand/ototr-logo.svg" alt="OTOTR" width="101" height="40">
+      <nav aria-label="OTOTR bağlantıları"><a href="../">Saha Satış</a><a href="../../ajan-ofisi/">Ajan Ofisi</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">SENTETİK DEMO · NİLÜFER &amp; GEBZE</p>
+        <h1 id="title">Saha Satış Ajanı</h1>
+        <p>Galeri ziyaretinden doğrulanmış ekspertize kadar satış akışını deneyin. Kararları demo rolleriyle uygulayın.</p>
+      </div>
+      <div class="source-box" id="source-status"></div>
+    </section>
+    <nav class="tabs" id="views" aria-label="Çalışma alanı">
+      <button data-view="akis">Veri akışı</button>
+      <button data-view="onaylar">Ziyaret onayları</button>
+      <button data-view="koordinator">Koordinatör</button>
+      <button data-view="performans">Performans</button>
+      <button data-view="raportor">Raportör</button>
+      <button data-view="egitim">Eğitim ve provalar</button>
+    </nav>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section id="workspace" aria-label="Demo çalışma alanı"></section>
+    <footer><a href="./isletim-rehberi.md">İşletim rehberi ve yetkiler</a><span>Demo oturumu bu sekmede saklanır. Gerçek müşteri bilgisi girmeyin.</span></footer>
+    <noscript>Demo için JavaScript gerekir.</noscript>
+  </main>
+  <script type="module" src="./ui.mjs"></script>
+</body>
+</html>
