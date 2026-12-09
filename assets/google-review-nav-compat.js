@@ -17,6 +17,26 @@
     });
     if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   }
-  ensureReputationNav();
-  new MutationObserver(ensureReputationNav).observe(document.documentElement, { childList: true, subtree: true });
+  function ensureNiluferScreenNav() {
+    const nav = document.getElementById('nav');
+    if (!nav || nav.querySelector('[data-nilufer-review-screen]')) return;
+    const google = nav.querySelector('[data-nav-route="google-reviews"]')?.closest('.nav-node');
+    if (!google) return;
+    const node = document.createElement('div');
+    node.className = 'nav-node';
+    node.dataset.niluferReviewScreen = '';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.innerHTML = '<i data-lucide="monitor" aria-hidden="true"></i><span>Nilüfer Yorum Ekranı</span>';
+    button.addEventListener('click', () => window.location.assign(new URL('sunum-32-ekran-v2/nilufer-yorum.html?v=puanlama-20261209', document.baseURI).href));
+    node.append(button);
+    google.after(node);
+    window.lucide?.createIcons?.();
+  }
+  function ensureReviewNav() {
+    ensureReputationNav();
+    ensureNiluferScreenNav();
+  }
+  ensureReviewNav();
+  new MutationObserver(ensureReviewNav).observe(document.documentElement, { childList: true, subtree: true });
 })();
