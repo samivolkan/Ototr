@@ -37,6 +37,16 @@
     ensureReputationNav();
     ensureNiluferScreenNav();
   }
+  document.addEventListener('click', function (event) {
+    const button = event.target.closest?.('#nav [data-nav-route="google-reviews"]');
+    if (!button) return;
+    // Use the review center's lightweight entry instead of building every
+    // ERP page when the dashboard shell has only rendered its first page.
+    event.preventDefault();
+    event.stopPropagation();
+    const destination = new URL('index.html?reviewPage=1#google-reviews', document.baseURI);
+    window.location.assign(destination.href);
+  }, true);
   ensureReviewNav();
   new MutationObserver(ensureReviewNav).observe(document.documentElement, { childList: true, subtree: true });
 })();
