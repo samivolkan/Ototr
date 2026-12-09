@@ -1,49 +1,32 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OTOTR Bursa Nilüfer · Google Yorumları</title>
-<link rel="stylesheet" href="./nilufer-yorum.css?v=nilufer-20261209">
-<script src="./nilufer-yorum.js?v=nilufer-20261209" defer></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OTOTR Nilüfer · Şube deneyimi</title>
+<link rel="stylesheet" href="./nilufer-yorum.css?v=puanlama-20261209">
 </head>
 <body>
-<main id="display">
-  <header>
-    <img class="logo" src="./assets/ototr-logo-official-dark.png" alt="OTOTR Oto Ekspertiz">
-    <p class="branch">Bursa · Nilüfer</p>
-    <h1>Deneyiminizi paylaşın</h1>
-    <p>Google’da değerlendirmek için QR kodu okutun.</p>
-    <a class="qr" href="https://g.page/r/CU35DsMMfu-LEAE/review" target="_blank" rel="noopener noreferrer">
-      <img src="./assets/nilufer-google-yorum-qr.png" width="370" height="370" alt="Nilüfer şubesine Google’da yorum yaz">
-    </a>
-  </header>
-  <section class="review-area" aria-labelledby="review-heading">
-    <div class="profile"><span class="google" aria-hidden="true">G</span><div><strong>Google İşletme Profilimiz</strong><div id="rating" hidden></div><small id="freshness" aria-live="off"></small></div></div>
-    <h2 id="review-heading">Son müşteri yorumları</h2>
-    <div id="reviews" aria-live="off"></div>
-    <p id="empty">Yorum kaynağı Ayarlar’dan bağlanabilir.</p>
-    <footer>OTOTR Oto Ekspertiz · Bursa Nilüfer</footer>
+<div class="shell">
+<header class="header"><div class="brand"><img src="./assets/ototr-logo-official-light.png" alt="OTOTR Oto Ekspertiz"><span class="branch">Bursa Nilüfer</span></div><button type="button" id="full-screen" class="tool"><span aria-hidden="true">⛶</span><span id="full-text">Tam ekran</span></button></header>
+<main>
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <div><h1 id="hero-title">Deneyiminizi <span>paylaşın.</span></h1><p>Nilüfer şubemizdeki deneyiminizi değerlendirin.</p></div>
+    <a class="qr" href="https://g.page/r/CU35DsMMfu-LEAE/review" target="_blank" rel="noopener noreferrer"><img src="./assets/nilufer-google-yorum-qr.png" alt=""><span>Google’da yaz ↗</span></a>
+  </section>
+  <nav class="tabs" aria-label="Ekran seçenekleri"><button type="button" class="tab" id="show-reviews" aria-pressed="true">★&nbsp; Müşteri Yorumlarını Oku</button><button type="button" class="tab" id="show-rating" aria-pressed="false">✦&nbsp; Şubeyi Puanla (Plaka ile)</button></nav>
+  <section id="reviews-screen">
+    <div class="overview"><div class="overview-group"><span class="google-mark" aria-hidden="true">G</span><div><h2>Google işletme profili</h2><p id="google-summary">OTOTR Oto Ekspertiz · Bursa Nilüfer</p></div></div><a class="google-link" href="https://g.page/r/CU35DsMMfu-LEAE/review" target="_blank" rel="noopener noreferrer">Google’da aç ↗</a></div>
+    <div class="review-toolbar"><h2>Son müşteri yorumları</h2><div class="review-filters" role="group" aria-label="Yorum filtreleri"><button type="button" data-filter="featured" aria-pressed="true">4 &amp; 5★ Tümü</button><button type="button" data-filter="5" aria-pressed="false">5 Yıldız</button><button type="button" data-filter="4" aria-pressed="false">4 Yıldız</button><button type="button" data-filter="buyer" aria-pressed="false">Alıcı</button><button type="button" data-filter="seller" aria-pressed="false">Satıcı</button></div><div class="cycle-meter" aria-hidden="true"><div id="cycle-fill"></div></div></div>
+    <div class="review-list" id="review-list"></div><p id="review-status" role="status">Yorumlar yükleniyor…</p><details><summary>Ekran bağlantısı</summary><label>Yetkili Nilüfer ekran dosyası <input id="device-file" type="file" accept=".html,text/html"></label></details>
+  </section>
+  <section id="rating-screen" class="rate-card" aria-label="Şube puanlama" hidden>
+    <ol class="stages" id="stages"><li>Araç</li><li>İşlem tarafı</li><li>Puanlama</li></ol>
+    <div id="step" class="stage"></div>
+    <p id="error" class="error" role="alert"></p>
   </section>
 </main>
-<button id="settings" type="button" aria-label="Ayarlar" title="Ayarlar">⚙</button>
-<dialog id="options" aria-labelledby="options-title">
-  <form id="settings-form">
-    <div class="dialog-heading"><h2 id="options-title">Ekran ayarları</h2><button type="button" id="close-options" aria-label="Ayarları kapat">×</button></div>
-    <label>Görünüm<select name="theme"><option value="blue">Mavi</option><option value="red">OTOTR kırmızısı</option></select></label>
-    <label>Ekran yerleşimi<select name="orientation"><option value="auto">Otomatik</option><option value="portrait">Dik görünüm</option><option value="landscape">Yatay görünüm</option></select></label>
-    <label>Ekran boyutu<select name="screenSize"><option value="standard">Standart</option><option value="26-inch">26 inç</option></select></label>
-    <label>Görünen yorum sayısı<select name="limit"><option>3</option><option>4</option><option>5</option></select></label>
-    <label>Yorum değişim süresi<select name="seconds"><option value="0">Sabit</option><option value="10">10 saniye</option><option value="20">20 saniye</option><option value="30">30 saniye</option></select></label>
-    <label>Yorum kaynağı<select name="source"><option value="google">Google İşletme Profili · Nilüfer</option><option value="json">HTTPS / JSON veya dosya</option></select></label>
-    <label>JSON adresi (isteğe bağlı)<input name="feed" type="url" placeholder="https://…"></label>
-    <label>Google yorum dosyası (JSON)<input name="file" type="file" accept=".json,application/json"></label>
-    <label>Yetkili Nilüfer ekran dosyası<input id="device-file" type="file" accept=".html,text/html"></label>
-    <p class="help">Yetkili ERP oturumu veya şubeye verilen canlı HTML dosyasıyla Google’a bağlanır. Ekran yetkisi bu sekmede geçerlidir.</p>
-    <p class="help"><a href="https://samivolkan.github.io/Ototr/#google-reviews" target="_blank" rel="noopener">ERP’de Google Yorum Merkezi’ni aç</a></p>
-    <p id="status" role="status"></p>
-    <div class="actions"><button type="button" id="refresh-reviews">Yorumları yenile</button><button type="button" id="fullscreen">Tam ekran</button><button type="submit">Kaydet</button></div>
-  </form>
-</dialog>
+<footer class="footer"><span>OTOTR Oto Ekspertiz</span><span>Tasarım önizlemesi · Araçlar örnek</span></footer>
+</div>
+<script src="./nilufer-yorum.js?v=puanlama-20261209" defer></script>
 </body>
 </html>

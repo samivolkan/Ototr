@@ -1,9 +1,12 @@
 (() => {
-  const $ = (id) => document.getElementById(id);
-  const form = $('settings-form');
-  const options = $('options');
-  const key = 'ototr.nilufer.reviews.screen.v2';
-  const defaults = { theme:'blue', orientation:'auto', screenSize:'standard', limit:'5', seconds:'0', source:'google', feed:'', snapshot:null };
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const vehicles = [
+    {id:'TRN-1042', model:'Renault Clio', plate:'16 ••• 42', time:'09:20'},
+    {id:'TRN-1187', model:'Fiat Egea', plate:'16 ••• 87', time:'10:40'},
+    {id:'TRN-1236', model:'Toyota Corolla', plate:'16 ••• 36', time:'11:15'},
+    {id:'TRN-1291', model:'Volkswagen Golf', plate:'16 ••• 91', time:'13:25'}
+  ];
   const googleEndpoint = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-business-oauth';
   const publishableKey = 'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE';
   const niluferBranch = 'branch-google-nilufer';
@@ -11,89 +14,104 @@
   const deviceEndpoint = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/nilufer-screen-reviews';
   const deviceStorage = 'ototr.nilufer.screen.session';
   let erpClient;
-  let updatedAt = null;
-  let stale = false;
-  let config;
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    config = { ...defaults, ...saved };
-    if (!saved?.source && (saved?.feed || saved?.snapshot)) config.source = 'json';
-  }
-  catch { config = { ...defaults }; }
-  let data = config.source === 'json' ? config.snapshot : null;
-  let offset = 0;
-  let rotation;
-  let refresh;
-  let request;
-
-  function parse(payload) {
-    if (!Array.isArray(payload?.reviews)) throw new Error('JSON içinde reviews dizisi gerekli.');
-    if (payload.branch && payload.branch !== 'nilufer') throw new Error('Kaynak Nilüfer şubesine ait olmalı.');
-    const starValues = { ONE:1, TWO:2, THREE:3, FOUR:4, FIVE:5 };
-    const reviews = payload.reviews.map((item) => {
-      const rating = starValues[item?.starRating] ?? Number(item?.rating ?? item?.starRating);
-      const date = Date.parse(item?.createTime ?? item?.date ?? item?.updateTime);
-      if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !Number.isFinite(date)) return null;
-      return {
-        name: String(item.reviewer?.displayName || item.name || 'Google kullanıcısı').slice(0, 80),
-        rating, date, text: String(item.comment ?? item.text ?? '').slice(0, 1000),
-      };
-    }).filter(Boolean).sort((a, b) => b.date - a.date).slice(0, 50);
-    if (payload.reviews.length && !reviews.length) throw new Error('Yorumların tarih ve puan alanlarını kontrol edin.');
-    return { reviews, average: Number(payload.averageRating), total: Number(payload.totalReviewCount) };
-  }
-
+  const ratings = {ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5};
+  let lastReviewSync = null;
+  const criteria = [
+    ['Temizlik','Mekânın temizliğini nasıl değerlendirirsiniz?'],
+    ['Personel ilgisi','Personelin yaklaşımını nasıl değerlendirirsiniz?'],
+    ['Tekrar tercih','Şubemizi yeniden tercih etme olasılığınız nedir?'],
+    ['Genel memnuniyet','Genel deneyiminizden ne kadar memnun kaldınız?'],
+    ['İkramlar','Beklerken sunulan ikramları nasıl değerlendirirsiniz?'],
+    ['Fiyat','Hizmetin fiyatını nasıl değerlendirirsiniz?'],
+    ['Rapor ve bilgilendirme','Ekspertiz sonuçları ne kadar açık anlatıldı?']
+  ];
+  const labels = ['Çok düşük','Düşük','Orta','İyi','Çok iyi'];
+  const storageKey = 'ototr.nilufer.rating.preview.v1';
+  const day = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
+  let stage = 'vehicle', vehicle = null, role = '', scores = [], saved = false;
+  let inMemory = [];
+  const starsText = rating => '★'.repeat(rating) + '☆'.repeat(5-rating);
   function element(tag, text, className) {
-    const node = document.createElement(tag);
-    node.textContent = text;
-    if (className) node.className = className;
-    return node;
+    const el=document.createElement(tag);
+    if(text) el.textContent=text;
+    if(className) el.className=className;
+    return el;
   }
-
-  function render() {
-    $('display').dataset.theme = config.theme;
-    $('display').dataset.layout = config.orientation;
-    $('display').dataset.screenSize = config.screenSize;
-    const all = data?.reviews ?? [];
-    const average = data?.average;
-    $('rating').hidden = !(average >= 1 && average <= 5);
-    $('rating').replaceChildren();
-    if (!$('rating').hidden) {
-      const score = element('strong', average.toLocaleString('tr-TR', {minimumFractionDigits:1, maximumFractionDigits:1}));
-      const rounded = Math.round(average);
-      const stars = element('span', '★'.repeat(rounded) + '☆'.repeat(5-rounded), 'profile-stars');
-      stars.setAttribute('aria-hidden', 'true');
-      $('rating').append(score, stars);
-      if (Number.isFinite(data.total)) $('rating').append(element('span', data.total.toLocaleString('tr-TR') + ' yorum', 'profile-total'));
+  let reviewRows=[];
+  let reviewOffset=0;
+  let reviewFilter='featured';
+  function visibleReviews() {
+    if(reviewFilter==='buyer'||reviewFilter==='seller') {
+      let records=inMemory;
+      try { records=JSON.parse(localStorage.getItem(storageKey)||'[]'); } catch {}
+      if(!Array.isArray(records)) records=inMemory;
+      return records.filter(row=>row?.role===reviewFilter && row.date===day() && Array.isArray(row.scores))
+        .map(row=>{
+          const stars=Math.round(row.scores.reduce((sum,n)=>sum+n,0)/row.scores.length);
+          return {starRating:Object.keys(ratings)[stars-1], reviewer:{displayName:vehicles.find(v=>v.id===row.vehicle)?.plate||'Araç'}, createTime:row.date, participant:row.role, comment:'Şube puanı '+stars+' / 5 · Örnek kayıt'};
+        }).reverse();
     }
-    $('freshness').textContent = updatedAt
-      ? 'Güncellendi ' + new Date(updatedAt).toLocaleTimeString('tr-TR', { timeZone:'Europe/Istanbul', hour:'2-digit', minute:'2-digit' }) + (stale ? ' · Bağlantı kesildi' : '')
-      : '';
-    $('freshness').dataset.updatedAt = updatedAt ?? '';
-    const limit = Math.min(all.length, Math.max(3, Math.min(5, Number(config.limit) || 3)));
-    const cards = Array.from({ length:limit }, (_, i) => {
-      const review = all[(offset + i) % all.length];
-      const card = element('article', '', 'review');
-      const head = element('div', '', 'review-head');
-      const avatar = element('span', review.name.charAt(0).toLocaleUpperCase('tr'), 'avatar');
-      avatar.setAttribute('aria-hidden', 'true');
-      const when = new Date(review.date);
-      const time = element('time', when.toLocaleDateString('tr-TR'));
-      time.dateTime = when.toISOString();
-      head.append(avatar, element('strong', review.name), time);
-      const stars = element('span', '★'.repeat(review.rating) + '☆'.repeat(5-review.rating), 'stars');
-      stars.setAttribute('aria-label', '5 üzerinden ' + review.rating);
-      card.append(head, stars);
-      if (review.text) card.append(element('p', review.text));
-      return card;
-    });
-    $('reviews').replaceChildren(...cards);
-    $('empty').hidden = cards.length > 0;
-    $('empty').textContent = config.source === 'google' || config.feed
-      ? 'Şu anda görüntülenecek yorum yok.'
-      : 'Yorum kaynağı Ayarlar’dan bağlanabilir.';
+    return reviewRows.filter(row=>reviewFilter==='featured'?ratings[row.starRating]>=4:ratings[row.starRating]===Number(reviewFilter));
   }
-
+  function resetMeter() {
+    const fill=$('cycle-fill');
+    fill.getAnimations().forEach(a=>a.cancel());
+    if(visibleReviews().length>4 && !motionPreference.matches && !$('reviews-screen').hidden) {
+      fill.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:6200,fill:'forwards'});
+    }
+  }
+  document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
+    reviewFilter=button.dataset.filter;
+    reviewOffset=0;
+    clearTimeout(reviewTransition);
+    reviewTransition=null;
+    document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    renderReviewRows();
+  }));
+  let reviewTransition=null;
+  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+  function renderReviewRows() {
+      const cards = visibleReviews().slice(reviewOffset,reviewOffset+4).map((review,i) => {
+        const rating=ratings[review.starRating];
+        const name=review.reviewer?.displayName || 'Google kullanıcısı';
+        const card=element('article',null,'review-card');
+        card.style.setProperty('--delay',i*65+'ms');
+        const header=element('div',null,'review-head');
+        const icon=element('span',name.trim().slice(0,2).toLocaleUpperCase('tr-TR'),'avatar');
+        icon.setAttribute('aria-hidden','true');
+        header.append(icon,element('strong',name));
+        if(rating) header.append(element('span',rating+'★ '+(review.participant?'ŞUBE PUANI':'GOOGLE YORUMU'),'review-badge'));
+        if(review.participant) header.append(element('span',review.participant==='buyer'?'Alıcı':'Satıcı','review-role'));
+        if(rating) {
+          const stars=element('span',starsText(rating),'review-stars');
+          stars.setAttribute('aria-label','5 üzerinden '+rating);
+          card.append(header,stars);
+        }
+        if (Number.isFinite(Date.parse(review.createTime))) {
+          const date=element('time',new Date(review.createTime).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'}),'review-date');
+          date.dateTime=review.createTime;
+          header.append(date);
+        }
+        if(!rating) card.append(header);
+        if(review.comment) card.append(element('p',review.comment));
+        return card;
+      });
+      if(!cards.length) cards.push(element('p',reviewFilter==='buyer'||reviewFilter==='seller'?'Bu işlem tarafı için bugün kayıt yok.':'Bu filtrede gösterilecek yorum yok.','review-empty'));
+      $('review-list').replaceChildren(...cards);
+      resetMeter();
+  }
+  function cycleReviewRows() {
+    if(visibleReviews().length<=4 || $('reviews-screen').hidden || document.hidden || reviewTransition!==null) return;
+    const advance=()=>{
+      reviewOffset=reviewOffset+4<visibleReviews().length?reviewOffset+4:0;
+      reviewTransition=null;
+      renderReviewRows();
+    };
+    if(motionPreference.matches) { advance(); return; }
+    document.querySelectorAll('#review-list .review-card').forEach(card=>card.classList.add('review-exit'));
+    reviewTransition=setTimeout(advance,915);
+  }
+  setInterval(cycleReviewRows,6200);
   async function readDevice(deviceKey, signal) {
     const response = await fetch(deviceEndpoint, {
       signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
@@ -105,7 +123,7 @@
     if (payload.branch !== 'nilufer' || !Number.isFinite(Date.parse(payload.updatedAt))) {
       throw new Error('Nilüfer yorum kaynağı doğrulanamadı.');
     }
-    return { ...parse(payload), updatedAt:payload.updatedAt };
+    return payload;
   }
 
   async function googleReviews(signal) {
@@ -130,136 +148,199 @@
     const payload = await response.json();
     const branch = payload.branches?.find(item => item.branch_id === niluferBranch && String(item.location_id) === niluferLocation);
     if (!branch || branch.pagination_complete !== true) throw new Error('Nilüfer Google yorumları eksiksiz alınamadı. ERP’de Google bağlantısını kontrol edin.');
-    return parse({ ...branch, branch:'nilufer' });
+    return { ...branch, branch:'nilufer', updatedAt:new Date().toISOString() };
   }
 
-  async function update(feed) {
-    request?.abort();
-    const controller = new AbortController();
-    request = controller;
+  async function updateReviews() {
+    const status = $('review-status');
     try {
-      let next;
-      if (config.source === 'google') next = await googleReviews(controller.signal);
-      else {
-        const url = new URL(feed);
-        if (url.protocol !== 'https:' || url.username || url.password) throw new Error('HTTPS yorum adresi girin.');
-        const response = await fetch(url, { signal:controller.signal, cache:'no-store', credentials:'omit' });
-        if (!response.ok) throw new Error('Yorum kaynağına ulaşılamadı.');
-        next = parse(await response.json());
+      const data = await googleReviews(AbortSignal.timeout(20000));
+      const updated = new Date(data.updatedAt);
+      if(data.branch!=='nilufer' || !Array.isArray(data.reviews) || !Number.isFinite(updated.getTime())) {
+        throw new Error('Nilüfer verisi doğrulanamadı');
       }
-      if (controller.signal.aborted) return;
-      if (next.reviews[0]?.date !== data?.reviews[0]?.date) offset = 0;
-      data = next;
-      updatedAt = next.updatedAt ?? ((config.source === 'google' || feed) ? new Date().toISOString() : null);
-      stale = false;
-      $('status').textContent = 'Yorum kaynağı güncellendi.';
-      render();
+      const reviews = data.reviews;
+      if (JSON.stringify(reviews)!==JSON.stringify(reviewRows)) {
+        reviewRows=reviews;
+        reviewOffset=0;
+        clearTimeout(reviewTransition);
+        reviewTransition=null;
+        renderReviewRows();
+      }
+      const score=Number(data.averageRating);
+      const total=Number(data.totalReviewCount);
+      if(score>=1 && score<=5 && Number.isInteger(total) && total>=0) {
+        const text=score.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+' ★ · '+total.toLocaleString('tr-TR')+' yorum';
+        $('google-summary').textContent=text;
+      }
+      lastReviewSync=updated;
+      status.dataset.updatedAt=updated.toISOString();
+      status.textContent=reviews.length?'Güncellendi '+istanbulTime(updated):'Henüz yorum yok.';
     } catch (error) {
-      if (controller.signal.aborted) return;
-      if (config.source === 'google' && [401,403].includes(error.cause)) {
-        data = null;
-        offset = 0;
-        updatedAt = null;
+      if ([401,403].includes(error.cause)) {
         sessionStorage.removeItem(deviceStorage);
+        lastReviewSync=null;
+        reviewRows=[];
+        $('review-list').replaceChildren();
+        $('google-summary').textContent='OTOTR Oto Ekspertiz · Bursa Nilüfer';
+        delete status.dataset.updatedAt;
       }
-      stale = Boolean(updatedAt);
-      render();
-      $('status').textContent = error.message;
-      if (!data?.reviews.length) $('empty').textContent = error.message;
+      status.textContent=lastReviewSync?'Son alım '+istanbulTime(lastReviewSync)+' · Bağlantı kesildi':(error.message || 'Yorumlar şu anda alınamadı.');
     }
   }
-
-  function start() {
-    clearInterval(rotation);
-    clearInterval(refresh);
-    request?.abort();
+  function istanbulTime(value) {
+    return value.toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'});
+  }
+  $('device-file').addEventListener('change', async (event)=>{
+    const input=event.currentTarget;
+    const file=input.files[0];
+    if(!file) return;
+    try {
+      if(file.size>1000000) throw new Error('Yetkili Nilüfer HTML dosyasını seçin.');
+      const match=(await file.text()).match(/const screenKey = '([a-f0-9]{64})';/);
+      if(!match) throw new Error('Yetkili Nilüfer HTML dosyasını seçin.');
+      await readDevice(match[1],AbortSignal.timeout(20000));
+      sessionStorage.setItem(deviceStorage,match[1]);
+      await updateReviews();
+    } catch (error) { $('review-status').textContent=error.message; }
+    finally { input.value=''; }
+  });
+  updateReviews();
+  setInterval(updateReviews,300000);
+  function reset() {
+    stage='vehicle'; vehicle=null; role=''; scores=[]; saved=false;
+  }
+  function show(mode) {
+    const rate=mode==='rate';
+    $('reviews-screen').hidden=rate;
+    $('rating-screen').hidden=!rate;
+    $('hero').classList.toggle('active-rating',rate);
+    $('show-reviews').setAttribute('aria-pressed',String(!rate));
+    $('show-rating').setAttribute('aria-pressed',String(rate));
+    if (rate) render(); else renderReviewRows();
+  }
+  function choiceMarkup(items,name,chosen) {
+    return '<div class="choices">' + items.map(item =>
+      '<div class="choice"><input type="radio" name="'+name+'" id="'+name+'-'+item.id+'" value="'+item.id+'" '+(chosen===item.id?'checked':'')+'><label for="'+name+'-'+item.id+'"><strong>'+item.label+'</strong><small>'+item.detail+'</small></label></div>').join('') + '</div>';
+  }
+  function buttons(back, next, disabled=false) {
+    return '<div class="actions">'+(back?'<button type="button" id="back" class="action">Geri</button>':'')+(next?'<button type="button" id="next" class="action primary '+(!back?'only':'')+'" '+(disabled?'disabled':'')+'>'+next+'</button>':'')+'</div>';
+  }
+  function render() {
+    $('error').textContent='';
+    const root=$('step');
+    const active=stage==='vehicle'?0:stage==='role'?1:2;
+    document.querySelectorAll('#stages li').forEach((el,i)=>i===active?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));
+    $('stages').hidden=stage==='complete';
+    if(stage==='vehicle') {
+      const list=vehicles.map(v=>({id:v.id,label:v.model,detail:v.plate+' · '+v.time}));
+      root.innerHTML='<h2 tabindex="-1">Bugünkü aracınızı seçin</h2><p>Bugünkü ekspertiz listesi · Örnek kayıtlar</p>'+choiceMarkup(list,'vehicle',vehicle?.id)+buttons(false,'Devam et',!vehicle);
+      root.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+        const nextVehicle=vehicles.find(item=>item.id===input.value);
+        if(vehicle?.id!==nextVehicle.id) {role='';scores=[];}
+        vehicle=nextVehicle;
+        $('next').disabled=false;
+      }));
+    } else if(stage==='role') {
+      root.innerHTML='<p class="context">'+vehicle.model+' · '+vehicle.plate+'</p><h2 tabindex="-1">İşlemdeki tarafınız</h2>'+choiceMarkup([{id:'buyer',label:'Alıcı',detail:'Aracı satın alan taraf'},{id:'seller',label:'Satıcı',detail:'Aracı satan taraf'}],'role',role)+buttons(true,'Puanlamaya geç',!role);
+      root.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+        if(role!==input.value) scores=[];
+        role=input.value;
+        $('next').disabled=false;
+      }));
+    } else if(stage==='question') {
+      const rows=criteria.map(([name, prompt], row) => {
+        const radio=labels.map((label,i)=>{
+          const id='star-'+row+'-'+(i+1);
+          return '<div class="star-unit"><input id="'+id+'" type="radio" name="score-'+row+'" value="'+(i+1)+'" '+(scores[row]===i+1?'checked':'')+'><label for="'+id+'" aria-label="'+(i+1)+' yıldız · '+label+'">★</label></div>';
+        }).join('');
+        return '<section class="criterion-row" data-row="'+row+'"><div><h3 id="criterion-'+row+'">'+name+'</h3><p>'+prompt+'</p></div><fieldset class="stars" aria-labelledby="criterion-'+row+'">'+radio+'</fieldset></section>';
+      }).join('');
+      root.innerHTML='<p class="context">'+vehicle.model+' · '+(role==='buyer'?'Alıcı':'Satıcı')+'</p><h2 tabindex="-1">Şube deneyiminizi puanlayın</h2><p id="rating-progress" role="status"></p><div class="all-criteria">'+rows+'</div>'+buttons(true,'Puanlamayı kaydet',true);
+      root.querySelectorAll('.criterion-row').forEach((item,row)=>{
+        item.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+          scores[row]=Number(input.value);
+          lightStars(row,true);
+          updateProgress();
+        }));
+        lightStars(row,false);
+      });
+      updateProgress();
+    } else {
+      root.innerHTML='<span class="done-icon" aria-hidden="true">✓</span><h2 tabindex="-1">Değerlendirmeniz alındı</h2><p>'+ (saved==='memory'?'Örnek puanlama bu açık oturumda saklandı.':'Örnek puanlama bu tarayıcıya kaydedildi.')+'</p>'+buttons(false,'Yorumlara dön');
+    }
+    $('back')?.addEventListener('click',back);
+    $('next')?.addEventListener('click',next);
+    root.classList.remove('enter');
+    requestAnimationFrame(()=>root.classList.add('enter'));
+    root.querySelector('h2')?.focus({preventScroll:true});
+  }
+  function lightStars(row,animate) {
+    const score=scores[row]||0;
+    document.querySelectorAll('[data-row="'+row+'"] .star-unit').forEach((unit,i)=>{
+      unit.classList.toggle('lit',i<score);
+      const label=unit.querySelector('label');
+      label.classList.remove('pop');
+      if(animate && i<score) {
+        label.style.animationDelay=i*38+'ms';
+        requestAnimationFrame(()=>label.classList.add('pop'));
+      }
+    });
+  }
+  function updateProgress() {
+    const count=scores.filter(Boolean).length;
+    $('next').disabled=count!==criteria.length;
+    $('rating-progress').textContent=count===criteria.length?'Tüm kriterler puanlandı.':count+' / '+criteria.length+' kriter puanlandı';
+  }
+  function back() {
+    if(stage==='role') stage='vehicle';
+    else if(stage==='question') stage='role';
     render();
-    if (Number(config.seconds) > 0) rotation = setInterval(() => {
-      if ((data?.reviews.length ?? 0) <= Number(config.limit) || options.open) return;
-      offset = (offset + 1) % data.reviews.length;
-      render();
-    }, Number(config.seconds) * 1000);
-    if (config.source === 'google' || config.feed) {
-      update(config.feed);
-      refresh = setInterval(() => update(config.feed), 300000);
-    }
   }
-
-  function openSettings() {
-    for (const name of ['theme','orientation','screenSize','limit','seconds','source','feed']) form.elements[name].value = config[name];
-    options.showModal();
-  }
-  $('settings').addEventListener('click', openSettings);
-  const refreshButton = $('refresh-reviews');
-  refreshButton.addEventListener('click', async () => {
-    if (config.source !== 'google' && !config.feed) {
-      $('status').textContent = 'Bu kaynak için Ayarlar’dan yeni bir JSON dosyası yükleyin.';
+  function next() {
+    if(stage==='vehicle' && vehicle) stage='role';
+    else if(stage==='role' && role) stage='question';
+    else if(stage==='question' && scores.filter(Boolean).length===criteria.length) {
+      if(!save()) return;
+      stage='complete';
+    } else if(stage==='complete') {
+      reset();
+      show('reviews');
+      $('show-reviews').focus();
       return;
     }
-    refreshButton.disabled = true;
-    $('status').textContent = 'Yorumlar alınıyor…';
-    try { await update(config.feed); }
-    finally { refreshButton.disabled = false; }
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && config.source === 'google') void update();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key.toLowerCase() === 's' && !options.open && !event.ctrlKey && !event.metaKey && !event.altKey) openSettings();
-  });
-  $('device-file').addEventListener('change', async (event) => {
-    const input = event.currentTarget;
-    const file = input.files[0];
-    if (!file) return;
-    input.disabled = true;
+    render();
+  }
+  function save() {
+    if(saved || !vehicle || !role || criteria.some((_,i)=>!Number.isInteger(scores[i])||scores[i]<1||scores[i]>5)) return false;
+    let records=inMemory;
     try {
-      if (file.size > 1000000) throw new Error('Geçerli Nilüfer HTML dosyasını seçin.');
-      const text = await file.text();
-      const match = text.match(/const screenKey = '([a-f0-9]{64})';/);
-      if (!match) throw new Error('Yetkili Nilüfer HTML dosyasını seçin.');
-      await readDevice(match[1], AbortSignal.timeout(20000));
-      sessionStorage.setItem(deviceStorage, match[1]);
-      config = { ...config, source:'google' };
-      localStorage.setItem(key, JSON.stringify(config));
-      form.elements.source.value = 'google';
-      start();
-    } catch (error) { $('status').textContent = error.message; }
-    finally { input.value = ''; input.disabled = false; }
-  });
-  $('close-options').addEventListener('click', () => options.close());
-  $('fullscreen').disabled = !document.fullscreenEnabled;
-  $('fullscreen').addEventListener('click', async () => {
+      const value=JSON.parse(localStorage.getItem(storageKey)||'[]');
+      if(Array.isArray(value)) records=value;
+    } catch {}
+    const today=day();
+    records=records.filter(record=>record?.date===today);
+    if(records.some(record=>record.vehicle===vehicle.id && record.role===role)) {
+      $('error').textContent='Bu araç ve işlem tarafı için bugün puan kaydedilmiş.';
+      return false;
+    }
+    const record={date:today,vehicle:vehicle.id,role,scores:[...scores]};
+    inMemory=[...records,record];
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
+      localStorage.setItem(storageKey,JSON.stringify(inMemory));
+      saved=true;
+    } catch { saved='memory'; }
+    return true;
+  }
+  $('show-reviews').addEventListener('click',()=>{reset();show('reviews');});
+  $('show-rating').addEventListener('click',()=>{if($('rating-screen').hidden)show('rate');});
+  const fullscreen=$('full-screen');
+  fullscreen.hidden=!document.fullscreenEnabled;
+  fullscreen.addEventListener('click',async()=>{
+    try {
+      if(document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
-      options.close();
-    } catch { $('status').textContent = 'Tam ekran açılamadı.'; }
+    } catch { $('full-text').textContent='Tam ekran kullanılamıyor'; }
   });
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
-    try {
-      const values = Object.fromEntries(new FormData(form));
-      const { file, ...settings } = values;
-      settings.feed = settings.feed.trim();
-      if (settings.feed && new URL(settings.feed).protocol !== 'https:') throw new Error('HTTPS yorum adresi girin.');
-      if (file.size) settings.source = 'json';
-      const snapshot = file.size ? parse(JSON.parse(await file.text())) : config.snapshot;
-      const next = { ...settings, snapshot };
-      localStorage.setItem(key, JSON.stringify(next));
-      config = next;
-      data = config.source === 'json' ? snapshot : null;
-      updatedAt = null;
-      stale = false;
-      offset = 0;
-      form.elements.file.value = '';
-      $('status').textContent = 'Ayarlar kaydedildi.';
-      options.close();
-      start();
-    } catch (error) { $('status').textContent = error.message; }
-    finally { submit.disabled = false; }
-  });
-  start();
+  document.addEventListener('fullscreenchange',()=>{$('full-text').textContent=document.fullscreenElement?'Tam ekrandan çık':'Tam ekran';});
 })();
