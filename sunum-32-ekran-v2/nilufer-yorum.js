@@ -93,12 +93,25 @@
           header.append(date);
         }
         if(!rating) card.append(header);
-        if(review.comment) card.append(element('p',review.comment));
+        const comment=originalReviewText(review.comment);
+        if(comment) card.append(element('p',comment));
         return card;
       });
       if(!cards.length) cards.push(element('p',reviewFilter==='buyer'||reviewFilter==='seller'?'Bu işlem tarafı için bugün kayıt yok.':'Bu filtrede gösterilecek yorum yok.','review-empty'));
       $('review-list').replaceChildren(...cards);
       resetMeter();
+  }
+  function originalReviewText(value) {
+    if(typeof value!=='string') return '';
+    const text=value.trim();
+    const translated=/^\s*[([](?:translated by google|google tarafından çevrildi)[)\]][ \t]*$/imu;
+    const original=/^\s*[([](?:original|orijinal|özgün metin)[)\]][ \t]*$/imu;
+    const translation=text.match(translated);
+    if(!translation) return text;
+    const source=text.match(original);
+    if(!source) return translation.index===0?'':text.slice(0,translation.index).trim();
+    const start=source.index+source[0].length;
+    return text.slice(start,translation.index>source.index?translation.index:undefined).trim();
   }
   function cycleReviewRows() {
     if(visibleReviews().length<=4 || $('reviews-screen').hidden || document.hidden || reviewTransition!==null) return;
