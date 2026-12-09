@@ -538,6 +538,30 @@ async function getWork(db: any, body: any) {
   if (data.version !== expectedVersion(body)) throw new RequestError('Kayıt başka bir oturumda değişti. Listeyi yenileyin.', 409);
   return data;
 }
+async function acknowledgeReviewHandoff(db: any, body: any, userId: string) {
+  const item = await getWork(db, body);
+  if (item.branch_id !== managementBranchId || item.kind !== 'reply' ||
+      item.status !== 'approval_pending' || !item.reply_text?.trim()) {
+    throw new RequestError('Yalnız inceleme bekleyen Nilüfer yanıt taslağı teslim alınabilir.', 409);
+  }
+  const snapshot = item.review_snapshot || {};
+  const existing = snapshot.coordinator_receipt;
+  if (existing?.version === item.version) return existing;
+
+  const at = new Date(Math.max(Date.now(), (Date.parse(item.updated_at) || 0) + 1)).toISOString();
+  const receipt = { version: item.version, received_by: userId, received_at: at };
+  const result = await db.from(workTable)
+    .update({ review_snapshot: { ...snapshot, coordinator_receipt: receipt }, updated_at: at, updated_by: userId })
+    .eq('connection_id', connectionId).eq('id', item.id).eq('version', item.version)
+    .eq('status', item.status).eq('updated_at', item.updated_at).select('*').maybeSingle();
+  databaseFailure(result.error);
+  if (result.data) return receipt;
+
+  const current = await getWork(db, body);
+  const concurrent = current.review_snapshot?.coordinator_receipt;
+  if (concurrent?.version === current.version) return concurrent;
+  throw new RequestError('Taslak başka oturumda değişti. Listeyi yenileyin.', 409);
+}
 function safeReviewReplyUrl(value: unknown) {
   if (typeof value !== 'string' || value.length > 4096 || /[\u0000-\u0020\u007f\\]/.test(value)) return '';
   try {
@@ -1030,7 +1054,7 @@ Deno.serve(async (req) => {
     if (body.branch_id !== undefined && (!managedBranchId(requestedBranch) || (requestedBranch.startsWith('branch-custom-') && !registryRow(branchRows, requestedBranch)))) throw new RequestError('Şube kaydı bulunamadı veya bu kapsam canlı yönetim için açılmadı.',400);
     const requestedRegistry = registryRow(branchRows, requestedBranch);
     const readActions = new Set(['automation_status','status','management_read','management_extended_read','operations_list','targets_list','workflow_list','audit_list','reviews','branch_list','branch_onboarding']);
-    const approvalAction = ['publish_reply','verify_reply','reject_draft'].includes(body.action) && access.can_approve;
+    const approvalAction = ['publish_reply','verify_reply','reject_draft','acknowledge_review_handoff'].includes(body.action) && access.can_approve;
     if (access.role === 'viewer' && !readActions.has(body.action) && body.action !== 'notification_read' && !approvalAction) throw new RequestError('Bu kullanıcı yorumları yalnızca görüntüleyebilir.',403);
     if (access.source==='delegation' && !readActions.has(body.action) && body.action!=='notification_read' && !approvalAction && !(access.delegated_scopes.includes('tasks') && ['create_task','update_task','management_update'].includes(body.action))) throw new RequestError('İşlem süreli delegasyon kapsamının dışında.',403);
     if (['start','accounts','locations'].includes(body.action) && !access.is_owner) throw new RequestError('Google bağlantısı yalnızca hesap sahibi tarafından yönetilebilir.',403);
@@ -1228,12 +1252,18 @@ Deno.serve(async (req) => {
       if (result.error?.code === '23505' || (!result.error && !result.data)) throw new RequestError('Hedef başka oturumda değişti. Hedefleri yenileyip tekrar kaydedin.', 409);
       databaseFailure(result.error); return json({ item: result.data });
     }
+    if (body.action === 'acknowledge_review_handoff') {
+      if (!access.can_approve || requestedBranch !== managementBranchId) {
+        throw new RequestError('Yorum devri alındısı için bu şubede inceleme yetkisi gerekli.', 403);
+      }
+      return json({ receipt: await acknowledgeReviewHandoff(db, body, user.id) });
+    }
     if (body.action === 'workflow_list') {
       const offset = Number(body.offset || 0);
       if (!Number.isSafeInteger(offset) || offset < 0) throw new RequestError('Geçersiz liste sayfası.', 400);
       const { data, error } = await db.from(workTable).select('*').eq('connection_id', connectionId).eq('branch_id',branchIdOf(body)).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 99);
       databaseFailure(error);
-      return json({ items: data || [], next_offset: data?.length === 100 ? offset + 100 : null });
+      return json({ items: data || [], next_offset: data?.length === 100 ? offset + 100 : null, can_acknowledge: requestedBranch === managementBranchId && access.can_approve === true });
     }
     if (body.action === 'update_task') {
       const item = await getWork(db, body);

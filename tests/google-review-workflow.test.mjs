@@ -1157,3 +1157,52 @@ test('review queue hands the same record and current draft version to the coordi
   assert.equal((await f.request(publishBody(draft))).status, 409);
   assert.equal(f.state.putCount, 0);
 });
+
+test('coordinator receipt survives a queue reload, is idempotent, and expires on draft revision', async () => {
+  const f = workflowFixture();
+  const draft = await saveDraft(f);
+  const action = {
+    action: 'acknowledge_review_handoff', branch_id: BRANCH,
+    item_id: draft.id, expected_version: draft.version, received_by: OTHER,
+  };
+  const list = () => f.request({ action: 'workflow_list', branch_id: BRANCH });
+  const before = await list();
+  assert.equal(before.data.can_acknowledge, true);
+  assert.equal(reviewHandoffs(before.data.items)[0].receipt, null);
+  const calls = f.calls.length;
+  const results = await Promise.all([f.request(action), f.request(action)]);
+  for (const result of results) assert.equal(result.status, 200);
+  const { receipt } = results[0].data;
+  assert.deepEqual(results[1].data.receipt, receipt);
+  assert.equal(receipt.received_by, OWNER);
+  assert.equal(receipt.version, draft.version);
+  assert.equal(f.rows[0].version, draft.version);
+  assert.equal(f.rows[0].approved_at, null);
+  assert.equal(f.calls.length, calls);
+  const attemptedWrites = f.mutations.length;
+  assert.deepEqual((await f.request(action)).data.receipt, receipt);
+  assert.equal(f.mutations.length, attemptedWrites);
+  assert.deepEqual(reviewHandoffs((await list()).data.items)[0].receipt, receipt);
+
+  const revised = await saveDraft(f, {
+    item_id: draft.id, expected_version: draft.version, reply_text: 'Düzeltilen örnek yanıt.',
+  });
+  assert.equal((await f.request(action)).status, 409);
+  assert.equal(reviewHandoffs((await list()).data.items)[0].receipt, null);
+  assert.equal((await f.request({ ...action, expected_version: revised.version })).status, 200);
+  assert.equal(f.state.putCount, 0);
+});
+
+test('review receipt rejects unauthorized users and completed tasks', async () => {
+  const f = workflowFixture();
+  const draft = await saveDraft(f);
+  const body = { action: 'acknowledge_review_handoff', branch_id: BRANCH, item_id: draft.id, expected_version: draft.version };
+  const unauthorized = workflowFixture({ userId: OTHER });
+  unauthorized.rows.push(clone(f.rows[0]));
+  assert.equal((await unauthorized.request(body)).status, 403);
+  assert.equal(unauthorized.mutations.length, 0);
+  f.rows[0].status = 'published';
+  assert.equal((await f.request(body)).status, 409);
+  assert.equal(f.rows[0].review_snapshot.coordinator_receipt, undefined);
+  assert.equal(f.state.putCount, 0);
+});
