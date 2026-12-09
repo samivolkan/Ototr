@@ -2,10 +2,10 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const vehicles = [
-    {id:'TRN-1042', model:'Renault Clio', plate:'16 ••• 42', time:'09:20'},
-    {id:'TRN-1187', model:'Fiat Egea', plate:'16 ••• 87', time:'10:40'},
-    {id:'TRN-1236', model:'Toyota Corolla', plate:'16 ••• 36', time:'11:15'},
-    {id:'TRN-1291', model:'Volkswagen Golf', plate:'16 ••• 91', time:'13:25'}
+    {id:'TRN-1042', model:'Renault Clio', plate:'16 DEM 042', time:'09:20'},
+    {id:'TRN-1187', model:'Fiat Egea', plate:'16 DEM 087', time:'10:40'},
+    {id:'TRN-1236', model:'Toyota Corolla', plate:'16 DEM 036', time:'11:15'},
+    {id:'TRN-1291', model:'Volkswagen Golf', plate:'16 DEM 091', time:'13:25'}
   ];
   const googleEndpoint = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-business-oauth';
   const publishableKey = 'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE';
@@ -20,7 +20,6 @@
     ['Temizlik','Mekânın temizliğini nasıl değerlendirirsiniz?'],
     ['Personel ilgisi','Personelin yaklaşımını nasıl değerlendirirsiniz?'],
     ['Tekrar tercih','Şubemizi yeniden tercih etme olasılığınız nedir?'],
-    ['Genel memnuniyet','Genel deneyiminizden ne kadar memnun kaldınız?'],
     ['İkramlar','Beklerken sunulan ikramları nasıl değerlendirirsiniz?'],
     ['Fiyat','Hizmetin fiyatını nasıl değerlendirirsiniz?'],
     ['Rapor ve bilgilendirme','Ekspertiz sonuçları ne kadar açık anlatıldı?']
@@ -30,6 +29,7 @@
   const day = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
   let stage = 'vehicle', vehicle = null, role = '', scores = [], saved = false;
   let inMemory = [];
+  let thankYouTimer;
   const starsText = rating => '★'.repeat(rating) + '☆'.repeat(5-rating);
   function element(tag, text, className) {
     const el=document.createElement(tag);
@@ -39,6 +39,38 @@
   }
   let reviewRows=[];
   let reviewOffset=0;
+  const settings=$('display-settings');
+  const settingsForm=$('display-settings-form');
+  const displayKey='ototr.nilufer.display.v1';
+  let display={count:4,theme:'blue',orientation:'auto'};
+  try {
+    const stored=JSON.parse(localStorage.getItem(displayKey));
+    if([2,3,4,5,6].includes(stored?.count)) display.count=stored.count;
+    if(['blue','dark','red'].includes(stored?.theme)) display.theme=stored.theme;
+    if(['auto','portrait','landscape'].includes(stored?.orientation)) display.orientation=stored.orientation;
+  } catch {}
+  function applyDisplay() {
+    document.body.dataset.interface=display.theme;
+    document.body.dataset.orientation=display.orientation;
+  }
+  applyDisplay();
+  $('settings-open').addEventListener('click',()=>{
+    for(const key of Object.keys(display)) settingsForm.elements[key].value=display[key];
+    settings.showModal();
+  });
+  $('settings-close').addEventListener('click',()=>settings.close());
+  settingsForm.addEventListener('submit',event=>{
+    event.preventDefault();
+    const choice=new FormData(settingsForm);
+    display={count:Number(choice.get('count')),theme:choice.get('theme'),orientation:choice.get('orientation')};
+    try { localStorage.setItem(displayKey,JSON.stringify(display)); } catch {}
+    applyDisplay();
+    clearTimeout(reviewTransition);
+    reviewTransition=null;
+    reviewOffset=0;
+    renderReviewRows();
+    settings.close();
+  });
   let reviewFilter='featured';
   function visibleReviews() {
     if(reviewFilter==='buyer'||reviewFilter==='seller') {
@@ -56,7 +88,7 @@
   function resetMeter() {
     const fill=$('cycle-fill');
     fill.getAnimations().forEach(a=>a.cancel());
-    if(visibleReviews().length>4 && !motionPreference.matches && !$('reviews-screen').hidden) {
+    if(visibleReviews().length>display.count && !motionPreference.matches && !$('reviews-screen').hidden) {
       fill.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:6200,fill:'forwards'});
     }
   }
@@ -70,8 +102,20 @@
   }));
   let reviewTransition=null;
   const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+  function originalReviewText(value) {
+    if(typeof value!=='string') return '';
+    const text=value.trim();
+    const translated=/^\s*[([](?:translated by google|google tarafından çevrildi)[)\]][ \t]*$/imu;
+    const original=/^\s*[([](?:original|orijinal|özgün metin)[)\]][ \t]*$/imu;
+    const translation=text.match(translated);
+    if(!translation) return text;
+    const source=text.match(original);
+    if(!source) return translation.index===0?'':text.slice(0,translation.index).trim();
+    const start=source.index+source[0].length;
+    return text.slice(start,translation.index>source.index?translation.index:undefined).trim();
+  }
   function renderReviewRows() {
-      const cards = visibleReviews().slice(reviewOffset,reviewOffset+4).map((review,i) => {
+      const cards = visibleReviews().slice(reviewOffset,reviewOffset+display.count).map((review,i) => {
         const rating=ratings[review.starRating];
         const name=review.reviewer?.displayName || 'Google kullanıcısı';
         const card=element('article',null,'review-card');
@@ -101,22 +145,10 @@
       $('review-list').replaceChildren(...cards);
       resetMeter();
   }
-  function originalReviewText(value) {
-    if(typeof value!=='string') return '';
-    const text=value.trim();
-    const translated=/^\s*[([](?:translated by google|google tarafından çevrildi)[)\]][ \t]*$/imu;
-    const original=/^\s*[([](?:original|orijinal|özgün metin)[)\]][ \t]*$/imu;
-    const translation=text.match(translated);
-    if(!translation) return text;
-    const source=text.match(original);
-    if(!source) return translation.index===0?'':text.slice(0,translation.index).trim();
-    const start=source.index+source[0].length;
-    return text.slice(start,translation.index>source.index?translation.index:undefined).trim();
-  }
   function cycleReviewRows() {
-    if(visibleReviews().length<=4 || $('reviews-screen').hidden || document.hidden || reviewTransition!==null) return;
+    if(visibleReviews().length<=display.count || $('reviews-screen').hidden || document.hidden || reviewTransition!==null) return;
     const advance=()=>{
-      reviewOffset=reviewOffset+4<visibleReviews().length?reviewOffset+4:0;
+      reviewOffset=reviewOffset+display.count<visibleReviews().length?reviewOffset+display.count:0;
       reviewTransition=null;
       renderReviewRows();
     };
@@ -183,8 +215,10 @@
       const score=Number(data.averageRating);
       const total=Number(data.totalReviewCount);
       if(score>=1 && score<=5 && Number.isInteger(total) && total>=0) {
-        const text=score.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+' ★ · '+total.toLocaleString('tr-TR')+' yorum';
-        $('google-summary').textContent=text;
+        $('rating-value').textContent=score.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+        $('google-summary').textContent=total.toLocaleString('tr-TR')+' müşteri değerlendirmesi';
+        $('hero-stars').textContent=starsText(Math.round(score));
+        $('rating-highlight').hidden=false;
       }
       lastReviewSync=updated;
       status.dataset.updatedAt=updated.toISOString();
@@ -195,7 +229,7 @@
         lastReviewSync=null;
         reviewRows=[];
         $('review-list').replaceChildren();
-        $('google-summary').textContent='OTOTR Oto Ekspertiz · Bursa Nilüfer';
+        $('rating-highlight').hidden=true;
         delete status.dataset.updatedAt;
       }
       status.textContent=lastReviewSync?'Son alım '+istanbulTime(lastReviewSync)+' · Bağlantı kesildi':(error.message || 'Yorumlar şu anda alınamadı.');
@@ -224,17 +258,23 @@
     stage='vehicle'; vehicle=null; role=''; scores=[]; saved=false;
   }
   function show(mode) {
+    clearTimeout(thankYouTimer);
     const rate=mode==='rate';
+    const hero=$('hero');
+    if(rate) hero.style.setProperty('--review-panel-height',hero.getBoundingClientRect().height+'px');
+    else hero.style.removeProperty('--review-panel-height');
     $('reviews-screen').hidden=rate;
     $('rating-screen').hidden=!rate;
-    $('hero').classList.toggle('active-rating',rate);
+    $('google-profile').hidden=rate;
     $('show-reviews').setAttribute('aria-pressed',String(!rate));
     $('show-rating').setAttribute('aria-pressed',String(rate));
     if (rate) render(); else renderReviewRows();
   }
   function choiceMarkup(items,name,chosen) {
-    return '<div class="choices">' + items.map(item =>
-      '<div class="choice"><input type="radio" name="'+name+'" id="'+name+'-'+item.id+'" value="'+item.id+'" '+(chosen===item.id?'checked':'')+'><label for="'+name+'-'+item.id+'"><strong>'+item.label+'</strong><small>'+item.detail+'</small></label></div>').join('') + '</div>';
+    return '<div class="choices">' + items.map(item=>
+      '<div class="choice"><button type="button" id="'+name+'-'+item.id+'" value="'+item.id+'" data-selected="'+(chosen===item.id)+'"><strong>'+item.label+'</strong>'+
+      (item.plate?'<span class="vehicle-meta"><span class="vehicle-plate"><span aria-hidden="true">TR</span><b>'+item.plate+'</b></span><small>'+item.detail+'</small></span>':'<small>'+item.detail+'</small>')+
+      '</button></div>').join('') + '</div>';
   }
   function buttons(back, next, disabled=false) {
     return '<div class="actions">'+(back?'<button type="button" id="back" class="action">Geri</button>':'')+(next?'<button type="button" id="next" class="action primary '+(!back?'only':'')+'" '+(disabled?'disabled':'')+'>'+next+'</button>':'')+'</div>';
@@ -246,20 +286,22 @@
     document.querySelectorAll('#stages li').forEach((el,i)=>i===active?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));
     $('stages').hidden=stage==='complete';
     if(stage==='vehicle') {
-      const list=vehicles.map(v=>({id:v.id,label:v.model,detail:v.plate+' · '+v.time}));
-      root.innerHTML='<h2 tabindex="-1">Bugünkü aracınızı seçin</h2><p>Bugünkü ekspertiz listesi · Örnek kayıtlar</p>'+choiceMarkup(list,'vehicle',vehicle?.id)+buttons(false,'Devam et',!vehicle);
-      root.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+      const list=vehicles.map(v=>({id:v.id,label:v.model,plate:v.plate,detail:v.time}));
+      root.innerHTML='<h2 tabindex="-1">Bugünkü aracınızı seçin</h2><p>Bugünkü ekspertiz listesi · Örnek kayıtlar</p>'+choiceMarkup(list,'vehicle',vehicle?.id);
+      root.querySelectorAll('.choice button').forEach(input=>input.addEventListener('click',()=>{
         const nextVehicle=vehicles.find(item=>item.id===input.value);
         if(vehicle?.id!==nextVehicle.id) {role='';scores=[];}
         vehicle=nextVehicle;
-        $('next').disabled=false;
+        stage='role';
+        render();
       }));
     } else if(stage==='role') {
-      root.innerHTML='<p class="context">'+vehicle.model+' · '+vehicle.plate+'</p><h2 tabindex="-1">İşlemdeki tarafınız</h2>'+choiceMarkup([{id:'buyer',label:'Alıcı',detail:'Aracı satın alan taraf'},{id:'seller',label:'Satıcı',detail:'Aracı satan taraf'}],'role',role)+buttons(true,'Puanlamaya geç',!role);
-      root.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
+      root.innerHTML='<p class="context">'+vehicle.model+' · '+vehicle.plate+'</p><h2 tabindex="-1">İşlemdeki tarafınız</h2>'+choiceMarkup([{id:'buyer',label:'Alıcı',detail:'Aracı satın alan taraf'},{id:'seller',label:'Satıcı',detail:'Aracı satan taraf'}],'role',role)+buttons(true,'');
+      root.querySelectorAll('.choice button').forEach(input=>input.addEventListener('click',()=>{
         if(role!==input.value) scores=[];
         role=input.value;
-        $('next').disabled=false;
+        stage='question';
+        render();
       }));
     } else if(stage==='question') {
       const rows=criteria.map(([name, prompt], row) => {
@@ -269,7 +311,7 @@
         }).join('');
         return '<section class="criterion-row" data-row="'+row+'"><div><h3 id="criterion-'+row+'">'+name+'</h3><p>'+prompt+'</p></div><fieldset class="stars" aria-labelledby="criterion-'+row+'">'+radio+'</fieldset></section>';
       }).join('');
-      root.innerHTML='<p class="context">'+vehicle.model+' · '+(role==='buyer'?'Alıcı':'Satıcı')+'</p><h2 tabindex="-1">Şube deneyiminizi puanlayın</h2><p id="rating-progress" role="status"></p><div class="all-criteria">'+rows+'</div>'+buttons(true,'Puanlamayı kaydet',true);
+      root.innerHTML='<p class="context">'+vehicle.model+' · '+(role==='buyer'?'Alıcı':'Satıcı')+'</p><h2 tabindex="-1">Şube deneyiminizi puanlayın</h2><div class="score-row"><p id="rating-progress" role="status"></p><div class="live-average"><span>Ortalama</span><span id="live-average-value" aria-live="polite" aria-atomic="true"><span aria-hidden="true">—</span></span><small>/ 5</small></div></div><div class="all-criteria">'+rows+'</div>'+buttons(true,'Puanlamayı kaydet',true);
       root.querySelectorAll('.criterion-row').forEach((item,row)=>{
         item.querySelectorAll('input').forEach(input=>input.addEventListener('change',()=>{
           scores[row]=Number(input.value);
@@ -280,7 +322,10 @@
       });
       updateProgress();
     } else {
-      root.innerHTML='<span class="done-icon" aria-hidden="true">✓</span><h2 tabindex="-1">Değerlendirmeniz alındı</h2><p>'+ (saved==='memory'?'Örnek puanlama bu açık oturumda saklandı.':'Örnek puanlama bu tarayıcıya kaydedildi.')+'</p>'+buttons(false,'Yorumlara dön');
+      root.innerHTML='<div class="thanks"><span class="done-icon" aria-hidden="true">✓</span><h2 tabindex="-1">Teşekkür ederiz!</h2><p>Değerlendirmeniz alındı.</p><div class="thanks-meter" aria-hidden="true"></div>'+buttons(false,'Yorumlara dön')+'</div>';
+      thankYouTimer=setTimeout(()=>{
+        if(stage==='complete') next();
+      },3200);
     }
     $('back')?.addEventListener('click',back);
     $('next')?.addEventListener('click',next);
@@ -303,6 +348,25 @@
   function updateProgress() {
     const count=scores.filter(Boolean).length;
     $('next').disabled=count!==criteria.length;
+    const value=$('live-average-value');
+    const current=count?(scores.reduce((sum,score)=>sum+score,0)/count).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
+    const previous=value.dataset.value??'—';
+    if(previous!==current) {
+      value.setAttribute('aria-label',count?'Ortalama '+current+' / 5':'Henüz puan verilmedi');
+      value.dataset.value=current;
+      const slots=[...current].map((char,index)=>{
+        const slot=element('span',null,'score-digit');
+        slot.setAttribute('aria-hidden','true');
+        const prior=previous[index];
+        if(prior && prior!==char && !motionPreference.matches) {
+          slot.classList.add('rolling');
+          slot.append(element('span',prior,'score-digit-old'));
+        }
+        slot.append(element('span',char,'score-digit-new'));
+        return slot;
+      });
+      value.replaceChildren(...slots);
+    }
     $('rating-progress').textContent=count===criteria.length?'Tüm kriterler puanlandı.':count+' / '+criteria.length+' kriter puanlandı';
   }
   function back() {
@@ -311,9 +375,7 @@
     render();
   }
   function next() {
-    if(stage==='vehicle' && vehicle) stage='role';
-    else if(stage==='role' && role) stage='question';
-    else if(stage==='question' && scores.filter(Boolean).length===criteria.length) {
+    if(stage==='question' && scores.filter(Boolean).length===criteria.length) {
       if(!save()) return;
       stage='complete';
     } else if(stage==='complete') {
