@@ -1,3 +1,4 @@
+import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v=1';
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -7,13 +8,6 @@
     {id:'TRN-1236', model:'Toyota Corolla', plate:'16 DEM 036', time:'11:15'},
     {id:'TRN-1291', model:'Volkswagen Golf', plate:'16 DEM 091', time:'13:25'}
   ];
-  const googleEndpoint = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-business-oauth';
-  const publishableKey = 'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE';
-  const niluferBranch = 'branch-google-nilufer';
-  const niluferLocation = '13476693615171033693';
-  const deviceEndpoint = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/nilufer-screen-reviews';
-  const deviceStorage = 'ototr.nilufer.screen.session';
-  let erpClient;
   const ratings = {ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5};
   let lastReviewSync = null;
   const criteria = [
@@ -157,45 +151,6 @@
     reviewTransition=setTimeout(advance,915);
   }
   setInterval(cycleReviewRows,6200);
-  async function readDevice(deviceKey, signal) {
-    const response = await fetch(deviceEndpoint, {
-      signal, cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer',
-      headers:{ 'x-ototr-screen-key':deviceKey },
-    });
-    if (response.status === 401 || response.status === 403) throw new Error('Nilüfer ekran yetkisi geçersiz.', { cause:response.status });
-    if (!response.ok) throw new Error('Nilüfer yorum servisine ulaşılamadı.');
-    const payload = await response.json();
-    if (payload.branch !== 'nilufer' || !Number.isFinite(Date.parse(payload.updatedAt))) {
-      throw new Error('Nilüfer yorum kaynağı doğrulanamadı.');
-    }
-    return payload;
-  }
-
-  async function googleReviews(signal) {
-    const deviceKey = sessionStorage.getItem(deviceStorage);
-    if (deviceKey) return readDevice(deviceKey, signal);
-    let session = null;
-    if (location.origin === 'https://samivolkan.github.io') {
-      const { r: client } = await (erpClient ??= import('../saha-satis/assets/feedbackLoader-puddZXLE.js')
-        .catch(error => { erpClient = null; throw error; }));
-      const { data: auth } = await client.auth.getSession();
-      session = auth.session;
-    }
-    if (!session?.access_token) throw new Error('Canlı yorumlar için aynı tarayıcıda yetkili ERP oturumu açın.', { cause:401 });
-    const response = await fetch(googleEndpoint, {
-      method:'POST', signal, cache:'no-store', credentials:'omit',
-      headers:{ apikey:publishableKey, Authorization:'Bearer ' + session.access_token, 'Content-Type':'application/json' },
-      body:JSON.stringify({ action:'sync_reviews', branch_ids:[niluferBranch] }),
-    });
-    if (response.status === 401) throw new Error('ERP oturumu sona erdi. ERP’ye yeniden giriş yapın.', { cause:401 });
-    if (response.status === 403) throw new Error('Bu ERP hesabının Google yorumlarını okuma yetkisi yok.', { cause:403 });
-    if (!response.ok) throw new Error('Google yorum servisine ulaşılamadı.');
-    const payload = await response.json();
-    const branch = payload.branches?.find(item => item.branch_id === niluferBranch && String(item.location_id) === niluferLocation);
-    if (!branch || branch.pagination_complete !== true) throw new Error('Nilüfer Google yorumları eksiksiz alınamadı. ERP’de Google bağlantısını kontrol edin.');
-    return { ...branch, branch:'nilufer', updatedAt:new Date().toISOString() };
-  }
-
   async function updateReviews() {
     const status = $('review-status');
     try {

@@ -1,3 +1,35 @@
+import { googleReviews } from '../sunum-32-ekran-v2/nilufer-google.mjs?v=1';
+
+const googleSummary = document.querySelector('#branch-google-summary');
+const scoreFormat = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const countFormat = new Intl.NumberFormat('tr-TR');
+let lastGoogleSummary = '';
+
+async function refreshGoogleSummary() {
+  try {
+    const { averageRating, totalReviewCount } = await googleReviews(AbortSignal.timeout(20000));
+    const score = Number(averageRating);
+    const count = Number(totalReviewCount);
+    if (!(score >= 1 && score <= 5 && Number.isSafeInteger(count) && count > 0)) {
+      throw new Error('Nilüfer Google özeti eksik.');
+    }
+    lastGoogleSummary = scoreFormat.format(score) + ' · ' + countFormat.format(count) + ' yorum';
+    googleSummary.textContent = lastGoogleSummary;
+  } catch (error) {
+    if ([401, 403].includes(error.cause)) {
+      lastGoogleSummary = '';
+      googleSummary.textContent = 'Google verisi için ekran bağlantısı gerekli';
+    } else {
+      googleSummary.textContent = lastGoogleSummary
+        ? lastGoogleSummary + ' · Son alınan'
+        : 'Google verisi alınamadı';
+    }
+  }
+}
+
+refreshGoogleSummary();
+setInterval(refreshGoogleSummary, 5 * 60 * 1000);
+
 import {createDemo} from './branch-operations-model.mjs';
 import {customerView,customerTestView} from './customer-tv-model.mjs';
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
