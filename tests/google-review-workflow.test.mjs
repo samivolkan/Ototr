@@ -4,6 +4,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { webcrypto, randomUUID } from 'node:crypto';
 import vm from 'node:vm';
 import test from 'node:test';
+import { reviewHandoffs } from '../ajan-ofisi/office-handoff-model.mjs';
 import { edgeSource } from './helpers/edge-source.mjs';
 
 // Real Edge Function handler, isolated from the network and all live credentials.
@@ -1130,4 +1131,29 @@ test('accepted replacement consults Google moderation despite a stale direct rep
     assert.equal(result.data.item.review_snapshot.verification_source, 'reviews.list');
     assert.equal(f.state.putCount, 0);
   }
+});
+
+test('review queue hands the same record and current draft version to the coordinator', async () => {
+  const f = workflowFixture();
+  const draft = await saveDraft(f);
+  const queue = async () => {
+    const result = await f.request({ action: 'workflow_list', branch_id: BRANCH });
+    assert.equal(result.status, 200);
+    return reviewHandoffs(result.data.items);
+  };
+
+  const [first] = await queue();
+  assert.equal(first.recordId, draft.id);
+  assert.equal(first.version, draft.version);
+  assert.equal(first.to, 'COO');
+
+  const revised = await saveDraft(f, {
+    item_id: draft.id, expected_version: draft.version, reply_text: 'Düzeltilen örnek yanıt.',
+  });
+  const [current] = await queue();
+  assert.equal(current.id, first.id);
+  assert.equal(current.version, revised.version);
+  assert.equal(revised.version, draft.version + 1);
+  assert.equal((await f.request(publishBody(draft))).status, 409);
+  assert.equal(f.state.putCount, 0);
 });
