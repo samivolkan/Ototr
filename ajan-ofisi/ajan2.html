@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajan2 · Yorum devri provası · OTOTR</title>
+  <link rel="stylesheet" href="ajan2.css">
+  <script type="module" src="ajan2.mjs"></script>
+</head>
+<body>
+  <header><nav aria-label="Ajan Ofisi"><a href="./">Ajan Ofisi</a><a href="review-specialist.html">Yorum Uzmanı</a></nav></header>
+  <main>
+    <h1>Ajan2</h1>
+    <p>Yorum devri provası · Nilüfer</p>
+    <p>Örnek görevle çalışır. Roller simüle edilir ve kayıtlar sayfa açıkken tutulur.</p>
+    <section aria-labelledby="task-title">
+      <h2 id="task-title">Örnek yorum görevi</h2>
+      <dl>
+        <div><dt>Görev ve taslak sürümü</dt><dd id="task"></dd></div>
+        <div><dt>Ajan2 kararı</dt><dd id="status" role="status"></dd></div>
+      </dl>
+      <blockquote id="draft"></blockquote>
+      <div id="actions" class="actions" aria-label="Prova adımları"></div>
+      <noscript><p>Prova için JavaScript'i etkinleştirin.</p></noscript>
+    </section>
+    <section aria-labelledby="evidence-title">
+      <h2 id="evidence-title">İşlem kayıtları</h2>
+      <p id="empty">Henüz işlem kaydı yok.</p>
+      <ol id="events"></ol>
+    </section>
+  </main>
+</body>
+</html>
