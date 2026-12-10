@@ -4262,6 +4262,10 @@ function ComplaintExecutiveSummary(){
     {label:'İtibar riski',value:reputation,note:'Google / sosyal',tone:reputation?'amber':'green'}
   ],insight:`En yüksek risk: ${highest.branch||'Şikayet merkezi'} · ${highest.type||'Açık dosya'} · ${fmtTL(totalRisk)} potansiyel etki`,next:'Kritik şikayetler kalite, hukuk ve kriz eşiğiyle birlikte takip edilir.',icon:'message-circle-warning'});
 }
+function complaintTone(text){
+  return text==='P0'||text==='Yüksek'||text==='Aşıldı'||text==='CEO takip'||text==='Riskli' ? 'b-red' : text==='P1'||text==='Kritik'||text==='Orta'||text==='Hukuk incelemesinde'||text==='Şube savunması bekleniyor'||text==='Yeniden açıldı' ? 'b-amber' : text==='P2'||text==='İçinde'||text==='Takipte'||text==='Kalite incelemesinde'||text==='İncelemede'||text==='Müşteriye dönüş yapıldı' ? 'b-blue' : 'b-green';
+}
+function complaintBadge(text){ return `<span class="badge ${complaintTone(text)}">${googleEsc(String(text??'—'))}</span>`; }
 function DashboardComplaintCeoPanel(){
   const c=complaintCenter(), rows=c.complaintTickets||[];
   const open=rows.filter(x=>x.status!=='Kapandı').length;
