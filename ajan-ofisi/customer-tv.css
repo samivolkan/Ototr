@@ -28,3 +28,5 @@
 .step.current::after{animation:tv-stage-arrow 1s ease-in-out infinite alternate}
 @keyframes tv-stage-arrow{from{transform:translate(0,-50%)}to{transform:translate(3px,-50%)}}
 @media(prefers-reduced-motion:reduce){.step.current::after{animation:none}}
+.customer-home{justify-self:start;display:inline-flex;border-radius:5px}
+.customer-home:hover,.customer-home:focus-visible{outline:2px solid #83d9ee;outline-offset:4px}
