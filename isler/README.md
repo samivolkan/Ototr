@@ -1,5 +1,7 @@
 # TASK2 · OTOTR Görev ve Proje Merkezi
 
+[Birimler arası görev atama ve kurulum kılavuzu](./ORG-ROUTING.md)
+
 TASK2, Gr8r Studio görev arayüzünü OTOTR ERP içine taşır. Sayfa Türkçedir; mevcut ERP oturumunu kullanır ve görev/proje çalışma alanını Supabase PostgreSQL'de şube kapsamında saklar. `/isler/` eski görev sayfası yerine yeni uygulamaya yönlenir. Görev verisi tarayıcı `localStorage`'ına yazılmaz.
 
 ## Yapı

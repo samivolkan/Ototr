@@ -66,9 +66,13 @@ try { workspace = await startWorkspace(); }
 catch (error) { renderErpLogin(); toast(error.message || 'ERP görev alanı açılamadı.', { kind: 'err' }); }
 document.documentElement.lang = 'tr';
 document.title = 'OTOTR · Görevler';
-if (!workspace.authenticated && !workspace.demo) renderErpLogin();
+if (!workspace?.authenticated && !workspace?.demo) renderErpLogin();
 else {
   A.signOut = leaveWorkspace;
+  if (!workspace.demo) A.orgRouting = async () => {
+    try { await (await import('./features/org-routing.js')).openOrgRouting(); }
+    catch (error) { toast(error.message || 'Birimler arası işler açılamadı.', { kind: 'err' }); }
+  };
   if (!workspace.demo && 'serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
   window.addEventListener('task2-save-error', e => toast(e.detail, { kind: 'err' }));
   (function init() {

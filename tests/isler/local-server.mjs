@@ -2,10 +2,15 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {fixture,sample,actors} from './fixture.mjs';
+import {fixture,sample,actors,installOrg,orgCall} from './fixture.mjs';
 import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const {db,call,workspace}=await fixture();
+await installOrg(db);
+const hq='30000000-0000-0000-0000-000000000001', dealer='30000000-0000-0000-0000-000000000002';
+await db.query("insert into app_private.task2_org_units(id,parent_id,name,kind) values ($1,null,'Test Genel Merkez','headquarters'),($2,$1,'Test Bayi','dealer')",[hq,dealer]);
+await db.query("insert into app_private.task2_org_members values ($1,$2,'manage'),($3,$4,'manage')",[hq,actors.admin,dealer,actors.worker]);
+await db.query('insert into app_private.task2_org_config_admins values ($1)', [actors.admin]);
 await call('worker','POST','isler',null,{...sample(),due:new Date().toISOString().slice(0,10),title:'Yerel kontrol işi'});
 const port=43824,origin='http://127.0.0.1:'+port;
 const actorFor=token=>{const raw=token.replace(/^Bearer\s+/,'');if(actors[raw])return raw;try{const sub=JSON.parse(Buffer.from(raw.split('.')[1],'base64url').toString()).sub;return Object.entries(actors).find(([,id])=>id===sub)?.[0]||''}catch{return ''}};
@@ -26,6 +31,14 @@ const server=http.createServer(async(req,res)=>{
       if(!actors[name] || (url.pathname.endsWith('/token')&&body.password!=='local-test-only')){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'}));return}
       const user={id:actors[name],email:name+'@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{}};
       res.setHeader('Content-Type','application/json');res.end(JSON.stringify(url.pathname.endsWith('/user')?user:{access_token:name,refresh_token:name,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));return;
+    }
+    if(['/rest/v1/rpc/task2_org_action','/rest/v1/rpc/task2_org_config'].includes(url.pathname) && req.method==='POST'){
+      const chunks=[];for await(const chunk of req)chunks.push(chunk);
+      const {p_action,p_data}=JSON.parse(Buffer.concat(chunks).toString());
+      res.setHeader('Content-Type','application/json');
+      try {res.end(JSON.stringify(await orgCall(db,actorFor(req.headers.authorization||''),p_action,p_data,'authenticated',url.pathname.endsWith('_config'))));}
+      catch(error){res.statusCode=error.code==='42501'?403:400;res.end(JSON.stringify({code:error.code,message:error.message}));}
+      return;
     }
     if(url.pathname.startsWith('/api/')){
       const chunks=[];for await(const chunk of req)chunks.push(chunk);

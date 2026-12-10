@@ -106,6 +106,7 @@ export function renderSidebar() {
         ${sItem('overview', 'Overview', 'layout-dashboard')}
         ${sItem('projects', 'Projects', 'folder-kanban')}
         ${sItem('tasks', 'Tasks', 'list-checks')}
+        ${new URLSearchParams(location.search).has('demo') ? '' : sItem('org-routing', 'Birimler arası işler', 'users', { act: 'orgRouting' })}
         ${sItem('calendar', 'Calendar', 'calendar')}
         ${sItem('timeline', 'Timeline', 'chart-gantt')}
         ${sItem('members', 'Members', 'users')}

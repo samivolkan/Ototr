@@ -225,3 +225,11 @@ const handoffs = createHandoffService({
 export const readTaskHandoff = id => handoffs.read(id);
 export const advanceTaskHandoff = (id, action, payload) => handoffs.act(id, action, payload);
 export const taskHandoffCurrent = id => handoffs.current(id);
+
+export async function orgTaskAction(action, payload = {}, configure = false) {
+  if (!session || new URLSearchParams(location.search).has('demo')) throw Error('Aktif ERP oturumu gerekli.');
+  const { data, error } = await client.rpc(configure ? 'task2_org_config' : 'task2_org_action', { p_action: action, p_data: payload });
+  if (!error) return data;
+  if (error.code === 'PGRST202') throw Error('Birimler arası görev servisi bu ortamda henüz etkin değil.');
+  throw Error(error.message || 'Birimler arası görev işlemi tamamlanamadı.');
+}
