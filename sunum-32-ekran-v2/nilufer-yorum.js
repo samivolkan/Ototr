@@ -240,6 +240,7 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
   function show(mode) {
     clearTimeout(thankYouTimer);
     const rate=mode==='rate';
+    document.body.classList.toggle('rating-open',rate);
     const hero=$('hero');
     if(rate) hero.style.setProperty('--review-panel-height',hero.getBoundingClientRect().height+'px');
     else hero.style.removeProperty('--review-panel-height');
@@ -249,7 +250,10 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
     $('show-reviews').setAttribute('aria-pressed',String(!rate));
     $('show-rating').setAttribute('aria-pressed',String(rate));
     updateRatingAvailability();
-    if (rate) render(); else renderReviewRows();
+    if (rate) {
+      render();
+      if(matchMedia('(max-width:650px), (max-width:950px) and (max-height:500px)').matches)$('rating-screen').scrollIntoView({block:'start'});
+    } else renderReviewRows();
   }
   function choiceMarkup(items,name,chosen) {
     return '<div class="choices">' + items.map(item=>

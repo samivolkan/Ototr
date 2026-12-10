@@ -44,7 +44,13 @@ let index = Math.max(0, requestedIndex);
 let paused = requestedIndex >= 0;
 let nextAt = Date.now() + 12000, hideTimer;
 if (paused) $('#pause').textContent = 'Devam et';
-function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#tv').style.transform=`translate(-50%,-50%) scale(${scale})`;}
+const mobileLayout = matchMedia('(max-width:650px), (max-width:950px) and (max-height:500px)');
+function fit(){
+  const tv=$('#tv');
+  if(mobileLayout.matches){tv.style.removeProperty('transform');return;}
+  const scale=Math.min(innerWidth/1920,innerHeight/1080);
+  tv.style.transform=`translate(-50%,-50%) scale(${scale})`;
+}
 function render(){const c=customerView(cases[index]);$('#plate').textContent=c.plate;$('#status').textContent=c.status;$('#message').textContent=c.message;$('#statusPanel').classList.toggle('ready',c.ready);$('#percent').textContent=c.reportPct===null?'—':'%'+c.reportPct;$('#fill').style.width=(c.reportPct??0)+'%';if(c.reportPct===null)$('#progress').removeAttribute('aria-valuenow');else $('#progress').setAttribute('aria-valuenow',c.reportPct);$('#elapsed').textContent=c.elapsedMinutes===null?'—':c.elapsedMinutes+' dk';renderSteps(c.steps);$('#queue').innerHTML=cases.map((c,i)=>{const v=customerView(c);return `<button data-car="${i}" class="${i===index?'selected':''} ${v.ready?'is-ready':''}" aria-pressed="${i===index}"><strong>${esc(v.plate)}</strong><span>${v.ready?'Sunuma hazır':v.status==='Raporunuz son kontrolde'?'Son kontrol':'Ekspertiz sürüyor'}</span></button>`;}).join('');renderStationProgress(cases[index]);renderReviewLink(cases[index]);renderDetail();}
 function renderReviewLink(vehicle) {
   const review = document.querySelector('.branch-actions a');
@@ -98,10 +104,10 @@ function pause(){paused=!paused;$('#pause').textContent=paused?'Devam et':'Durak
 function showControls(){document.body.classList.add('controls-visible');clearTimeout(hideTimer);hideTimer=setTimeout(()=>document.body.classList.remove('controls-visible'),4500);}
 async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{$('#controlStatus').textContent='Tarayıcının tam ekran menüsünü veya F11 tuşunu kullanın.';setTimeout(()=>$('#controlStatus').textContent='',6000);}}
 $('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);$('#pause').onclick=pause;$('#fullscreen').onclick=fullscreen;
-$('#queue').onclick=e=>{const b=e.target.closest('[data-car]');if(!b)return;detail=null;index=Number(b.dataset.car);nextAt=Date.now()+12000;render();};
+$('#queue').onclick=e=>{const b=e.target.closest('[data-car]');if(!b)return;detail=null;index=Number(b.dataset.car);if(mobileLayout.matches&&!paused)pause();nextAt=Date.now()+12000;render();};
 addEventListener('keydown',e=>{showControls();if(e.key==='Escape'&&detail){closeDetail();return;}if(e.target.closest('button,a,input,select'))return;if(e.key==='ArrowRight'){e.preventDefault();move(1);}if(e.key==='ArrowLeft'){e.preventDefault();move(-1);}if(e.code==='Space'){e.preventDefault();pause();}if(e.key.toLowerCase()==='f')fullscreen();});addEventListener('pointermove',showControls);addEventListener('pointerdown',showControls);addEventListener('resize',fit);document.addEventListener('visibilitychange',()=>{nextAt=Date.now()+12000;});
 setInterval(()=>{if(document.hidden)return;if(!paused&&!detail&&Date.now()>=nextAt)move(1);const c=customerView(cases[index]);$('#elapsed').textContent=c.elapsedMinutes===null?'—':c.elapsedMinutes+' dk';},1000);fit();render();
 
 function renderDetail(){document.querySelectorAll('[data-test]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.test===detail)));const view=detail?customerTestView(cases[index],detail):null;$('#statusPanel').classList.toggle('test-open',!!view);$('#testDetail').hidden=!view;$('#rotation').textContent=view?'Test detayı açık · araç sabit':paused?'Seçili araç gösteriliyor':'Araçlar 12 saniyede bir değişir';if(!view)return;$('#testDetail').innerHTML=`<button id="closeTest">← Araç durumuna dön</button><h2>${esc(view.title)}</h2><p class="test-plate">${esc(view.plate)}</p><div class="current-test"><small>ŞU ANKİ TEST</small><strong>${esc(view.current)}</strong></div><p class="test-count">${view.done??'—'} / ${view.total??'—'} kontrol tamamlandı · ${view.pct===null?'—':'%'+view.pct}</p><ul>${view.completed.map(label=>'<li>'+esc(label)+'</li>').join('')}</ul><p class="test-note">Örnek test kaydı. Teknik sonuçlar rapor sunumunda paylaşılır.</p>`;$('#closeTest').onclick=closeDetail;}
 function closeDetail(){detail=null;nextAt=Date.now()+12000;renderDetail();}
-document.querySelectorAll('[data-test]').forEach(button=>button.onclick=()=>{detail=button.dataset.test;renderDetail();$('#closeTest').focus();});
+document.querySelectorAll('[data-test]').forEach(button=>button.onclick=()=>{detail=button.dataset.test;renderDetail();$('#closeTest').focus();if(mobileLayout.matches)$('#testDetail').scrollIntoView({block:'start'});});
