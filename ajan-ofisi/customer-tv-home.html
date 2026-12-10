@@ -395,7 +395,14 @@ body[data-layout=landscape] main{max-width:1600px}
 }
 
 .scan-frame{position:relative;width:100%;max-width:540px;justify-self:center;overflow:hidden;border-radius:18px}
-.scan-frame .scan-vehicle{max-width:none;filter:grayscale(1)}
+/* Kaynak görseldeki sabit tarama izini kadrajdan çıkar. */
+.scan-frame .scan-vehicle{position:relative;max-width:none;filter:grayscale(1)}
+.scan-frame .scan-vehicle::before,.scan-frame .scan-vehicle::after{
+ content:'';position:absolute;inset:0;background:inherit;border-radius:inherit
+}
+.scan-frame .scan-vehicle::before{clip-path:inset(0 37% 0 0);background-position-x:48.3%}
+.scan-frame .scan-vehicle::after{mask-image:linear-gradient(to right,transparent 59%,#000 61.5%);background-position-x:50.5%}
+
 .scan-beam{display:none;position:absolute;inset:7% auto 7% 10%;width:3px;border-radius:3px;background:#fa2340;box-shadow:0 0 12px 4px #ed123f87;pointer-events:none}
 .is-scanning .scan-beam{display:block;animation:vehicle-sweep 3.1s ease-in-out infinite alternate}
 @keyframes vehicle-sweep{from{left:10%}to{left:90%}}
