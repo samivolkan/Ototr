@@ -213,3 +213,4 @@ body[data-interface=dark] #hero{background:linear-gradient(135deg,#090f21,#1c2e4
 @media (min-width:760px){
   body[data-orientation=landscape] #rating-screen{align-self:stretch}
 }
+.tv-return{display:inline-flex;border-radius:8px}.tv-return:hover,.tv-return:focus-visible{outline:2px solid #2c60b5;outline-offset:3px}
