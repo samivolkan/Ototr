@@ -45,7 +45,17 @@ let paused = requestedIndex >= 0;
 let nextAt = Date.now() + 12000, hideTimer;
 if (paused) $('#pause').textContent = 'Devam et';
 function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#tv').style.transform=`translate(-50%,-50%) scale(${scale})`;}
-function render(){const c=customerView(cases[index]);$('#plate').textContent=c.plate;$('#status').textContent=c.status;$('#message').textContent=c.message;$('#statusPanel').classList.toggle('ready',c.ready);$('#percent').textContent=c.reportPct===null?'—':'%'+c.reportPct;$('#fill').style.width=(c.reportPct??0)+'%';if(c.reportPct===null)$('#progress').removeAttribute('aria-valuenow');else $('#progress').setAttribute('aria-valuenow',c.reportPct);$('#elapsed').textContent=c.elapsedMinutes===null?'—':c.elapsedMinutes+' dk';$('#steps').innerHTML=c.steps.map((s,i)=>`<div class="step ${s.done?'done':''}"><span class="number">${i+1}</span><div><strong>${esc(s.title)}</strong><b>${esc(s.value)}</b></div></div>`).join('');$('#queue').innerHTML=cases.map((c,i)=>{const v=customerView(c);return `<button data-car="${i}" class="${i===index?'selected':''} ${v.ready?'is-ready':''}" aria-pressed="${i===index}"><strong>${esc(v.plate)}</strong><span>${v.ready?'Sunuma hazır':v.status==='Raporunuz son kontrolde'?'Son kontrol':'Ekspertiz sürüyor'}</span></button>`;}).join('');renderDetail();}
+function render(){const c=customerView(cases[index]);$('#plate').textContent=c.plate;$('#status').textContent=c.status;$('#message').textContent=c.message;$('#statusPanel').classList.toggle('ready',c.ready);$('#percent').textContent=c.reportPct===null?'—':'%'+c.reportPct;$('#fill').style.width=(c.reportPct??0)+'%';if(c.reportPct===null)$('#progress').removeAttribute('aria-valuenow');else $('#progress').setAttribute('aria-valuenow',c.reportPct);$('#elapsed').textContent=c.elapsedMinutes===null?'—':c.elapsedMinutes+' dk';$('#steps').innerHTML=c.steps.map((s,i)=>`<div class="step ${s.done?'done':''}"><span class="number">${i+1}</span><div><strong>${esc(s.title)}</strong><b>${esc(s.value)}</b></div></div>`).join('');$('#queue').innerHTML=cases.map((c,i)=>{const v=customerView(c);return `<button data-car="${i}" class="${i===index?'selected':''} ${v.ready?'is-ready':''}" aria-pressed="${i===index}"><strong>${esc(v.plate)}</strong><span>${v.ready?'Sunuma hazır':v.status==='Raporunuz son kontrolde'?'Son kontrol':'Ekspertiz sürüyor'}</span></button>`;}).join('');renderStationProgress(cases[index]);renderDetail();}
+function renderStationProgress(vehicle) {
+  document.querySelectorAll('[data-test]').forEach(button => {
+    const station = customerTestView(vehicle, button.dataset.test);
+    const badge = button.querySelector('[data-station-progress]');
+    badge.textContent = station?.pct == null ? '—' : '%' + station.pct;
+    button.setAttribute('aria-label', (station?.title || badge.parentElement.firstChild.textContent.trim()) +
+      (station?.pct == null ? ' · İlerleme bilgisi yok' : ' · Yüzde ' + station.pct + ' tamamlandı') +
+      ' · Test ayrıntılarını aç');
+  });
+}
 function move(delta){detail=null;index=(index+delta+cases.length)%cases.length;nextAt=Date.now()+12000;render();}
 function pause(){paused=!paused;$('#pause').textContent=paused?'Devam et':'Duraklat';$('#rotation').textContent=paused?'Seçili araç gösteriliyor':'Araçlar 12 saniyede bir değişir';nextAt=Date.now()+12000;}
 function showControls(){document.body.classList.add('controls-visible');clearTimeout(hideTimer);hideTimer=setTimeout(()=>document.body.classList.remove('controls-visible'),4500);}
