@@ -214,3 +214,5 @@ body[data-interface=dark] #hero{background:linear-gradient(135deg,#090f21,#1c2e4
   body[data-orientation=landscape] #rating-screen{align-self:stretch}
 }
 .tv-return{display:inline-flex;border-radius:8px}.tv-return:hover,.tv-return:focus-visible{outline:2px solid #2c60b5;outline-offset:3px}
+.choice button:disabled,#show-rating:disabled{opacity:.65;cursor:default}
+.choice button:disabled small{color:#285542;font-weight:700}

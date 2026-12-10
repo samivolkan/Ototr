@@ -8,6 +8,16 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
     {id:'TRN-1236', model:'Toyota Corolla', plate:'16 DEM 036', time:'11:15'},
     {id:'TRN-1291', model:'Volkswagen Golf', plate:'16 DEM 091', time:'13:25'}
   ];
+  // Bağlantıda yalnızca bilinen örnek iş emri kimliği kabul edilir.
+  const linkedVehicles = {
+    'demo-0':{id:'demo-0',model:'Renault Clio',plate:'16 OTR 260'},
+    'demo-1':{id:'demo-1',model:'Fiat Egea',plate:'16 OTR 420'},
+    'demo-2':{id:'demo-2',model:'Toyota Corolla',plate:'16 OTR 515'}
+  };
+  const query = new URLSearchParams(location.search);
+  const requestedVehicle = query.get('vehicle');
+  const linkedVehicle = Object.hasOwn(linkedVehicles, requestedVehicle) ? linkedVehicles[requestedVehicle] : null;
+  const participants = ['buyer','seller'];
   const ratings = {ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5};
   let lastReviewSync = null;
   const criteria = [
@@ -21,9 +31,9 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
   const labels = ['Çok düşük','Düşük','Orta','İyi','Çok iyi'];
   const storageKey = 'ototr.nilufer.rating.preview.v1';
   const day = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
-  let stage = 'vehicle', vehicle = null, role = '', scores = [], saved = false;
-  let inMemory = [];
+  let stage = 'vehicle', vehicle = null, role = '', scores = [];
   let thankYouTimer;
+  let submitting=false;
   const starsText = rating => '★'.repeat(rating) + '☆'.repeat(5-rating);
   function element(tag, text, className) {
     const el=document.createElement(tag);
@@ -68,13 +78,10 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
   let reviewFilter='featured';
   function visibleReviews() {
     if(reviewFilter==='buyer'||reviewFilter==='seller') {
-      let records=inMemory;
-      try { records=JSON.parse(localStorage.getItem(storageKey)||'[]'); } catch {}
-      if(!Array.isArray(records)) records=inMemory;
-      return records.filter(row=>row?.role===reviewFilter && row.date===day() && Array.isArray(row.scores))
+      return todayRecords().filter(row=>row?.role===reviewFilter && row.date===day() && Array.isArray(row.scores))
         .map(row=>{
           const stars=Math.round(row.scores.reduce((sum,n)=>sum+n,0)/row.scores.length);
-          return {starRating:Object.keys(ratings)[stars-1], reviewer:{displayName:vehicles.find(v=>v.id===row.vehicle)?.plate||'Araç'}, createTime:row.date, participant:row.role, comment:'Şube puanı '+stars+' / 5 · Örnek kayıt'};
+          return {starRating:Object.keys(ratings)[stars-1], reviewer:{displayName:(linkedVehicles[row.vehicle]||vehicles.find(v=>v.id===row.vehicle))?.plate||'Araç'}, createTime:row.date, participant:row.role, comment:'Şube puanı '+stars+' / 5 · Örnek kayıt'};
         }).reverse();
     }
     return reviewRows.filter(row=>reviewFilter==='featured'?ratings[row.starRating]>=4:ratings[row.starRating]===Number(reviewFilter));
@@ -210,7 +217,25 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
   updateReviews();
   setInterval(updateReviews,300000);
   function reset() {
-    stage='vehicle'; vehicle=null; role=''; scores=[]; saved=false;
+    stage=linkedVehicle?'role':'vehicle'; vehicle=linkedVehicle; role=''; scores=[];
+  }
+  function todayRecords() {
+    let records=[];
+    try {
+      const stored=JSON.parse(localStorage.getItem(storageKey)||'[]');
+      if(Array.isArray(stored)) records=stored;
+    } catch {}
+    const today=day();
+    return records.filter(record=>record?.date===today);
+  }
+  function rated(currentVehicle, participant, records=todayRecords()) {
+    return records.some(record=>record.vehicle===currentVehicle.id && record.role===participant);
+  }
+  function updateRatingAvailability() {
+    const button=$('show-rating');
+    const disabled=Boolean(linkedVehicle&&participants.every(participant=>rated(linkedVehicle,participant)));
+    button.disabled=disabled;
+    button.textContent=disabled?'✓ Şube puanlaması tamamlandı':linkedVehicle?'✦ Şubeyi Puanla':'✦ Şubeyi Puanla (Plaka ile)';
   }
   function show(mode) {
     clearTimeout(thankYouTimer);
@@ -223,11 +248,12 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
     $('google-profile').hidden=rate;
     $('show-reviews').setAttribute('aria-pressed',String(!rate));
     $('show-rating').setAttribute('aria-pressed',String(rate));
+    updateRatingAvailability();
     if (rate) render(); else renderReviewRows();
   }
   function choiceMarkup(items,name,chosen) {
     return '<div class="choices">' + items.map(item=>
-      '<div class="choice"><button type="button" id="'+name+'-'+item.id+'" value="'+item.id+'" data-selected="'+(chosen===item.id)+'"><strong>'+item.label+'</strong>'+
+      '<div class="choice"><button type="button" id="'+name+'-'+item.id+'" value="'+item.id+'" data-selected="'+(chosen===item.id)+'" '+(item.disabled?'disabled':'')+'><strong>'+item.label+'</strong>'+
       (item.plate?'<span class="vehicle-meta"><span class="vehicle-plate"><span aria-hidden="true">TR</span><b>'+item.plate+'</b></span><small>'+item.detail+'</small></span>':'<small>'+item.detail+'</small>')+
       '</button></div>').join('') + '</div>';
   }
@@ -251,7 +277,14 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
         render();
       }));
     } else if(stage==='role') {
-      root.innerHTML='<p class="context">'+vehicle.model+' · '+vehicle.plate+'</p><h2 tabindex="-1">İşlemdeki tarafınız</h2>'+choiceMarkup([{id:'buyer',label:'Alıcı',detail:'Aracı satın alan taraf'},{id:'seller',label:'Satıcı',detail:'Aracı satan taraf'}],'role',role)+buttons(true,'');
+      const completed=todayRecords();
+      const options=[
+        {id:'buyer',label:'Alıcı',detail:'Aracı satın alan taraf'},
+        {id:'seller',label:'Satıcı',detail:'Aracı satan taraf'}
+      ].map(item=>rated(vehicle,item.id,completed)?{...item,detail:'✓ Puanlama tamamlandı',disabled:true}:item);
+      const done=options.every(item=>item.disabled);
+      root.innerHTML='<p class="context">'+vehicle.model+' · '+vehicle.plate+'</p><h2 tabindex="-1">İşlemdeki tarafınız</h2>'+
+        choiceMarkup(options,'role',role)+(done?'<p>Alıcı ve satıcı puanlamalarını tamamladı.</p>':'')+buttons(true,'');
       root.querySelectorAll('.choice button').forEach(input=>input.addEventListener('click',()=>{
         if(role!==input.value) scores=[];
         role=input.value;
@@ -325,43 +358,81 @@ import { deviceStorage, googleReviews, readDevice } from './nilufer-google.mjs?v
     $('rating-progress').textContent=count===criteria.length?'Tüm kriterler puanlandı.':count+' / '+criteria.length+' kriter puanlandı';
   }
   function back() {
+    if(stage==='role'&&linkedVehicle){reset();show('reviews');return;}
     if(stage==='role') stage='vehicle';
     else if(stage==='question') stage='role';
     render();
   }
-  function next() {
+  async function next() {
     if(stage==='question' && scores.filter(Boolean).length===criteria.length) {
-      if(!save()) return;
-      stage='complete';
+      if(submitting)return;
+      submitting=true;
+      $('next').disabled=true;
+      try {
+        const record={date:day(),vehicle:vehicle.id,role,scores:[...scores]};
+        const persist=()=>save(record);
+        const result=navigator.locks
+          ?await navigator.locks.request(storageKey,persist)
+          :persist();
+        // Kullanıcı kayıt beklerken sayfada başka bir adıma geçmiş olabilir.
+        if(stage!=='question'||vehicle?.id!==record.vehicle||role!==record.role)return;
+        if(result==='duplicate'){
+          stage='role';scores=[];render();
+          $('error').textContent='Bu işlem tarafı için puanlama zaten tamamlandı.';
+          return;
+        }
+        if(result==='failed'){
+          $('error').textContent='Değerlendirme kaydedilemedi. Tekrar deneyin.';
+          $('next').disabled=false;
+          return;
+        }
+        stage='complete';
+        updateRatingAvailability();
+      } catch {
+        $('error').textContent='Değerlendirme kaydedilemedi. Tekrar deneyin.';
+        if($('next'))$('next').disabled=false;
+        return;
+      } finally {
+        submitting=false;
+      }
     } else if(stage==='complete') {
       reset();
       show('reviews');
-      $('show-reviews').focus();
+      ( $('show-rating').disabled ? $('show-reviews') : $('show-rating') ).focus();
       return;
     }
     render();
   }
-  function save() {
-    if(saved || !vehicle || !role || criteria.some((_,i)=>!Number.isInteger(scores[i])||scores[i]<1||scores[i]>5)) return false;
-    let records=inMemory;
+  function save(record) {
+    const records=todayRecords();
+    if(records.some(item=>item.date===record.date&&item.vehicle===record.vehicle&&item.role===record.role))return 'duplicate';
     try {
-      const value=JSON.parse(localStorage.getItem(storageKey)||'[]');
-      if(Array.isArray(value)) records=value;
-    } catch {}
-    const today=day();
-    records=records.filter(record=>record?.date===today);
-    if(records.some(record=>record.vehicle===vehicle.id && record.role===role)) {
-      $('error').textContent='Bu araç ve işlem tarafı için bugün puan kaydedilmiş.';
-      return false;
+      localStorage.setItem(storageKey,JSON.stringify([...records,record]));
+      return 'saved';
+    } catch {
+      return 'failed';
     }
-    const record={date:today,vehicle:vehicle.id,role,scores:[...scores]};
-    inMemory=[...records,record];
-    try {
-      localStorage.setItem(storageKey,JSON.stringify(inMemory));
-      saved=true;
-    } catch { saved='memory'; }
-    return true;
   }
+  if(linkedVehicle){
+    reset();
+    const destination=new URL(query.get('from')==='home'
+      ?'../ajan-ofisi/customer-tv-home.html'
+      :'../ajan-ofisi/customer-tv.html',location.href);
+    destination.searchParams.set('vehicle',linkedVehicle.id);
+    const logo=document.querySelector('.tv-return');
+    logo.href=destination.href;
+    logo.title=query.get('from')==='home'?'Müşteri ana ekranına dön':'Müşteri TV ekranına dön';
+    logo.setAttribute('aria-label',logo.title);
+  }
+  updateRatingAvailability();
+  addEventListener('pageshow',updateRatingAvailability);
+  if(linkedVehicle)setInterval(updateRatingAvailability,60000);
+  addEventListener('storage',event=>{
+    if(event.key===storageKey){
+      updateRatingAvailability();
+      if(stage==='role'&&!$('rating-screen').hidden)render();
+    }
+  });
   $('show-reviews').addEventListener('click',()=>{reset();show('reviews');});
   $('show-rating').addEventListener('click',()=>{if($('rating-screen').hidden)show('rate');});
   const fullscreen=$('full-screen');

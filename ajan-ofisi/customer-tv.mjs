@@ -45,7 +45,20 @@ let paused = requestedIndex >= 0;
 let nextAt = Date.now() + 12000, hideTimer;
 if (paused) $('#pause').textContent = 'Devam et';
 function fit(){const scale=Math.min(innerWidth/1920,innerHeight/1080);$('#tv').style.transform=`translate(-50%,-50%) scale(${scale})`;}
-function render(){const c=customerView(cases[index]);$('#plate').textContent=c.plate;$('#status').textContent=c.status;$('#message').textContent=c.message;$('#statusPanel').classList.toggle('ready',c.ready);$('#percent').textContent=c.reportPct===null?'—':'%'+c.reportPct;$('#fill').style.width=(c.reportPct??0)+'%';if(c.reportPct===null)$('#progress').removeAttribute('aria-valuenow');else $('#progress').setAttribute('aria-valuenow',c.reportPct);$('#elapsed').textContent=c.elapsedMinutes===null?'—':c.elapsedMinutes+' dk';renderSteps(c.steps);$('#queue').innerHTML=cases.map((c,i)=>{const v=customerView(c);return `<button data-car="${i}" class="${i===index?'selected':''} ${v.ready?'is-ready':''}" aria-pressed="${i===index}"><strong>${esc(v.plate)}</strong><span>${v.ready?'Sunuma hazır':v.status==='Raporunuz son kontrolde'?'Son kontrol':'Ekspertiz sürüyor'}</span></button>`;}).join('');renderStationProgress(cases[index]);renderDetail();}
+function render(){const c=customerView(cases[index]);$('#plate').textContent=c.plate;$('#status').textContent=c.status;$('#message').textContent=c.message;$('#statusPanel').classList.toggle('ready',c.ready);$('#percent').textContent=c.reportPct===null?'—':'%'+c.reportPct;$('#fill').style.width=(c.reportPct??0)+'%';if(c.reportPct===null)$('#progress').removeAttribute('aria-valuenow');else $('#progress').setAttribute('aria-valuenow',c.reportPct);$('#elapsed').textContent=c.elapsedMinutes===null?'—':c.elapsedMinutes+' dk';renderSteps(c.steps);$('#queue').innerHTML=cases.map((c,i)=>{const v=customerView(c);return `<button data-car="${i}" class="${i===index?'selected':''} ${v.ready?'is-ready':''}" aria-pressed="${i===index}"><strong>${esc(v.plate)}</strong><span>${v.ready?'Sunuma hazır':v.status==='Raporunuz son kontrolde'?'Son kontrol':'Ekspertiz sürüyor'}</span></button>`;}).join('');renderStationProgress(cases[index]);renderReviewLink(cases[index]);renderDetail();}
+function renderReviewLink(vehicle) {
+  const review = document.querySelector('.branch-actions a');
+  const destination = new URL(review.href);
+  destination.searchParams.set('vehicle', vehicle.id);
+  destination.searchParams.set('from', 'tv');
+  review.href = destination.href;
+  if (requestedIndex >= 0) {
+    const home = document.querySelector('.customer-home');
+    const url = new URL(home.href);
+    url.searchParams.set('vehicle', vehicle.id);
+    home.href = url.href;
+  }
+}
 function renderSteps(steps) {
   const current = steps.findIndex((step, index) => !step.done && (index < 3 || step.value === 'Sunumda'));
   $('#steps').innerHTML = steps.map((step, index) => {
