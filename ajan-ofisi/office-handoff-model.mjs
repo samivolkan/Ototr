@@ -13,17 +13,24 @@ export function reviewTeamHandoffs(items) {
  const replies = new Map(scoped.filter(row => row.kind === 'reply').map(row => [key(row),row]));
  const complaints = new Map(scoped.filter(row => row.kind === 'complaint').map(row => [key(row),row]));
  const destinations = { complaint:'COM', branch:'OPS', legal:'LEGAL' };
+ const legalCases = new Map(scoped.filter(row => row.kind==='legal').map(row => [row.id,row]));
+ const linkedLegal = row => {
+   const entry = legalCases.get(row.review_snapshot?.office_legal_case_id);
+   return row.kind==='branch' && entry && key(entry)===key(row) ? entry : null;
+ };
  const activeLegalKeys = new Set(scoped.filter(row => row.kind==='legal' && row.status==='open').map(key));
- const transfers = scoped.filter(row => row.status === 'open' && Object.hasOwn(destinations,row.kind) && (row.kind === 'legal' || replies.has(key(row)))).map(row => {
+ const transfers = scoped.filter(row => row.status === 'open' && Object.hasOwn(destinations,row.kind) && (row.kind === 'legal' || replies.has(key(row)) || linkedLegal(row))).map(row => {
    const reply = replies.get(key(row));
    const complaint = complaints.get(key(row));
+   const legal = linkedLegal(row);
    const branch = row.branch_name || 'Bursa Nilüfer';
    const linkedComplaint = row.kind === 'branch' && Boolean(complaint && row.note?.includes('Şikâyet '+complaint.id+' ·'));
    const type = {complaint:'Müşteri şikâyeti',branch:'Şube inceleme görevi',legal:'Hukuk incelemesi'}[row.kind];
    return {
      id:'review-task:'+row.id, source:'reviewTasks', recordId:row.id, reviewRecordId:reply?.id || null,
      complaintRecordId:linkedComplaint ? complaint.id : null,
-     from:linkedComplaint ? 'COM' : 'REV', to:destinations[row.kind], title:type+' · '+branch,
+     legalRecordId:legal?.id || null,
+     from:legal ? 'LEGAL' : linkedComplaint ? 'COM' : 'REV', to:destinations[row.kind], title:type+' · '+branch,
      state:row.kind === 'legal' && reply?.review_snapshot?.legal_hold === true ? 'Yayın bekletiliyor' : 'Açık ekip görevi',
      ...(row.kind === 'legal' ? {
        documents:legalDocuments(row.note),

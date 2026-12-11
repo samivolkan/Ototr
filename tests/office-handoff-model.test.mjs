@@ -74,8 +74,9 @@ test('approved legal evidence requests appear in the destination teams without r
  const rows=reviewTeamHandoffs([
    {...identity,id:'l1',kind:'legal',status:'open',review_snapshot:{office_legal_followups:{COM:'Kapanış gerekçesi',REV:'Yayın izi',FIN:'Geçersiz hedef'}}},
    {...identity,id:'c1',kind:'complaint',status:'done'},
+   {...identity,id:'b1',kind:'branch',status:'open',review_snapshot:{office_legal_case_id:'l1'}},
  ]);
- assert.deepEqual(rows.map(row=>[row.from,row.to]),[['REV','LEGAL'],['LEGAL','COM'],['LEGAL','REV']]);
+ assert.deepEqual(rows.map(row=>[row.from,row.to]),[['REV','LEGAL'],['LEGAL','OPS'],['LEGAL','COM'],['LEGAL','REV']]);
  assert.ok(rows.slice(1).every(row=>row.legalRecordId==='l1'));
- assert.equal(rows[1].detail,'Kapanış gerekçesi');
+ assert.equal(rows[2].detail,'Kapanış gerekçesi');
 });

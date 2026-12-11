@@ -1,6 +1,6 @@
 import { reviewOperations, reviewTime, reviewWorkLink } from './review-operations.mjs';
 import {updateReviewActivity} from './review-activity.mjs?v=review-operations-1';
-import {desks,reviewHandoffs,reviewTeamHandoffs,financeHandoffs,reviewHandoffHistory,activeHandoffs,liveHandoffSources,routes,routePath} from './office-handoff-model.mjs?v=legal-document-requests-1';
+import {desks,reviewHandoffs,reviewTeamHandoffs,financeHandoffs,reviewHandoffHistory,activeHandoffs,liveHandoffSources,routes,routePath} from './office-handoff-model.mjs?v=legal-document-requests-2';
 import {franchiseOfficeRequest} from './franchise-desk-model.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const scene=document.querySelector('#scene'),host=document.querySelector('.office-command');document.body.classList.add('unified-handoffs');
