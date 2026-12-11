@@ -38,19 +38,41 @@ export async function seedHierarchy(db) {
 }
 
 export function demoPage() {
-  return `<!doctype html><html lang="tr"><meta charset="utf-8"><title>TASK2 · Hiyerarşi demosu</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <style>body{font:16px/1.5 system-ui;color:#1b2d2e;max-width:42rem;margin:3rem auto;padding:0 1rem}form{display:grid;gap:.6rem}button{font:inherit;padding:.7rem 1rem;text-align:left;background:#eef4f2;border:1px solid #abc4bd;border-radius:.45rem;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #0f7164}</style>
-  <h1>TASK2 hiyerarşi demosu</h1><p>Rol seçerek aynı demo panosuna farklı hesapla girin. Görev atamak için <strong>Birimler arası işler</strong> menüsünü açın.</p>
-  <form>${Object.entries(hierarchy).map(([key,row])=>`<button type="submit" name="role" value="${key}">${row.name}</button>`).join('')}</form>
-  <script>
-  const users=${JSON.stringify(Object.fromEntries(Object.entries(hierarchy).map(([key,row])=>[key,row.user])))};
-  document.querySelector('form').addEventListener('submit',event=>{
-    event.preventDefault();const role=event.submitter.value;const expires=Date.now()+3600000;
-    const claims=btoa(JSON.stringify({sub:users[role],exp:Math.floor(expires/1000)})).replace(/=+$/g,'');
-    localStorage.removeItem('sb-127-auth-token');
-    localStorage.setItem('ototr-dealer-supabase-session-v1',JSON.stringify({access_token:'eyJhbGciOiJub25lIn0.'+claims+'.test',refresh_token:role,email:role+'@example.invalid',expires_at:expires}));
-    location.assign('/isler/app/');
-  });
-  </script></html>`;
+  return '<!doctype html><html lang="tr"><meta charset="utf-8"><title>TASK2 hiyerarşi demosu</title><meta http-equiv="refresh" content="0;url=/isler/app/"><a href="/isler/app/">Demo panosunu aç</a></html>';
+}
+
+export function demoRoleScript() {
+  return `
+const demoRoles=${JSON.stringify(Object.fromEntries(Object.entries(hierarchy).map(([key,row])=>[key,{name:row.name,id:row.user}])))};
+const roleKey='ototr-local-hierarchy-role';
+const sessionKey='ototr-dealer-supabase-session-v1';
+const currentRole=Object.hasOwn(demoRoles,localStorage.getItem(roleKey))?localStorage.getItem(roleKey):'gm';
+function activateRole(role) {
+  const expires=Date.now()+3600000;
+  const claims=btoa(JSON.stringify({sub:demoRoles[role].id,exp:Math.floor(expires/1000)})).replace(/=+$/g,'');
+  localStorage.removeItem('sb-127-auth-token');
+  localStorage.setItem(roleKey,role);
+  localStorage.setItem(sessionKey,JSON.stringify({
+    access_token:'eyJhbGciOiJub25lIn0.'+claims+'.test',refresh_token:role,email:role+'@example.invalid',expires_at:expires,
+  }));
+}
+let session;
+try{session=JSON.parse(localStorage.getItem(sessionKey));}catch{}
+if(session?.email!==currentRole+'@example.invalid'||session.expires_at<=Date.now())activateRole(currentRole);
+const style=document.createElement('style');
+style.textContent='.hierarchy-demo-role{max-width:190px;min-width:0;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;padding:5px 7px}.hierarchy-demo-role:focus-visible{outline:2px solid var(--accent)}@media(max-width:560px){.hierarchy-demo-role{max-width:128px;font-size:12px}}';
+document.head.append(style);
+function addRoleSelect(){
+  const search=document.querySelector('.topbar .topsearch');
+  if(!search||search.nextElementSibling?.matches('.hierarchy-demo-role'))return;
+  const select=document.createElement('select');
+  select.className='hierarchy-demo-role';
+  select.setAttribute('aria-label','Demo rolü');
+  for(const [key,person] of Object.entries(demoRoles))select.add(new Option(person.name,key,false,key===currentRole));
+  select.addEventListener('change',()=>{activateRole(select.value);location.assign('/isler/app/');});
+  search.after(select);
+}
+new MutationObserver(addRoleSelect).observe(document.documentElement,{subtree:true,childList:true});
+addRoleSelect();
+`;
 }

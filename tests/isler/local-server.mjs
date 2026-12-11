@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fixture,sample,actors,installOrg,orgCall} from './fixture.mjs';
 import { seedDemoUnits } from './demo-units.mjs';
-import { demoPage, seedHierarchy } from './hierarchy-demo.mjs';
+import { demoPage, demoRoleScript, seedHierarchy } from './hierarchy-demo.mjs';
 import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const {db,call,workspace}=await fixture();
@@ -25,6 +25,12 @@ const server=http.createServer(async(req,res)=>{
       res.setHeader('Content-Type','text/html; charset=utf-8');
       res.setHeader('Cache-Control','no-store');
       res.end(demoPage());
+      return;
+    }
+    if(hierarchyDemo && url.pathname==='/hierarchy-demo/roles.js'){
+      res.setHeader('Content-Type','text/javascript; charset=utf-8');
+      res.setHeader('Cache-Control','no-store');
+      res.end(demoRoleScript());
       return;
     }
     if(url.pathname==='/task-merkezi-v2/js/runtime-config.js'){
@@ -70,7 +76,11 @@ const server=http.createServer(async(req,res)=>{
     let relative=decodeURIComponent(url.pathname).replace(/^\/+/, '');if(!relative||relative.endsWith('/'))relative+='index.html';
     const target=path.resolve(root,relative);
     if(!target.startsWith(root)){res.writeHead(403);res.end();return}
-    const data=await fs.readFile(target);res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'})[path.extname(target)]||'application/octet-stream');res.end(data);
+    const data=await fs.readFile(target);res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'})[path.extname(target)]||'application/octet-stream');
+    if(hierarchyDemo && relative==='isler/app/index.html'){
+      res.setHeader('Cache-Control','no-store');
+      res.end(data.toString('utf8').replace('</head>','<script src="/hierarchy-demo/roles.js"></script></head>'));
+    }else res.end(data);
   }catch{res.writeHead(404);res.end('Not found')}
 });
 server.listen(port,'127.0.0.1',()=>console.log(origin+(hierarchyDemo?'/hierarchy-demo/':'/isler/')+' (isolated local test database)'));
