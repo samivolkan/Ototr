@@ -67,7 +67,7 @@ panel.addEventListener('submit',async event=>{
      if (destination==='complaint') {
        complaintOpened=true;
        if (!task.note?.trim()) {
-         const saved=await api('update_task',{item_id:task.id,version:task.version,status:'open',note:reason});
+         const saved=await api('update_task',{item_id:task.id,expected_version:task.version,status:'open',note:reason});
          if (saved.item?.id!==task.id || saved.item.note!==reason) throw Error('Şikâyet notu doğrulanamadı.');
          task=saved.item;
        }
@@ -79,7 +79,7 @@ panel.addEventListener('submit',async event=>{
            throw Error('Açık şube inceleme görevi doğrulanamadı.');
          if (branch.existing && !work.note?.includes(task.id)) {
            const note='Teknik inceleme · Şikâyet '+task.id+' · '+reason+'\n'+(work.note||'');
-           const linked=await api('update_task',{item_id:work.id,version:work.version,status:'open',note:note.slice(0,2000)});
+           const linked=await api('update_task',{item_id:work.id,expected_version:work.version,status:'open',note:note.slice(0,2000)});
            if (linked.item?.id!==work.id || !linked.item.note?.includes(task.id))
              throw Error('Mevcut şube görevinin şikâyet bağlantısı doğrulanamadı.');
          }
