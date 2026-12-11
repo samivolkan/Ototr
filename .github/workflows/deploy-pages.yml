@@ -29,7 +29,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -94,7 +94,7 @@ jobs:
         run: node --test web-platform/demo-model.test.mjs
 
       - name: Stage public assets without backend data
-        run: rsync -a --exclude='.git' --exclude='backend' --exclude='/web/' --exclude='/web-platform/router.php' --exclude='.env*' --exclude='*.sqlite*' --exclude='node_modules' ./ /tmp/ototr-pages/
+        run: rsync -a --exclude='.git' --exclude='/.github/' --exclude='/tests/' --exclude='backend' --exclude='/web/' --exclude='/web-platform/router.php' --exclude='.env*' --exclude='*.sqlite*' --exclude='node_modules' ./ /tmp/ototr-pages/
 
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
@@ -131,3 +131,4 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+          timeout: 1200000
