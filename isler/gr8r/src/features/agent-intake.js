@@ -77,7 +77,8 @@ export async function openAgentIntake(initialId) {
   async function detail(id, message = '') {
     const row = await agentIntakeAction('read', { id });
     const policy = agentPolicy[row.category];
-    const units = row.can_route ? (await orgTaskAction('directory')).sources.find(unit => unit.id === row.desk_id)?.targets ?? [] : [];
+    const targets = row.can_route ? (await orgTaskAction('directory')).sources.find(unit => unit.id === row.desk_id)?.targets ?? [] : [];
+    const units = row.target_unit ? targets.filter(unit => unit.id === row.target_unit) : targets;
     body.innerHTML = `${btn('Listeye dön','home')}
       ${message ? `<p role="status">${esc(message)}</p>` : ''}
       <h3>${esc(policy.title)} · ${esc(row.source_ref)}</h3>
@@ -88,6 +89,7 @@ export async function openAgentIntake(initialId) {
       ${row.source_resolved ? '<p>Kaynak kayıt sonuçlandı. TASK2 teslimini doğrulayın.</p>' : ''}
       <p>İç kabul hedefi · ${stamp(row.response_due)}<br>İlerleme hedefi · ${stamp(row.progress_due)}</p>
       ${row.task_id ? btn('TASK2 görevini aç','task',row.task_id) : ''}
+      ${row.can_route && !units.length ? '<p>Yönlendirme için yetkili bir alıcı birim ve aktif yönetici gerekli.</p>' : ''}
       ${row.can_route && units.length ? `<form class="org-form" data-action="route" data-id="${esc(row.id)}">
         <label>Yönlendirilecek birim<select name="target_id" required><option value="">Ekip seçin</option>${options(units)}</select></label>
         <button class="btn btn-primary">Ekibe görev ata</button></form>` : ''}`;

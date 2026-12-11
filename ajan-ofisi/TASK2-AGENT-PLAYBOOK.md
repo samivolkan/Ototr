@@ -37,4 +37,8 @@ Google Yorum Yönetimi'nde Nilüfer için koordinatör veya yönetim kararı bek
 
 Beş dakikada bir çalışan Supabase Cron, her kaynak için tek kısıtlı koordinatör görevi açar. Koordinatör ekibe yönlendirdiğinde ilk görev geçmişte tutulur ve ekip görevi devralır. Kaynak çözüldüğünde yönlendirme bekleyen kayıt kapanır. Ekip görevi açılmışsa koordinatör kaynak kapanışını görür ve teslimi tamamlar. Görev ve raporlara müşteri adı, telefon, yorum metni ve ticari ayrıntılar kopyalanmaz.
 
-Şikâyet, finans ve franchise kaynakları ayrı yetkili bağlantılar olarak devreye alınır.
+Şikâyet tarafında gerçek web itirazları ve açık müşteri, rapor itirazı ve kalite destek kayıtları alınır. Kaynak SLA varsa esas alınır. Kaynak termin taşımıyorsa ilk değerlendirme hedefi 8 saattir. Kritik destek kaydının varsayılanı 1 saattir.
+
+Finansta vadeli açık ERP işlemleri ve açık finans itiraz işleri alınır. ERP vadesi Türkiye saatiyle gün sonu, finans itirazı ise kendi yanıt veya çözüm terminidir. Bu görevler yalnız tanımlı Finans birimine yönlendirilir.
+
+Franchise tarafında gerçek yeni web başvuruları ile terminli açık 30/60/90 gün takipleri alınır. Başvuru ilk inceleme hedefi 24 saattir. Görev, tanımlı Franchise biriminin aktif yöneticisi bulunduğunda atanabilir. Demo ve test işaretli başvurular dışarıda kalır.
