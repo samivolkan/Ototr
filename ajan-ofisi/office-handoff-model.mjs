@@ -1,5 +1,36 @@
 import {officeStations} from './office-stations-model.mjs';export const desks=Object.fromEntries(officeStations.map(s=>[s.id,{name:s.name,point:s.point}]));
-export function reviewHandoffs(items){return items.filter(r=>{const s=r.review_snapshot||{},a=s.ai_analysis||{};const safe=r.draft_source==='openai'&&['4','5'].includes(String(s.rating))&&a.requires_human_review===false&&!!a.generation_id&&!s.legal_hold&&!Object.hasOwn(s,'rejection')&&!s.reply_conflict;const coordinatorCase=r.review_ops?.state==='coordinator'||Boolean(s.reply_conflict)||(r.status==='publish_failed'&&Boolean(r.approved_at));const unsafeApproval=r.status==='approval_pending'&&!safe;return r.branch_id==='branch-google-nilufer'&&r.kind==='reply'&&(coordinatorCase||unsafeApproval)&&typeof r.id==='string'&&r.id;}).map(r=>({id:'review:'+r.id,source:'reviews',recordId:r.id,from:'REV',to:'COO',title:'Yorum yanıtı · '+(r.review_snapshot?.reviewer_name||'Google kullanıcısı'),state:(r.review_ops?.reason==='moderation'||r.review_snapshot?.reply_conflict)?'Google yanıtı farklı / koruma kararı':'Koordinatör incelemesi',waiting:(r.review_ops?.reason==='moderation'||r.review_snapshot?.reply_conflict)?'Mevcut Google yanıtı kalite kontrolünden geçirilmeli; uygunsa korunarak kapatılır.':'Yanıt taslağını inceleyin; onaylayın veya düzeltme isteyin.',evidence:'Canlı yorum kaydı · '+r.id,version:r.version,receipt:reviewReceipt(r),canReceive:r.status==='approval_pending'&&Number.isSafeInteger(r.version)&&r.version>0&&Boolean(r.reply_text?.trim()),at:r.updated_at||r.created_at,detail:'Bu yön doğrulanmış bir koordinatör vakasını gösterir; yalnız otomatik takipteki yorumlar oka dahil edilmez.'}));}
+export function reviewHandoffs(items){return items.filter(r=>{const s=r.review_snapshot||{},a=s.ai_analysis||{};const safe=r.draft_source==='openai'&&['4','5'].includes(String(s.rating))&&a.requires_human_review===false&&!!a.generation_id&&!s.legal_hold&&!Object.hasOwn(s,'rejection')&&!s.reply_conflict;const coordinatorCase=r.review_ops?.state==='coordinator'||Boolean(s.reply_conflict)||(r.status==='publish_failed'&&Boolean(r.approved_at));const unsafeApproval=r.status==='approval_pending'&&!safe;return r.branch_id==='branch-google-nilufer'&&r.kind==='reply'&&(coordinatorCase||unsafeApproval)&&typeof r.id==='string'&&r.id;}).map(r=>({id:'review:'+r.id,source:'reviews',recordId:r.id,from:'REV',to:'COO',title:'Yorum yanıtı · '+(r.review_snapshot?.reviewer_name||'Google kullanıcısı'),state:(r.review_ops?.reason==='moderation'||r.review_snapshot?.reply_conflict)?'Google yanıtı farklı / koruma kararı':'Koordinatör incelemesi',waiting:(r.review_ops?.reason==='moderation'||r.review_snapshot?.reply_conflict)?'Mevcut Google yanıtı kalite kontrolünden geçirilmeli; uygunsa korunarak kapatılır.':'Yanıt taslağını inceleyin; onaylayın veya düzeltme isteyin.',evidence:'Canlı yorum kaydı · '+r.id,version:r.version,receipt:reviewReceipt(r),canReceive:r.status==='approval_pending'&&Number.isSafeInteger(r.version)&&r.version>0&&Boolean(r.reply_text?.trim()),at:r.updated_at||r.created_at,createdAt:r.created_at,updatedAt:r.updated_at,detail:'Bu yön doğrulanmış bir koordinatör vakasını gösterir; yalnız otomatik takipteki yorumlar oka dahil edilmez.'}));}
+export function reviewHandoffHistory(item, operation, now = Date.now(), queueEntry = null) {
+  const current = operation?.work_item_id === item.recordId ? operation : null;
+  const queue = queueEntry?.work_item_id === item.recordId ? queueEntry : null;
+  const state = queue?.state || current?.state;
+  const owner = { COO_01: 'Koordinatör (COO-01)', GENERAL_MANAGER: 'Genel Yönetim', REV_01: 'Yorumlar (REV-01)' };
+  const role = state === 'management' ? owner.GENERAL_MANAGER
+    : state === 'automatic' ? owner.REV_01
+    : state === 'coordinator' ? owner.COO_01 : 'Koordinatör kuyruğu';
+  const decision = state === 'management' ? 'Yönetim kararını ver veya dosyayı koordinatöre iade et.'
+    : state === 'automatic' ? 'Otomatik takip sonucunu bekle.'
+    : item.waiting;
+  const validAt = at => Number.isFinite(Date.parse(at)) && Date.parse(at) <= now;
+  const queueEventLabels = {
+    coordinator_assigned: 'Koordinatöre atandı',
+    retry_exhausted: 'Deneme sınırı doldu, koordinatöre aktarıldı',
+    management_requested: 'Yönetim kararı istendi',
+    management_returned: 'Koordinatöre iade edildi',
+    approval_pending: 'Yanıt taslağı onay kuyruğuna girdi',
+  };
+  const queuedAt = queue && validAt(queue.queued_at) ? queue.queued_at : null;
+  const queueLabel = queuedAt ? queueEventLabels[queue.queue_event] || 'Karar kuyruğuna giriş' : null;
+  const events = [
+    { label: queueLabel, at: queuedAt },
+    { label: 'Yorum iş kaydı oluşturuldu', at: item.createdAt },
+    { label: 'Operasyon dosyası açıldı', at: current?.opened_at },
+    { label: 'Son operasyon denemesi', at: current?.last_attempt_at },
+    { label: 'İş kaydı son güncellendi', at: item.updatedAt },
+    { label: 'Koordinatör alındısı kaydedildi', at: item.receipt?.received_at },
+  ].filter(event => validAt(event.at)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return { role, decision, events, queuedAt, queueLabel, openedAt: validAt(current?.opened_at) ? current.opened_at : null };
+}
 export function reviewReceipt(row) {
   const receipt = row.review_snapshot?.coordinator_receipt;
   if (!receipt || !Number.isSafeInteger(row.version) || receipt.version !== row.version ||

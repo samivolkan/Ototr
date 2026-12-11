@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {activeHandoffs,financeHandoffs,reviewHandoffs,desks,routePath,routes} from '../ajan-ofisi/office-handoff-model.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {activeHandoffs,financeHandoffs,reviewHandoffs,reviewHandoffHistory,desks,routePath,routes} from '../ajan-ofisi/office-handoff-model.mjs';
 const base={id:'r1',kind:'reply',branch_id:'branch-google-nilufer',status:'approval_pending',draft_source:'manual',review_snapshot:{rating:5}};
 test('live review approvals only; published and automatic waiting do not become human transfers',()=>{assert.equal(reviewHandoffs([base]).length,1);assert.equal(reviewHandoffs([{...base,status:'published'}]).length,0);assert.equal(reviewHandoffs([{...base,draft_source:'openai',review_snapshot:{rating:5,ai_analysis:{requires_human_review:false,generation_id:'g'}}}]).length,0);});
 test('a live coordinator case creates a review-agent to coordinator transfer',()=>{const row={...base,status:'publish_unknown',review_ops:{state:'coordinator',reason:'moderation'}};const [handoff]=reviewHandoffs([row]);assert.equal(handoff.from,'REV');assert.equal(handoff.to,'COO');assert.match(handoff.state,/Google yanıtı farklı/);});
@@ -9,3 +9,27 @@ test('all office desks share geometry and routing, without inventing work',()=>{
 test('approved routes cover all eleven teams and reverse to the original start',()=>{for(const id of Object.keys(desks).filter(id=>id!=='COO')){const forward=routePath(id,'COO'),reverse=routePath('COO',id);const start=forward.match(/^M\s*(\d+) (\d+)/).slice(1).join(' ');assert.ok(reverse.endsWith(start),id);assert.equal((forward.match(/[CQL]/g)||[]).length,(reverse.match(/[CQL]/g)||[]).length);}});
 
 test('only accepted live integrations contribute to the queue and counters',()=>{const r=reviewHandoffs([base])[0];const rows=activeHandoffs({reviews:{status:'verified',checked:100,rows:[r]},reporter:{status:'verified',checked:100,rows:[{...r,id:'report:1',source:'reporter',from:'GUARD'}]},franchise:{status:'verified',checked:100,rows:[{...r,id:'finance:1',source:'franchise',from:'FRA',to:'FIN'}]}},101);assert.deepEqual(rows.map(r=>r.id),[r.id]);assert.equal(activeHandoffs({reviews:{status:'unavailable',checked:100,rows:[r]}},101).length,0);});
+
+
+test('pilot history uses matching source events and current coordinator receipt', () => {
+ const [item] = reviewHandoffs([{
+   ...base, version: 3, reply_text: 'Taslak',
+   created_at: '2026-12-08T08:00:00Z', updated_at: '2026-12-08T10:00:00Z',
+   review_snapshot: { ...base.review_snapshot, coordinator_receipt: {
+     version: 3, received_by: 'user', received_at: '2026-12-08T10:00:00Z',
+   } },
+ }]);
+ const now = Date.parse('2026-12-08T12:00:00Z');
+ const operation = {work_item_id: item.recordId, state: 'management', opened_at: '2026-12-08T09:00:00Z', last_attempt_at: '2026-12-09T09:00:00Z'};
+ const history = reviewHandoffHistory(item, operation, now);
+ assert.equal(history.role, 'Genel Yönetim');
+ assert.match(history.decision, /Yönetim kararı/);
+ assert.equal(history.openedAt, operation.opened_at);
+ assert.deepEqual(history.events.map(event => event.label), [
+   'Yorum iş kaydı oluşturuldu', 'Operasyon dosyası açıldı',
+   'İş kaydı son güncellendi', 'Koordinatör alındısı kaydedildi',
+ ]);
+ const unmatched = reviewHandoffHistory(item, {...operation, work_item_id: 'another-item'}, now);
+ assert.equal(unmatched.role, 'Koordinatör kuyruğu');
+ assert.equal(unmatched.openedAt, null);
+});
