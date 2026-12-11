@@ -3,6 +3,8 @@ export const agentPolicy = {
   finance: { title: 'Finans', team: 'Finans', step: 'İnceleme sahibini belirle. Belge veya onay eksikse kaynağında iste.' },
   franchise: { title: 'Franchise', team: 'Franchise', step: 'Bekleyen adımı ve yanıt vermesi gereken tarafı doğrula.' },
   directive: { title: 'Yönetim talimatı', team: 'Talimatın konusu için yetkili ekip', step: 'Teslimi, sorumluyu ve bir sonraki kontrolü belirle.' },
+  review: { title: 'Google yorum takibi', team: 'Yorum yönetimi veya ilgili şube', step: 'Yorum Yönetimi kaydını doğrula ve gereken kararı yönlendir.' },
+  sales: { title: 'Saha satış takibi', team: 'Saha Satış', step: 'Saha Satış kaydından son adımı ve engeli doğrula.' },
 };
 const stages = {
   direct: ['Yönlendirme bekliyor', 'Ekip ve kabul koşulunu belirle.'],
@@ -27,7 +29,8 @@ export function agentReport(row, now = Date.now()) {
   return {
     title: policy.title,
     state: stage[0] + (overdue ? ' · ' + delay + ' sa. gecikti' : ''),
-    waiting: urgent + 'Ekip: ' + team + '. ' + owner + stage[1] + (row.ack_was_late ? ' İlk iç kabul geç yapıldı.' : ''),
+    waiting: urgent + 'Ekip: ' + team + '. ' + owner + stage[1] + (row.ack_was_late ? ' İlk iç kabul geç yapıldı.' : '') +
+      (row.source_resolved ? ' Kaynak kayıt sonuçlandı. Açık TASK2 teslimini doğrula.' : ''),
     group: overdue || row.safety || ['direct','correction','review','reroute','unassigned'].includes(row.stage) ? 'action' : 'monitoring',
   };
 }

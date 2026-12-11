@@ -55,7 +55,7 @@ export async function openAgentIntake(initialId) {
       <h3>Koordinatöre ilet</h3>
       <label>Gönderen birim<select name="source_unit" required>${options(units)}</select></label>
       <label>Koordinatör birimi<select name="desk_id" required></select></label>
-      <label>Konu<select name="category">${Object.entries(agentPolicy).map(([id,item]) =>
+      <label>Konu<select name="category">${Object.entries(agentPolicy).filter(([id]) => id !== 'review' && id !== 'sales').map(([id,item]) =>
         `<option value="${id}">${esc(item.title)}</option>`).join('')}</select></label>
       <label>Kaynak kayıt numarası<input name="source_ref" maxlength="120" required></label>
       <label>Talimat veya gerekli işlem<textarea name="summary" maxlength="800" rows="4" required></textarea></label>
@@ -85,6 +85,7 @@ export async function openAgentIntake(initialId) {
       ${row.risk_note && row.risk_note !== row.summary ? `<p class="org-text"><strong>Güvenlik güncellemesi</strong> · ${esc(row.risk_note)}</p>` : ''}
       <p>Önerilen ekip · ${esc(row.safety ? 'Merkez operasyon ve ilgili şube' : policy.team)}</p>
       <p>${esc(policy.step)}</p>
+      ${row.source_resolved ? '<p>Kaynak kayıt sonuçlandı. TASK2 teslimini doğrulayın.</p>' : ''}
       <p>İç kabul hedefi · ${stamp(row.response_due)}<br>İlerleme hedefi · ${stamp(row.progress_due)}</p>
       ${row.task_id ? btn('TASK2 görevini aç','task',row.task_id) : ''}
       ${row.can_route && units.length ? `<form class="org-form" data-action="route" data-id="${esc(row.id)}">

@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { actors, fixture, installOrg, orgCall } from './fixture.mjs';
+import { demoUnits as u, seedDemoUnits } from './demo-units.mjs';
+import { agentReport } from '../../ajan-ofisi/task2-agent-policy.mjs';
+
+test('Canlı kaynak kuralları: tek görev, gecikme, erişim, yönlendirme ve kaynak kapanışı', async () => {
+  const { db }=await fixture();
+  try {
+    await installOrg(db);
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261211012839_task2_agent_intake.sql',import.meta.url),'utf8'));
+    await seedDemoUnits(db);
+    await db.exec(`
+      create table public.google_review_work_items(id uuid primary key,branch_id text,status text,review_snapshot jsonb);
+      create table app_private.review_ops_cases(work_item_id uuid,state text,opened_at timestamptz);
+      create table public.saha_visit_tasks(id uuid primary key,branch text,state text,due_on date,created_at timestamptz,title text);
+    `);
+    await db.exec(await readFile(new URL('../../supabase/migrations/20261211182737_task2_live_source_bridge.sql',import.meta.url),'utf8'));
+    await db.query("insert into app_private.task2_source_scope(category,scope,desk_id) values('review','demo-review',$1),('sales','demo-sales',$1)",[u.hq]);
+    await db.exec(`
+      insert into public.google_review_work_items values
+        ('00000000-0000-0000-0000-000000000001','demo-review','approval_pending','{"secret":"TEST PRIVATE"}'),
+        ('00000000-0000-0000-0000-000000000002','demo-review','approval_pending','{}');
+      insert into app_private.review_ops_cases values
+        ('00000000-0000-0000-0000-000000000001','coordinator',now()-interval '10 hours'),
+        ('00000000-0000-0000-0000-000000000002','automatic',now());
+      insert into public.saha_visit_tasks values
+        ('00000000-0000-0000-0000-000000000003','demo-sales','open',current_date-1,now()-interval '3 days','TEST PRIVATE'),
+        ('00000000-0000-0000-0000-000000000004','outside-scope','open',current_date-1,now()-interval '3 days','TEST PRIVATE');
+    `);
+    const sync = async () => (await db.query('select app_private.task2_sync_live_sources() n')).rows[0].n;
+    const call=(actor,action,data={})=>db.transaction(async tx=>{
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[actors[actor]]);
+      await tx.exec('set local role authenticated');
+      return (await tx.query('select public.task2_agent_intake($1,$2) as data',[action,data])).rows[0].data;
+    });
+    assert.equal(await sync(),2);
+    assert.equal(await sync(),0);
+    const queue = await call('admin','list');
+    assert.deepEqual(queue.map(row=>row.category).sort(),['review','sales']);
+    const sales=queue.find(row=>row.category==='sales'), review=queue.find(row=>row.category==='review');
+    assert.match(agentReport(review).state,/gecikti/);
+    assert.doesNotMatch(JSON.stringify(await orgCall(db,'admin','list')),/TEST PRIVATE/);
+    assert.deepEqual(await call('worker','list'),[]);
+    await assert.rejects(call('worker','read',{id:sales.id}),{code:'42501'});
+    await assert.rejects(call('admin','submit',{category:'sales'}),{code:'42501'});
+    const triage=await db.query('select triage_task_id from app_private.task2_agent_cases where id=$1',[sales.id]);
+    await assert.rejects(orgCall(db,'admin','accept',{id:triage.rows[0].triage_task_id,version:1}),{code:'22023'});
+    const routed=await call('admin','route',{id:sales.id,target_id:u.service});
+    assert.equal((await orgCall(db,'admin','read',{id:triage.rows[0].triage_task_id})).status,'cancelled');
+    assert.equal((await orgCall(db,'worker','read',{id:routed.task_id})).status,'pending');
+    await db.exec("update app_private.review_ops_cases set state='resolved'; update public.saha_visit_tasks set state='done';");
+    await assert.rejects(call('admin','route',{id:review.id,target_id:u.service}),{code:'22023'});
+    await sync();
+    const open=await call('admin','list');
+    assert.deepEqual(open.map(row=>row.id),[sales.id]);
+    assert.equal(open[0].source_resolved,true);
+  }finally{await db.close();}
+});

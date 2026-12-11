@@ -30,3 +30,11 @@ Bu sürümün giriş noktası manuel talimat formudur. Şikâyet, finans ve fran
 `tests/isler/demo-units.mjs` yerel test veritabanında genel merkez, koordinasyon, iki bayi, iki şube, müşteri ilişkileri, finans ve franchise birimlerini oluşturur. Sentetik üyelikler ve yönlü birim izinleri her sunucu başlangıcında yeniden hazırlanır.
 
 Depo kökünden `npm test --prefix tests/isler` komutu dört iş türünü, yetkisiz birime atama engelini, sonradan bildirilen güvenlik riskini ve sorumlu kaybını doğrular. `npm run serve --prefix tests/isler` çalışırken ikinci terminalde `npm run browser:org --prefix tests/isler` ile masaüstü, mobil ve Ajan Ofisi kuyruğundan TASK2 yönlendirmesi denenir.
+
+## Canlı kaynak bağlantısı
+
+Google Yorum Yönetimi'nde Nilüfer için koordinatör veya yönetim kararı bekleyen kayıtlar ve eşlenmiş Saha Satış çalışma alanlarındaki terminli açık takipler alınır. Google yorum işleri için ilk pilot hedefi 8 takvim saatidir. Satışta kaynak termin günü Türkiye saatiyle gün sonuna kadar geçerlidir.
+
+Beş dakikada bir çalışan Supabase Cron, her kaynak için tek kısıtlı koordinatör görevi açar. Koordinatör ekibe yönlendirdiğinde ilk görev geçmişte tutulur ve ekip görevi devralır. Kaynak çözüldüğünde yönlendirme bekleyen kayıt kapanır. Ekip görevi açılmışsa koordinatör kaynak kapanışını görür ve teslimi tamamlar. Görev ve raporlara müşteri adı, telefon, yorum metni ve ticari ayrıntılar kopyalanmaz.
+
+Şikâyet, finans ve franchise kaynakları ayrı yetkili bağlantılar olarak devreye alınır.
