@@ -233,3 +233,10 @@ export async function orgTaskAction(action, payload = {}, configure = false) {
   if (error.code === 'PGRST202') throw Error('Birimler arası görev servisi bu ortamda henüz etkin değil.');
   throw Error(error.message || 'Birimler arası görev işlemi tamamlanamadı.');
 }
+export async function agentIntakeAction(action, payload = {}) {
+  if (!session || new URLSearchParams(location.search).has('demo')) throw Error('Aktif ERP oturumu gerekli.');
+  const { data, error } = await client.rpc('task2_agent_intake', { p_action: action, p_data: payload });
+  if (!error) return data;
+  if (error.code === 'PGRST202') throw Error('Ajan ve koordinatör bağlantısı bu ortamda henüz etkin değil.');
+  throw Error(error.message || 'Ajan işlemi tamamlanamadı.');
+}

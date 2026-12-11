@@ -25,7 +25,7 @@ const date = value => value ? new Intl.DateTimeFormat('tr-TR', {
 const button = (label, action, id = '') => `<button type="button" class="btn btn-secondary" data-org-action="${action}" data-id="${esc(id)}">${label}</button>`;
 const unitOptions = units => units.map(u => `<option value="${esc(u.id)}">${esc(u.path)} · ${esc(unitKinds[u.kind])}</option>`).join('');
 
-export async function openOrgRouting() {
+export async function openOrgRouting(initialId) {
   if (document.querySelector('#org-routing')) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'org-routing';
@@ -321,7 +321,8 @@ export async function openOrgRouting() {
 
   await run(async () => {
     await loadDirectory();
-    await list();
+    if (initialId) detail(await orgTaskAction('read', { id: initialId }));
+    else await list();
   });
   if (!errorBox.hidden) body.innerHTML = button('Tekrar dene', 'refresh');
 }

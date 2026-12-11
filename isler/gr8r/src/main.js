@@ -73,6 +73,10 @@ else {
     try { await (await import('./features/org-routing.js')).openOrgRouting(); }
     catch (error) { toast(error.message || 'Birimler arası işler açılamadı.', { kind: 'err' }); }
   };
+  if (!workspace.demo) A.agentIntake = async id => {
+    try { await (await import('./features/agent-intake.js')).openAgentIntake(typeof id === 'string' ? id : undefined); }
+    catch (error) { toast(error.message || 'Ajan ve koordinatör ekranı açılamadı.', { kind: 'err' }); }
+  };
   if (!workspace.demo && 'serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
   window.addEventListener('task2-save-error', e => toast(e.detail, { kind: 'err' }));
   (function init() {
@@ -90,6 +94,8 @@ else {
   else S.ui.route = S.prefs.home || 'home';
   render();
   if (!workspace.demo) markWorkspaceClean();
+  const agentCase = new URLSearchParams(location.search).get('agent_case');
+  if (!workspace.demo && agentCase && /^[0-9a-f-]{36}$/i.test(agentCase)) void A.agentIntake(agentCase);
   })();
 
 // Dev-only handle for debugging and screenshot tooling; stripped from production builds.

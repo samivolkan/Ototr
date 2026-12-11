@@ -14,3 +14,14 @@ export async function readOperationalSource(id){
  const response=await fetch('https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-business-oauth',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({action:'office_review_status',branch_id:'branch-google-nilufer'}),signal:AbortSignal.timeout(15000)});
  if(!response.ok)throw Error('Yorum bağlantısı doğrulanamadı.');return (await response.json()).summary;
 }
+export async function readAgentIntake() {
+ const session=await window.OTOTRGetERPAuthSession?.();
+ if(!session?.access_token)throw Error('ERP oturumu gerekli.');
+ const name='task2_agent_intake';
+ const response=await fetch(`https://bsjkohwbtrfwrqcyhsfz.supabase.co/rest/v1/rpc/${name}`,{
+  method:'POST',headers:{apikey:'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE',Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},
+  body:JSON.stringify({p_action:'list'}),signal:AbortSignal.timeout(15000),
+ });
+ if(!response.ok)throw Error('TASK2 ajan kuyruğu doğrulanamadı.');
+ return response.json();
+}

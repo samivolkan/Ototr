@@ -72,6 +72,22 @@ try {
   await outgoing.getByText('Test Genel Merkez / Test Bayi', { exact: true }).waitFor();
   assert.match(await outgoing.locator('.org-report li').filter({ hasText: 'Test Bayi' }).innerText(), /1 kapandı/);
   if (process.env.TASK2_ORG_PREVIEW_PATH) await manager.screenshot({ path: process.env.TASK2_ORG_PREVIEW_PATH });
+  await outgoing.getByRole('button', { name: 'Kapat' }).click();
+  await manager.getByRole('button', { name: 'Ajan ve koordinatör' }).click();
+  const agent = manager.getByRole('dialog', { name: 'Ajan ve koordinatör' });
+  await agent.getByRole('button', { name: 'Koordinatöre ilet' }).click();
+  await agent.getByLabel('Konu').selectOption('finance');
+  await agent.getByLabel('Kaynak kayıt numarası').fill('FIN-42');
+  await agent.getByLabel('Talimat veya gerekli işlem').fill('Belge incelemesini takip et.');
+  await agent.getByRole('button', { name: 'Koordinatör kuyruğuna ekle' }).click();
+  await agent.getByRole('button', { name: /Finans.*Yönlendirme bekliyor/ }).click();
+  const detailId = await agent.locator('form[data-action=route]').getAttribute('data-id');
+  await manager.goto(origin + '/isler/app/?agent_case=' + detailId);
+  await agent.getByRole('heading', { name: 'Finans · FIN-42' }).waitFor();
+  await agent.getByLabel('Yönlendirilecek birim').selectOption({ label: 'Test Genel Merkez / Test Bayi' });
+  await agent.getByRole('button', { name: 'Ekibe görev ata' }).click();
+  await agent.getByRole('button', { name: 'TASK2 görevini aç' }).click();
+  await outgoing.getByRole('heading', { name: 'Finans incelemesi · FIN-42' }).waitFor();
   assert.deepEqual(errors, []);
   console.log('TASK2 birim akışı: masaüstü ve mobil, atama → kabul → teslim → bağımsız kapanış');
 } finally { await browser.close(); }

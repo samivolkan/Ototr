@@ -7,10 +7,12 @@ import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const {db,call,workspace}=await fixture();
 await installOrg(db);
+await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261211012839_task2_agent_intake.sql',import.meta.url),'utf8'));
 const hq='30000000-0000-0000-0000-000000000001', dealer='30000000-0000-0000-0000-000000000002';
 await db.query("insert into app_private.task2_org_units(id,parent_id,name,kind) values ($1,null,'Test Genel Merkez','headquarters'),($2,$1,'Test Bayi','dealer')",[hq,dealer]);
 await db.query("insert into app_private.task2_org_members values ($1,$2,'manage'),($3,$4,'manage')",[hq,actors.admin,dealer,actors.worker]);
 await db.query('insert into app_private.task2_org_config_admins values ($1)', [actors.admin]);
+await db.query('insert into app_private.task2_agent_desks values ($1)', [hq]);
 await call('worker','POST','isler',null,{...sample(),due:new Date().toISOString().slice(0,10),title:'Yerel kontrol işi'});
 const port=43824,origin='http://127.0.0.1:'+port;
 const actorFor=token=>{const raw=token.replace(/^Bearer\s+/,'');if(actors[raw])return raw;try{const sub=JSON.parse(Buffer.from(raw.split('.')[1],'base64url').toString()).sub;return Object.entries(actors).find(([,id])=>id===sub)?.[0]||''}catch{return ''}};
@@ -38,6 +40,20 @@ const server=http.createServer(async(req,res)=>{
       res.setHeader('Content-Type','application/json');
       try {res.end(JSON.stringify(await orgCall(db,actorFor(req.headers.authorization||''),p_action,p_data,'authenticated',url.pathname.endsWith('_config'))));}
       catch(error){res.statusCode=error.code==='42501'?403:400;res.end(JSON.stringify({code:error.code,message:error.message}));}
+      return;
+    }
+    if(url.pathname==='/rest/v1/rpc/task2_agent_intake' && req.method==='POST'){
+      const chunks=[];for await(const chunk of req)chunks.push(chunk);
+      const {p_action,p_data}=JSON.parse(Buffer.concat(chunks).toString());
+      res.setHeader('Content-Type','application/json');
+      try{
+        const result=await db.transaction(async tx=>{
+          await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[actors[actorFor(req.headers.authorization||'')]||'']);
+          await tx.exec('set local role authenticated');
+          return (await tx.query('select public.task2_agent_intake($1,$2) as data',[p_action,p_data??{}])).rows[0].data;
+        });
+        res.end(JSON.stringify(result));
+      }catch(error){res.statusCode=error.code==='42501'?403:400;res.end(JSON.stringify({code:error.code,message:error.message}));}
       return;
     }
     if(url.pathname.startsWith('/api/')){
