@@ -20,6 +20,11 @@ function blogControlReports(){
   <li><strong>${esc(report.title)}</strong>
    <p>${esc(report.status)} · Otomatik kontroller ${report.passed}/${report.total} geçti · Sürüm ${esc(report.revision)}</p>
    ${report.pending.length ? `<p>Bekleyenler · ${report.pending.map(esc).join(' · ')}</p>` : ''}
+   ${report.verification ? `<details><summary>Kısa uzman ve maliyet teyit formu</summary>
+    <p><strong>Uzman soruları</strong></p><ol>${report.verification.questions.map(question => `<li>${esc(question)}</li>`).join('')}</ol>
+    <p><strong>Gerekli belgeler</strong></p><ul>${report.verification.documents.map(document => `<li>${esc(document)}</li>`).join('')}</ul>
+    <p>Yanıtları ve anonim belge kopyalarını yetkili inceleme kanalında paylaşın. Plaka, şasi numarası ve müşteri bilgilerini kapatın.</p>
+   </details>` : ''}
    <a class="text-button" href="${esc(report.report)}">Kontrol zaman çizelgesini aç →</a>
   </li>`).join('') + '</ul>';
 }
