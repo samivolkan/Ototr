@@ -10,6 +10,18 @@ export function reviewStage(r){
  if(r.status==='approval_pending')return candidate?{group:'monitoring',label:'Gönderim sırası bekleniyor',waiting:'Otomatik gönderim adayı. Yayın koşulları sunucuda yeniden kontrol edilir; henüz gönderilmedi.',priority:3}:{group:'action',label:'İnsan onayı bekliyor',waiting:'Yanıt taslağını inceleyin; onaylayın veya düzeltme isteyin.',priority:2};
  return ({preparing:{group:'monitoring',label:'Taslak hazırlanıyor',waiting:'Hazırlık sonucu otomatik izleniyor.',priority:4},publishing:{group:'monitoring',label:'Google’a gönderiliyor',waiting:'Gönderim sonucu bekleniyor. Yeniden gönderim yapmayın.',priority:3},publish_unknown:{group:'action',label:'Gönderim sonucu belirsiz',waiting:'Yeniden göndermeden önce Google’daki sonucu doğrulayın.',priority:0},publish_failed:{group:'action',label:r.approved_at?'Gönderim sonucu doğrulanmalı':'Gönderim hatası',waiting:'Hata kaydını inceleyin. Tekrar göndermeden önce mevcut yanıtı kontrol edin.',priority:0},draft_failed:{group:'action',label:'Taslak hazırlanamadı',waiting:'Hazırlık hatasını inceleyin; yanıt taslağını düzeltin.',priority:1}})[r.status]||{group:'action',label:'Durum doğrulanmalı',waiting:'Kaynak kaydını inceleyin; otomatik işlem başlatılmadı.',priority:0};
 }
+export function approvalOwnerLabel(item, entry) {
+ if (item?.status !== 'approval_pending' || reviewStage(item).label !== 'İnsan onayı bekliyor') return '';
+ if (entry?.work_item_id !== item.id) return 'Koordinatör kuyruğu';
+ const assignee = entry.assigned_approver;
+ const roles = { GENERAL_MANAGER: 'Genel Müdür', CEO: 'CEO', GOOGLE_REVIEW_ADMIN: 'Google Yorum Yöneticisi', COORDINATOR: 'Koordinatör' };
+ if (assignee && typeof assignee.name === 'string' && assignee.name.trim() &&
+     typeof assignee.role === 'string' && assignee.role.trim()) {
+   return assignee.name.trim() + ' · ' + (roles[assignee.role] || assignee.role.trim());
+ }
+ return entry.state === 'management' ? 'Genel Yönetim kuyruğu' : 'Koordinatör kuyruğu';
+}
+
 export function openReviewItems(items){
  return latestReviews(items).filter(r=>!['published','reply_preserved','cancelled','superseded','done','archived'].includes(r.status));
 }

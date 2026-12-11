@@ -1,4 +1,5 @@
 import {socialQueuePanel} from './social-queue-model.mjs';
+import {reviewQueueCounts} from './review-queue-model.mjs?v=review-approver-1';
 import {reviewQueuePanel} from './review-queue-view.mjs';
 import {renderPerformance} from './kpi-performance-view.mjs';
 import {officeStations,overallProgress,percentage,stageOrder} from './office-stations-model.mjs';
@@ -120,6 +121,16 @@ function sizeOfficeViewport(){document.documentElement.style.setProperty('--offi
 new ResizeObserver(sizeOfficeViewport).observe(officeTopbar);
 window.addEventListener('resize',sizeOfficeViewport);sizeOfficeViewport();
 
-window.addEventListener('office-review-queue-updated',e=>{reviewSnapshot=e.detail;if(open&&selected==='COO')render();});
+window.addEventListener('office-review-queue-updated',e=>{reviewSnapshot=e.detail;
+ const desk=stations.querySelector('[data-office-station="COO"]');
+ const count=reviewSnapshot.known ? reviewQueueCounts(reviewSnapshot.rows).approval : 0;
+ desk.querySelector('.station-review-count')?.remove();
+ if(count){
+   const badge=document.createElement('small');
+   badge.className='station-review-count';
+   badge.textContent=count+' yorum onay bekliyor';
+   desk.append(badge);
+ }
+ if(open&&selected==='COO')render();});
 
 window.addEventListener('office-social-queue-updated',e=>{socialSnapshot=e.detail;const desk=stations.querySelector('[data-office-station="COO"]');if(desk){desk.querySelector('.station-social-count')?.remove();const badge=document.createElement('small');badge.className='station-social-count';badge.style.cssText='display:block;background:#fff1e6;color:#7c2d12;border-radius:6px;padding:4px;font-size:12px';badge.textContent=socialSnapshot.known?'SEO-03 · '+socialSnapshot.rows.length+' bekleyen içerik':'SEO-03 · bağlantı doğrulanamadı';desk.append(badge);}if(open&&selected==='COO')render();});

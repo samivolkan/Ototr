@@ -273,3 +273,5 @@ html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animatio
   }
   .command-office #ototr-account-exit { position: static; margin: 12px; }
 }
+
+.office-station .station-review-count{display:block;background:#fff1e6;color:#7c2d12;border-radius:6px;padding:4px;font-size:12px;line-height:1.25}
