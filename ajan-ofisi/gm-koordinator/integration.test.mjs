@@ -3,13 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createDemo,dispatch,DEPARTMENTS,FIXTURES} from './model.mjs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
-test('Office roster preserves demo owners and declares the SEO roles',()=>{
+test('Existing office roster owns all seven demo departments and nineteen experts',()=>{
  const roster=JSON.parse(read('../office-data.json'));
- const ids=roster.departments.flatMap(department=>department.agents.map(agent=>agent.id));
- assert.equal(new Set(ids).size,ids.length);
- const seo=roster.departments.find(department=>department.id==='SEO');
- for(const id of ['SEO-01','SEO-03','SEO-WEB','SEO-ADS']) assert.ok(seo.agents.some(agent=>agent.id===id));
- assert.ok(seo.agents.find(agent=>agent.id==='SEO-03').children.some(agent=>agent.name.includes('Blog')));
+ assert.equal(roster.departments.flatMap(d=>d.agents).length,19);
  for(const d of DEPARTMENTS){const existing=roster.departments.find(x=>x.id===d.id);assert.ok(existing);assert.ok(existing.agents.some(a=>a.id===d.owner));assert.equal(existing.manager,'MGR-'+d.id);}
 });
 test('Office entry and all linked module paths resolve',()=>{

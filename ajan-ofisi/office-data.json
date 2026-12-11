@@ -174,7 +174,9 @@
           "id": "SEO-04",
           "name": "Araştırma ve Gelişim Ajanı",
           "scope": "SEO, Ads ve web kaynaklarını doğrular; ajanlar için kanıtlı gelişim ve ölçülebilir deneme önerileri hazırlar. Talep üzerine; otomatik çalıştırıcı bağlı değil."
-        },
+        }
+      ],
+      "specialistRoles": [
         {"id": "SEO-WEB", "name": "Ajan · Web", "parent": "MGR-SEO", "scope": "CMS, site altyapısı ve sayfa performansı. Canlı değişiklikler ayrı yetkiyle."},
         {"id": "SEO-ADS", "name": "Ajan · Ads", "parent": "MGR-SEO", "scope": "Kampanya planı, bütçe ve dönüşüm ölçümü. Hesap bağlantısı ve harcama ayrı yetkiyle."}
       ]

@@ -15,10 +15,10 @@ function task(p){return state?.tasks.find(t=>t.planId===p.id&&t.status!=='cancel
 function status(p){const t=task(p);return t?'Ön kontrol geçti · Bekçi bekliyor':'İnceleme taslağı';}
 function seoTeam(department){
  const lead = esc(department.managerName);
- const cards = department.agents.map(agent => {
+ const cards = [...department.agents, ...department.specialistRoles].map(agent => {
   const support = ['SEO-02', 'SEO-04'].includes(agent.id);
   const children = (agent.children || []).map(child => `<div class="report-note"><b>${esc(child.name)}</b><p>${esc(child.scope)}</p></div>`).join('');
-  return `<article class="expert-card"><b>${esc(agent.name)}</b>${support ? '<span> · Mevcut destek rolü</span>' : ''}<p>${esc(agent.scope)}</p>${children}${agent.id === 'SEO-04' ? '<a class="text-button" href="seo-workspace.html?agent=SEO-04">Kaynak inceleme görevi hazırla →</a><br>' : ''}<button class="text-button" data-expert="${esc(agent.id)}">${agent.id === 'SEO-03' ? 'İçerik inceleme masası' : 'Görev tanımı'}</button></article>`;
+  return `<article class="expert-card"><b>${esc(agent.name)}</b>${support ? '<span> · Mevcut destek rolü</span>' : ''}<p>${esc(agent.scope)}</p>${children}${agent.id === 'SEO-04' ? '<a class="text-button" href="seo-workspace.html?agent=SEO-04">Kaynak inceleme görevi hazırla →</a><br>' : ''}${department.specialistRoles.includes(agent) ? '<a class="text-button" href="team/SEO/team.md">Görev tanımı →</a>' : `<button class="text-button" data-expert="${esc(agent.id)}">${agent.id === 'SEO-03' ? 'İçerik inceleme masası' : 'Görev tanımı'}</button>`}</article>`;
  }).join('');
  return `<button class="back-button" id="backTeams">Tüm ekipler</button><div class="department-heading"><p class="eyebrow">${lead}</p><h3>${esc(department.name)}</h3><span class="status">Görev bazlı çalışma</span><p>İçerik ve Sosyal Medya, Teknik SEO, Web ve Ads birim sorumlusuna rapor verir. Blog Editörü, İçerik ve Sosyal Medya ekibine bağlıdır.</p><a class="text-button" href="../seo-visibility/index.html?view=live">SEO izleme paneli →</a></div>${cards}<p class="report-note">${lead} → Koordinatör. Dönem başına tek özet: sonuç, kanıt, erişim engeli ve karar. <a href="team/SEO/team.md">Rapor akışı</a></p>`;
 }
