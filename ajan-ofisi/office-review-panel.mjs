@@ -27,6 +27,7 @@ function renderCoordinatorActions(item, actions) {
        <option value="complaint">Müşteri şikâyeti aç</option>
        <option value="branch">Şube görevi aç</option>
      </select></label>
+     <label><input type="checkbox" name="technical"> Nilüfer şubesine teknik inceleme görevi de aç (müşteri şikâyeti için)</label>
      <label for="officeReviewRouteNote">Bulgular ve istenen işlem</label>
      <textarea id="officeReviewRouteNote" name="reason" rows="3" maxlength="1000" required></textarea>
      <button type="submit" ${busy?'disabled':''}>İşlemi kaydet</button>
@@ -50,7 +51,7 @@ panel.addEventListener('submit',async event=>{
  if (dirty) {status.textContent='Yönlendirmeden önce açık yanıt taslağını kaydedin.';return;}
  busy=true;
  form.querySelector('button').disabled=true;
- let legalOpened=false, succeeded=false;
+ let legalOpened=false, complaintOpened=false, succeeded=false;
  try {
    if (destination==='revision') {
      const result=await api('reject_draft',{item_id:item.id,expected_version:item.version,reason});
@@ -60,21 +61,42 @@ panel.addEventListener('submit',async event=>{
    } else {
      const {branch_id,account_id,location_id,review_id}=item;
      const result=await api('create_task',{branch_id,account_id,location_id,review_id,kind:destination,note:reason});
-     const task=result.item;
+     let task=result.item;
      if (!task?.id || task.kind!==destination || task.review_id!==review_id || task.branch_id!==branch_id) throw Error('Görev doğrulanamadı.');
      if (task.status!=='open') throw Error('Bu yorumun ilgili görevi kapalı. İş Takibi’nde dosyayı inceleyin.');
+     if (destination==='complaint') {
+       complaintOpened=true;
+       if (!task.note?.trim()) {
+         const saved=await api('update_task',{item_id:task.id,version:task.version,status:'open',note:reason});
+         if (saved.item?.id!==task.id || saved.item.note!==reason) throw Error('Şikâyet notu doğrulanamadı.');
+         task=saved.item;
+       }
+       if (fields.get('technical')==='on') {
+         const branch=await api('create_task',{branch_id,account_id,location_id,review_id,kind:'branch',
+           note:'Teknik inceleme · Şikâyet '+task.id+' · '+reason});
+         const work=branch.item;
+         if (!work?.id || work.kind!=='branch' || work.review_id!==review_id || work.branch_id!==branch_id || work.status!=='open')
+           throw Error('Açık şube inceleme görevi doğrulanamadı.');
+         if (branch.existing && !work.note?.includes(task.id)) {
+           const note='Teknik inceleme · Şikâyet '+task.id+' · '+reason+'\n'+(work.note||'');
+           const linked=await api('update_task',{item_id:work.id,version:work.version,status:'open',note:note.slice(0,2000)});
+           if (linked.item?.id!==work.id || !linked.item.note?.includes(task.id))
+             throw Error('Mevcut şube görevinin şikâyet bağlantısı doğrulanamadı.');
+         }
+       }
+     }
      if (destination==='legal' && !task.review_snapshot?.legal_hold) {
        legalOpened=true;
        const held=await api('management_update',{entity:'task',item_id:task.id,expected_version:task.version,hold:true});
        if (held.item?.id!==task.id || held.item.review_snapshot?.legal_hold!==true) throw Error('Yayın kilidi doğrulanamadı.');
      }
-     note=destination==='legal'?'Hukuk dosyası açık. Google yanıtı hukuki bekletmede.':result.existing?'Bu yorumun ilgili birimde açık görevi var.':'Görev oluşturuldu. İş Takibi’nden izlenebilir.';
+     note=destination==='complaint'?(fields.get('technical')==='on'?'Şikâyet Müşteri Şikâyetleri kuyruğunda, teknik inceleme Nilüfer şube kuyruğunda.':'Şikâyet Müşteri Şikâyetleri kuyruğunda.'):destination==='legal'?'Hukuk dosyası açık. Google yanıtı hukuki bekletmede.':result.existing?'Bu yorumun ilgili birimde açık görevi var.':'Görev oluşturuldu. İş Takibi’nden izlenebilir.';
    }
    error='';
    succeeded=true;
    window.dispatchEvent(new Event('office-review-changed'));
  } catch(e) {
-   error=legalOpened?'Hukuk dosyası açık ancak yayın kilidi doğrulanamadı. İş Takibi’nde kilidi kontrol edin.':e.message;
+   error=complaintOpened?'Şikâyet açık. Yönlendirmenin kalan adımı doğrulanamadı: '+e.message:legalOpened?'Hukuk dosyası açık ancak yayın kilidi doğrulanamadı. İş Takibi’nde kilidi kontrol edin.':e.message;
    status.textContent=error;
  } finally {
    busy=false;

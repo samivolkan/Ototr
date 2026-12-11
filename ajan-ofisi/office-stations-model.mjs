@@ -10,7 +10,7 @@ export const officeStations = [
  {id:'REV',name:'Yorum Yönetimi',row:'Günlük icra',point:[13,82],href:'review-team.html',role:'Yorum, yanıt taslağı ve insan incelemesi. Mevcut gönderim kuralları geçerlidir.'},
  {id:'OPS',name:'Ekspertiz Operasyonu',row:'Günlük icra',point:[32,89],href:'branch-operations.html',role:'Kabul, teknik testler, rapor hazırlığı, sunum ve rapor teslimi. Ekspertiz bulgularına müdahale etmez.'},
  {id:'SALE',name:'Saha Satış',row:'Günlük icra',point:[52,82],source:'sales',href:'../saha-satis/?v=v2-main',role:'Saha görevlerini, ziyaretleri ve süre aşımını izler.',gap:'Özet kayıtları kişi bazlı görev ilerlemesi içermez; mevcut Saha Satış ekranından incelenir.'},
- {id:'COM',name:'Müşteri Şikayetleri',row:'Günlük icra',point:[69,82],href:'../gm-sikayet/index.html',role:'Şikayet incelemesi, kanıt ve çözüm takibi.',gap:'Canlı şikayet iş listesi ofis paneline bağlı değil.'},
+ {id:'COM',name:'Müşteri Şikayetleri',row:'Günlük icra',point:[69,82],href:'../gm-sikayet/index.html',role:'Şikayet incelemesi, kanıt ve çözüm takibi.'},
  {id:'SEO',name:'SEO, Web ve Ads',row:'Günlük icra',point:[87,82],href:'seo-workspace.html',role:'Teknik SEO, içerik, web geliştirme ve Ads önerilerinin hazırlanması.',gap:'Ads bağlantısı hazır değil. Yerel görevler otomatik çalışan ajan kanıtı değildir.'}
 ];
 export const percentage = value => typeof value==='number' && Number.isFinite(value) && value>=0 && value<=100 ? value : null;
