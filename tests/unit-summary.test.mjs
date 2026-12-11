@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {growthRows,renderGrowthSummary} from '../ajan-ofisi/unit-summary.mjs';
-import {summaryId,summarySql} from '../ajan-ofisi/unit-summary-store.mjs';
+import {summaryId,summarySql,summaryUpdateSql} from '../ajan-ofisi/unit-summary-store.mjs';
 import {renderReportDetail} from '../ajan-ofisi/reporter-detail.mjs';
 const snapshot={kind:'unit_summary',unit_id:'MGR-SEO',summary_key:'MGR-SEO:2026-12-11',result:'Taslak hazır.',title:'Dijital Büyüme',blockers:['Uzman teyidi'],evidence:[],sections:[]};
 const report={id:'test',version:1,status:'coordinator_pending',period:'live',snapshot};
+test('Güncelleme eski özeti audit kaydına taşır ve sürümle korunur',()=>{const sql=summaryUpdateSql(snapshot,1);assert.match(sql,/for update/);assert.match(sql,/previous_snapshot/);assert.match(sql,/r.version=p.version/);assert.match(sql,/is distinct from/);assert.match(sql,/reviewed_at is null/);assert.throws(()=>summaryUpdateSql(snapshot,0));});
 test('Aynı birim ve gün tekrar geldiğinde tek kayıt kalır; yeni sürüm seçilir',()=>{const rows=growthRows([report,report,{...report,version:2}]);assert.equal(rows.length,1);assert.equal(rows[0].report.version,2);assert.notEqual(summaryId(snapshot.summary_key),summaryId('MGR-SEO:2026-12-12'));});
 test('İnsan kararı tamamlanınca eski sürüm bekleyen kaydı geri getirmez',()=>{assert.equal(growthRows([report,{...report,version:2,status:'decided'}]).length,0);});
 test('Engel karar gibi gösterilmez; yalnız karar aşamasındaki soru Sami’ye çıkar',()=>{assert.match(renderGrowthSummary(report),/kararınız beklenmiyor/);assert.match(renderGrowthSummary({...report,status:'decision_pending',decision_question:'Bütçeyi onaylıyor musunuz?'}),/Bütçeyi onaylıyor/);});
