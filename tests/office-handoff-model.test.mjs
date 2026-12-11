@@ -67,3 +67,15 @@ test('legal desk retains unlinked cases and uses explicit documents and source r
  assert.equal(rows[1].documents.known,false);
  assert.equal(rows[2].id,'review-hold:r3');
 });
+
+
+test('approved legal evidence requests appear in the destination teams without reopening complaints', () => {
+ const identity={branch_id:'branch-google-nilufer',connection_id:'main',location_id:'1',review_id:'g1'};
+ const rows=reviewTeamHandoffs([
+   {...identity,id:'l1',kind:'legal',status:'open',review_snapshot:{office_legal_followups:{COM:'Kapanış gerekçesi',REV:'Yayın izi',FIN:'Geçersiz hedef'}}},
+   {...identity,id:'c1',kind:'complaint',status:'done'},
+ ]);
+ assert.deepEqual(rows.map(row=>[row.from,row.to]),[['REV','LEGAL'],['LEGAL','COM'],['LEGAL','REV']]);
+ assert.ok(rows.slice(1).every(row=>row.legalRecordId==='l1'));
+ assert.equal(rows[1].detail,'Kapanış gerekçesi');
+});

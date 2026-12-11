@@ -43,7 +43,18 @@ export function reviewTeamHandoffs(items) {
    documents:legalDocuments(''),at:reply.updated_at,
    evidence:'ERP yanıt kaydı · '+reply.id,detail:'Yanıt kaydında hukuki bekletme açık. Bağlı açık hukuk sevki bulunamadı.',
  }));
- return [...transfers, ...holds];
+ const followups = scoped.filter(row => row.kind==='legal' && row.status==='open').flatMap(row => {
+   const requests = row.review_snapshot?.office_legal_followups;
+   if (!requests || typeof requests !== 'object' || Array.isArray(requests)) return [];
+   return ['COM','REV'].filter(team => typeof requests[team]==='string' && requests[team].trim()).map(team => ({
+     id:'legal-followup:'+row.id+':'+team, source:'reviewTasks', recordId:row.id,
+     legalRecordId:row.id, reviewRecordId:replies.get(key(row))?.id || null,
+     from:'LEGAL', to:team, title:'Hukuk · Belge talebi · '+(row.branch_name || 'Bursa Nilüfer'),
+     state:'Belge ve kayıt bekleniyor',waiting:desks[team].name+' kuyruğu',
+     at:row.updated_at, evidence:'ERP Hukuk dosyası · '+row.id, detail:requests[team],
+   }));
+ });
+ return [...transfers, ...holds, ...followups];
 }
 export function reviewHandoffHistory(item, operation, now = Date.now(), queueEntry = null) {
   const current = operation?.work_item_id === item.recordId ? operation : null;
