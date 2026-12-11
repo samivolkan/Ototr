@@ -13,11 +13,21 @@ function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');cl
 function scene(){ $('#roomLabels').innerHTML=data.departments.map((d,i)=>`<button class="room-label ${d.active||d.id==='REV'?'enabled':'waiting'}" data-team="${d.id}" style="left:${positions[i][0]}%;top:${positions[i][1]}%;--room-color:${d.color}" aria-label="${esc(d.name)} ekibini aç"><span class="dot"></span><span class="room-name">${labels[i]}</span><span class="room-count">${d.agents.length}</span>${!d.active&&d.id!=='REV'?ico('pause'):''}</button>`).join('')+`<button class="room-label" id="coordinatorRoom" style="left:48%;top:40%;--room-color:#385840"><span class="dot"></span><span class="room-name">Koordinatör</span></button><button class="room-label" id="guardRoom" style="left:19%;top:44%;--room-color:#a0804d"><span class="dot"></span><span class="room-name">Raportör</span></button>`;$('#occupants').innerHTML=[['FIN',16,68],['FRA',39,52],['REV',33,68]].map(([id,x,y])=>`<span class="desk-signal" data-department="${id}" style="left:${x}%;top:${y}%" aria-hidden="true"></span>`).join('');icons();}
 function task(p){return state?.tasks.find(t=>t.planId===p.id&&t.status!=='cancelled');}
 function status(p){const t=task(p);return t?'Ön kontrol geçti · Bekçi bekliyor':'İnceleme taslağı';}
+function blogControlReports(){
+ const reports = window.OFFICE_BLOG_CONTROLS || [];
+ if(!reports.length) return '<p>Henüz kayıtlı blog kontrolü yok.</p>';
+ return '<ul aria-label="Blog taslağı kontrolleri">' + reports.map(report => `
+  <li><strong>${esc(report.title)}</strong>
+   <p>${esc(report.status)} · Otomatik kontroller ${report.passed}/${report.total} geçti · Sürüm ${esc(report.revision)}</p>
+   ${report.pending.length ? `<p>Bekleyenler · ${report.pending.map(esc).join(' · ')}</p>` : ''}
+   <a class="text-button" href="${esc(report.report)}">Kontrol zaman çizelgesini aç →</a>
+  </li>`).join('') + '</ul>';
+}
 function seoTeam(department){
  const lead = esc(department.managerName);
  const cards = [...department.agents, ...department.specialistRoles].map(agent => {
   const support = ['SEO-02', 'SEO-04'].includes(agent.id);
-  const children = (agent.children || []).map(child => `<div class="report-note"><b>${esc(child.name)}</b><p>${esc(child.scope)}</p><a class="text-button" href="blog-kontrol.html">Blog kontrol zaman çizelgesini aç →</a></div>`).join('');
+  const children = (agent.children || []).map(child => `<div class="report-note"><b>${esc(child.name)}</b><p>${esc(child.scope)}</p>${blogControlReports()}</div>`).join('');
   return `<article class="expert-card"><b>${esc(agent.name)}</b>${support ? '<span> · Mevcut destek rolü</span>' : ''}<p>${esc(agent.scope)}</p>${children}${agent.id === 'SEO-04' ? '<a class="text-button" href="seo-workspace.html?agent=SEO-04">Kaynak inceleme görevi hazırla →</a><br>' : ''}${department.specialistRoles.includes(agent) ? '<a class="text-button" href="team/SEO/team.md">Görev tanımı →</a>' : `<button class="text-button" data-expert="${esc(agent.id)}">${agent.id === 'SEO-03' ? 'İçerik inceleme masası' : 'Görev tanımı'}</button>`}</article>`;
  }).join('');
  return `<button class="back-button" id="backTeams">Tüm ekipler</button><div class="department-heading"><p class="eyebrow">${lead}</p><h3>${esc(department.name)}</h3><span class="status">Görev bazlı çalışma</span><p>İçerik ve Sosyal Medya, Teknik SEO, Web ve Ads birim sorumlusuna rapor verir. Blog Editörü, İçerik ve Sosyal Medya ekibine bağlıdır.</p><a class="text-button" href="../seo-visibility/index.html?view=live">SEO izleme paneli →</a></div>${cards}<p class="report-note">${lead} → Koordinatör. Dönem başına tek özet: sonuç, kanıt, erişim engeli ve karar. <a href="team/SEO/team.md">Rapor akışı</a></p>`;
