@@ -1,11 +1,21 @@
-# SEO ve Web Sitesi
-Yönetici: MGR-SEO
-Durum: Beklemede
+# SEO, Web ve Reklam
 
-- SEO-01 · Teknik SEO: Tarama, indeksleme, canonical, yapılandırılmış veri ve performans planı
-- SEO-02 · İçerik ve yerel SEO: Sayfa içeriği ve yerel arama planı; Google yorum operasyonları REV ekibinde
-- SEO-03 · Sosyal Medya ve SEO İçerik Ajanı: Instagram, Facebook, X, LinkedIn ve blog: içerik, görsel/video, takvim, yorum/DM taslakları, performans; Meta reklam hazırlığı ayrı bütçe onayıyla. İçerik inceleme masası açık; yayın yürütücüsü kapalı.
+**Birim sorumlusu:** Ajan · Dijital Büyüme (MGR-SEO)
 
-Yönetici aynı kaynak/konu tekrarını birleştirir, farklı kanıt veya çelişkiyi silmez. Özet yalnız koordinatöre gider.
+| Rol | Bağlı olduğu rol | Görev |
+|---|---|---|
+| Ajan · İçerik ve Sosyal Medya (SEO-03) | Ajan · Dijital Büyüme | Blog, organik sosyal medya, içerik takvimi, onay ve kanal ölçümü |
+| Ajan · Blog Editörü | SEO-03 | Uzman görüşü, iddia ve kaynak tablosu, Deslop, blog taslağı ve yayın sonrası SEO takibi |
+| Ajan · Teknik SEO (SEO-01) | Ajan · Dijital Büyüme | Tarama, indeksleme, kanonik URL, Search Console ve organik görünürlük |
+| Ajan · Web (SEO-WEB) | Ajan · Dijital Büyüme | CMS, sayfa şablonları, hız ve ölçüm kurulumu |
+| Ajan · Ads (SEO-ADS) | Ajan · Dijital Büyüme | Kampanya, hedefleme, bütçe ve dönüşüm takibi |
+| Yerel SEO (SEO-02) | Mevcut destek rolü | Yerel arama incelemesi. Google yorum operasyonu REV ekibinde. |
+| Araştırma ve Gelişim (SEO-04) | Mevcut destek rolü | Kaynak doğrulaması ve deneme önerileri |
 
-- SEO-04 · Araştırma ve Gelişim: SEO, Ads ve web kaynak doğrulaması; deney ve ajan gelişim önerileri. Otomatik çalıştırıcı bağlı değildir.
+## Koordinatör raporu
+
+Blog Editörü bulgularını SEO-03’e verir. Dört uzman rolü kanıtlarını Ajan · Dijital Büyüme’ye iletir. Birim sorumlusu aynı dönem ve konuya ait bulguları birleştirir, farklı kanıtı veya çelişkiyi korur ve Koordinatöre tek özet verir.
+
+Özet alanları: dönem, biten işler ve kanıt bağlantıları, organik ve ücretli sonuçlar, erişim engelleri, sıradaki işler ve karar gereken konular. Erişilmeyen metrik boş olarak işaretlenir. Önceden onaylanmamış yayın, canlı site müdahalesi, hesap bağlantısı ve reklam harcaması ayrı yetki gerektirir.
+
+Roller görev bazlıdır. Bu organizasyon kaydı otomatik rapor teslimi, yayın veya harcama başlatmaz.
