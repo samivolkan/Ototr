@@ -39,7 +39,8 @@ try {
   await permissions.getByText(/Test Operasyon · Çalışan · Birim yöneticisi/).waitFor();
   await outgoing.getByRole('button', { name: 'Listeye dön' }).click();
   await outgoing.getByRole('button', { name: 'Yeni iş ata' }).click();
-  await outgoing.getByRole('checkbox', { name: /Test Bayi/ }).check();
+  await outgoing.getByLabel('Gönderen birim').selectOption({ label: 'Test Genel Merkez · Genel merkez' });
+  await outgoing.getByRole('checkbox', { name: 'Test Genel Merkez / Test Bayi · Bayi', exact: true }).check();
   await outgoing.getByLabel('Görev başlığı').fill(title);
   await outgoing.getByLabel('Beklenen sonuç ve açıklama').fill('Tüm adımları doğrula.');
   await outgoing.getByLabel('Termin').fill('2029-01-10');
@@ -70,19 +71,37 @@ try {
   await outgoing.getByRole('button', { name: 'Listeye dön' }).click();
   await outgoing.getByRole('button', { name: 'Birim iş yükü' }).click();
   await outgoing.getByText('Test Genel Merkez / Test Bayi', { exact: true }).waitFor();
-  assert.match(await outgoing.locator('.org-report li').filter({ hasText: 'Test Bayi' }).innerText(), /1 kapandı/);
+  const dealerReport = outgoing.locator('.org-report li').filter({
+    has: manager.getByText('Test Genel Merkez / Test Bayi', { exact: true }),
+  });
+  assert.match(await dealerReport.innerText(), /1 kapandı/);
   if (process.env.TASK2_ORG_PREVIEW_PATH) await manager.screenshot({ path: process.env.TASK2_ORG_PREVIEW_PATH });
   await outgoing.getByRole('button', { name: 'Kapat' }).click();
   await manager.getByRole('button', { name: 'Ajan ve koordinatör' }).click();
   const agent = manager.getByRole('dialog', { name: 'Ajan ve koordinatör' });
   await agent.getByRole('button', { name: 'Koordinatöre ilet' }).click();
+  await agent.getByLabel('Gönderen birim').selectOption({ label: 'Test Genel Merkez' });
+  await agent.getByLabel('Koordinatör birimi').selectOption({ label: 'Test Genel Merkez' });
   await agent.getByLabel('Konu').selectOption('finance');
   await agent.getByLabel('Kaynak kayıt numarası').fill('FIN-42');
   await agent.getByLabel('Talimat veya gerekli işlem').fill('Belge incelemesini takip et.');
   await agent.getByRole('button', { name: 'Koordinatör kuyruğuna ekle' }).click();
   await agent.getByRole('button', { name: /Finans.*Yönlendirme bekliyor/ }).click();
   const detailId = await agent.locator('form[data-action=route]').getAttribute('data-id');
-  await manager.goto(origin + '/isler/app/?agent_case=' + detailId);
+  await manager.route('**/ajan-ofisi/task2-demo-harness.html', route => route.fulfill({
+    contentType:'text/html; charset=utf-8',
+    body:'<button data-coordinator-inbox>Bekleyen işler</button><script>window.OTOTRGetERPAuthSession=async()=>({access_token:"admin"})</script><script type="module" src="./coordinator-inbox.mjs"></script>',
+  }));
+  await manager.route('https://*.supabase.co/rest/v1/rpc/task2_agent_intake', async route => {
+    const response = await manager.request.post(origin + '/rest/v1/rpc/task2_agent_intake', {
+      headers:{ Authorization:'Bearer admin' }, data: route.request().postDataJSON(),
+    });
+    await route.fulfill({ json: await response.json() });
+  });
+  await manager.goto(origin + '/ajan-ofisi/task2-demo-harness.html');
+  await manager.locator('[data-coordinator-inbox]').click();
+  await manager.getByRole('button', { name: 'Finans işini incele' }).click();
+  await manager.waitForURL(url => url.searchParams.get('agent_case') === detailId);
   await agent.getByRole('heading', { name: 'Finans · FIN-42' }).waitFor();
   await agent.getByLabel('Yönlendirilecek birim').selectOption({ label: 'Test Genel Merkez / Test Bayi' });
   await agent.getByRole('button', { name: 'Ekibe görev ata' }).click();

@@ -11,6 +11,7 @@ const stages = {
   correction: ['Düzeltme bekliyor', 'Eksik sonucu tamamlat.'],
   review: ['Koordinatör onayı bekliyor', 'Teslimi doğrula ve kapanış ya da düzeltme kararı ver.'],
   reroute: ['Yeniden yönlendirme gerekli', 'Yeni sorumlu birimi belirle.'],
+  unassigned: ['Aktif görev sorumlusu yok', 'Alıcı yöneticiden yeni sorumlu belirlemesini iste.'],
 };
 export function agentReport(row, now = Date.now()) {
   const policy = agentPolicy[row.category];
@@ -27,6 +28,6 @@ export function agentReport(row, now = Date.now()) {
     title: policy.title,
     state: stage[0] + (overdue ? ' · ' + delay + ' sa. gecikti' : ''),
     waiting: urgent + 'Ekip: ' + team + '. ' + owner + stage[1] + (row.ack_was_late ? ' İlk iç kabul geç yapıldı.' : ''),
-    group: overdue || row.safety || ['direct','correction','review','reroute'].includes(row.stage) ? 'action' : 'monitoring',
+    group: overdue || row.safety || ['direct','correction','review','reroute','unassigned'].includes(row.stage) ? 'action' : 'monitoring',
   };
 }

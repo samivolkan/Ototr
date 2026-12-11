@@ -11,6 +11,7 @@ create table app_private.task2_agent_cases (
   source_ref text not null check (source_ref ~ '^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$'),
   summary text not null check(length(summary) between 1 and 800),
   safety boolean not null,
+  risk_note text check(length(risk_note) between 1 and 800),
   policy_version integer not null default 1,
   received_at timestamptz not null,
   response_due timestamptz not null,
@@ -50,6 +51,8 @@ declare
   destination uuid;
   case_id uuid;
   new_task uuid;
+  escalated_task app_private.task2_org_tasks;
+  upgraded boolean := false;
   response_hours int;
   progress_hours int;
   title text;
@@ -81,6 +84,7 @@ begin
             when t.status='returned' then 'correction'
             when t.status='submitted' then 'review'
             when c.task_id is null then 'direct'
+            when t.status='accepted' and owner.id is null then 'unassigned'
             when not exists(select 1 from app_private.task2_org_events e where e.task_id=t.id and e.action='accept') then 'ack'
             else 'progress' end as stage,
           case when t.status in ('declined','cancelled','returned','submitted') then t.updated_at
@@ -91,7 +95,10 @@ begin
           coalesce(ack.first_ack_at>c.response_due,false) as ack_was_late
         from app_private.task2_agent_cases c
         left join app_private.task2_org_tasks t on t.id=c.task_id
-        left join public.app_users owner on owner.id=t.owner_id and owner.is_active
+        left join public.app_users owner on owner.id=t.owner_id and owner.is_active and exists (
+          select 1 from app_private.task2_org_members member
+          where member.unit_id=t.target_id and member.user_id=owner.id and member.permission in ('dispatch','manage')
+        )
         left join lateral (
           select min(e.occurred_at) as first_ack_at
           from app_private.task2_agent_routes r join app_private.task2_org_events e on e.task_id=r.task_id and e.action='accept'
@@ -122,7 +129,26 @@ begin
     insert into app_private.task2_agent_cases(desk_id,source_unit,submitted_by,category,source_ref,summary,safety,received_at,response_due,progress_due)
     values(desk,source,actor,category_name,ref,short_note,urgent,now_at,now_at+make_interval(hours=>response_hours),now_at+make_interval(hours=>progress_hours))
     on conflict(desk_id,source_unit,category,source_ref) do nothing returning id into case_id;
-    return jsonb_build_object('received',true,'duplicate',case_id is null);
+    if case_id is null and urgent then
+      select * into entry from app_private.task2_agent_cases c
+        where c.desk_id=desk and c.source_unit=source and c.category=category_name and c.source_ref=ref
+        for update;
+      if found and not entry.safety then
+        select * into escalated_task from app_private.task2_org_tasks where id=entry.task_id for update;
+        update app_private.task2_agent_cases c set safety=true,risk_note=short_note,
+          response_due=least(c.response_due,now_at+interval '1 hour'),
+          progress_due=least(c.progress_due,now_at+interval '24 hours'),
+          task_id=case when escalated_task.status='closed' then null else c.task_id end where c.id=entry.id;
+        if escalated_task.status in ('pending','accepted','returned','submitted') then
+          update app_private.task2_org_tasks set priority='urgent',version=version+1,updated_at=clock_timestamp()
+            where id=escalated_task.id returning * into escalated_task;
+          insert into app_private.task2_org_events(task_id,version,actor_id,action,note)
+            values(escalated_task.id,escalated_task.version,actor,'risk_escalated','Kaynak kayıtta araç güvenliği riski bildirildi.');
+        end if;
+        upgraded := true;
+      end if;
+    end if;
+    return jsonb_build_object('received',true,'duplicate',case_id is null,'risk_upgraded',upgraded);
   end if;
 
   case_id := (p_data->>'id')::uuid;
@@ -141,7 +167,8 @@ begin
     new_task := gen_random_uuid();
     perform app_private.task2_org_action('create', jsonb_build_object(
       'id',new_task,'source_id',entry.desk_id,'target_id',destination,'restricted',true,
-      'title',title || ' · ' || entry.source_ref,'description',entry.summary,
+      'title',title || ' · ' || entry.source_ref,'description',concat_ws(E'\n\n',entry.summary,
+        case when entry.risk_note is distinct from entry.summary then entry.risk_note end),
       'priority',case when entry.safety then 'urgent' else 'normal' end,
       'due_on',(entry.progress_due at time zone 'Europe/Istanbul')::date
     ));
@@ -150,7 +177,7 @@ begin
     return jsonb_build_object('task_id',new_task);
   elsif p_action='read' then
     return jsonb_build_object('id',entry.id,'category',entry.category,'source_ref',entry.source_ref,'summary',entry.summary,
-      'safety',entry.safety,'desk_id',entry.desk_id,'response_due',entry.response_due,'progress_due',entry.progress_due,
+      'safety',entry.safety,'risk_note',entry.risk_note,'desk_id',entry.desk_id,'response_due',entry.response_due,'progress_due',entry.progress_due,
       'task_id',entry.task_id,'can_route',entry.task_id is null or exists(
         select 1 from app_private.task2_org_tasks where id=entry.task_id and status in ('declined','cancelled')
       ));

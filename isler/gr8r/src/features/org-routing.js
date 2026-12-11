@@ -16,6 +16,7 @@ const historyActions = {
   create: 'Atandı', accept: 'Kabul edildi', decline: 'Reddedildi', submit: 'Teslim edildi',
   close: 'Onaylandı ve kapandı', cancel: 'İptal edildi', return: 'Düzeltme istendi', reassign: 'Sorumlu değişti',
   note: 'Not eklendi',
+  risk_escalated: 'Güvenlik riski önceliği yükseltildi',
 };
 const priorities = { low: 'Düşük', normal: 'Normal', high: 'Yüksek', urgent: 'Acil' };
 const unitKinds = { headquarters: 'Genel merkez', dealer: 'Bayi', branch: 'Şube', department: 'Departman', team: 'Ekip' };
@@ -114,7 +115,7 @@ export async function openOrgRouting(initialId) {
 
   async function report(unitId) {
     const units = directory.filter(unit => unit.permission === 'manage');
-    const selectedUnit = unitId ?? units[0]?.id;
+    const selectedUnit = unitId ?? units.find(unit => unit.kind === 'headquarters')?.id ?? units[0]?.id;
     const rows = await orgTaskAction('report', { unit_id: selectedUnit });
     body.innerHTML = `
       ${button('Listeye dön', 'refresh')}

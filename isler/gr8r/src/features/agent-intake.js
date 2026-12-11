@@ -82,6 +82,7 @@ export async function openAgentIntake(initialId) {
       ${message ? `<p role="status">${esc(message)}</p>` : ''}
       <h3>${esc(policy.title)} · ${esc(row.source_ref)}</h3>
       <p class="org-text">${esc(row.summary)}</p>
+      ${row.risk_note && row.risk_note !== row.summary ? `<p class="org-text"><strong>Güvenlik güncellemesi</strong> · ${esc(row.risk_note)}</p>` : ''}
       <p>Önerilen ekip · ${esc(row.safety ? 'Merkez operasyon ve ilgili şube' : policy.team)}</p>
       <p>${esc(policy.step)}</p>
       <p>İç kabul hedefi · ${stamp(row.response_due)}<br>İlerleme hedefi · ${stamp(row.progress_due)}</p>
@@ -114,7 +115,8 @@ export async function openAgentIntake(initialId) {
     void run(async () => {
       if (action === 'submit') {
         const result = await agentIntakeAction('submit', data);
-        await home(result.duplicate ? 'Bu kaynak kaydı daha önce kuyruğa alınmış.' : 'Talimat koordinatör kuyruğuna alındı.');
+        await home(result.risk_upgraded ? 'Güvenlik riski mevcut koordinatör kaydına işlendi.' :
+          result.duplicate ? 'Bu kaynak kaydı daha önce kuyruğa alınmış.' : 'Talimat koordinatör kuyruğuna alındı.');
       } else {
         await agentIntakeAction('route', { id, ...data });
         await detail(id, 'Görev seçilen ekibe atandı.');

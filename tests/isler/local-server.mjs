@@ -3,16 +3,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {fixture,sample,actors,installOrg,orgCall} from './fixture.mjs';
+import { seedDemoUnits } from './demo-units.mjs';
 import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const {db,call,workspace}=await fixture();
 await installOrg(db);
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261211012839_task2_agent_intake.sql',import.meta.url),'utf8'));
-const hq='30000000-0000-0000-0000-000000000001', dealer='30000000-0000-0000-0000-000000000002';
-await db.query("insert into app_private.task2_org_units(id,parent_id,name,kind) values ($1,null,'Test Genel Merkez','headquarters'),($2,$1,'Test Bayi','dealer')",[hq,dealer]);
-await db.query("insert into app_private.task2_org_members values ($1,$2,'manage'),($3,$4,'manage')",[hq,actors.admin,dealer,actors.worker]);
-await db.query('insert into app_private.task2_org_config_admins values ($1)', [actors.admin]);
-await db.query('insert into app_private.task2_agent_desks values ($1)', [hq]);
+await seedDemoUnits(db);
 await call('worker','POST','isler',null,{...sample(),due:new Date().toISOString().slice(0,10),title:'Yerel kontrol işi'});
 const port=43824,origin='http://127.0.0.1:'+port;
 const actorFor=token=>{const raw=token.replace(/^Bearer\s+/,'');if(actors[raw])return raw;try{const sub=JSON.parse(Buffer.from(raw.split('.')[1],'base64url').toString()).sub;return Object.entries(actors).find(([,id])=>id===sub)?.[0]||''}catch{return ''}};
@@ -64,7 +61,7 @@ const server=http.createServer(async(req,res)=>{
     let relative=decodeURIComponent(url.pathname).replace(/^\/+/, '');if(!relative||relative.endsWith('/'))relative+='index.html';
     const target=path.resolve(root,relative);
     if(!target.startsWith(root)){res.writeHead(403);res.end();return}
-    const data=await fs.readFile(target);res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'})[path.extname(target)]||'application/octet-stream');res.end(data);
+    const data=await fs.readFile(target);res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'})[path.extname(target)]||'application/octet-stream');res.end(data);
   }catch{res.writeHead(404);res.end('Not found')}
 });
 server.listen(port,'127.0.0.1',()=>console.log(origin+'/isler/ (isolated local test database)'));

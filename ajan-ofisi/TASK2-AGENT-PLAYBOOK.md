@@ -14,6 +14,7 @@ Yetkili ERP kullanıcısı TASK2 → **Ajan ve koordinatör** → **Koordinatör
 
 - Kaynağı ve beklenen çıktıyı doğrula. Yetkili alıcı birimi seçerek görevi ata. Alıcı ekip görevi kabul eder ve sorumlusunu belirler.
 - Kabul sıkıntısı, teslim gecikmesi veya iade varsa ekiple sonraki adımı ve engeli netleştir. Reddedilen veya iptal edilen işi gerektiğinde yeniden ata. İlk süreler ve atama geçmişi korunur.
+- Sonradan bildirilen araç güvenliği riski mevcut kaydın önceliğini yükseltir ve önceki talimatı korur. İş daha önce kapanmışsa koordinatör kuyruğuna yeniden gelir. Sorumlu hesabı pasif veya birim yetkisi kaldırılmışsa aktif bir sorumlu belirlenmesini iste.
 - Teslimi kanıtıyla incele. Tamamsa kapat, eksikse düzeltmeye gönder. Ajanın bildirdiği durum ile kaynaktaki gerçek işlem farklıysa kaynak kaydını esas al.
 
 ## Pilot süreleri ve yayın
@@ -23,3 +24,9 @@ Saat hedefleri pilot varsayımıdır ve takvim saatiyle ölçülür. Güvenlik �
 Önce birimler arası TASK2 migration'ı, ardından ajan intake migration'ı uygulanır. Yetkili veritabanı yöneticisi `app_private.task2_agent_desks` tablosuna doğrulanmış koordinatör birim UUID'sini ekler. Sadece birimin aktif yöneticileri kayıt detayını okur veya ekip görevi açabilir. Ajan Ofisi kuyruğu açıkken 30 saniyede yenilenir. Arka plan yürütücüsü ve dış mesaj gönderimi yoktur.
 
 Bu sürümün giriş noktası manuel talimat formudur. Şikâyet, finans ve franchise sistemlerinin otomatik olay bağlantıları kurulduğunda, her bağlayıcı doğrulanmış kaynak numarasını ve yetkili gönderen kapsamını aynı kayıt kurallarına göre kullanmalıdır.
+
+## İzole demo
+
+`tests/isler/demo-units.mjs` yerel test veritabanında genel merkez, koordinasyon, iki bayi, iki şube, müşteri ilişkileri, finans ve franchise birimlerini oluşturur. Sentetik üyelikler ve yönlü birim izinleri her sunucu başlangıcında yeniden hazırlanır.
+
+Depo kökünden `npm test --prefix tests/isler` komutu dört iş türünü, yetkisiz birime atama engelini, sonradan bildirilen güvenlik riskini ve sorumlu kaybını doğrular. `npm run serve --prefix tests/isler` çalışırken ikinci terminalde `npm run browser:org --prefix tests/isler` ile masaüstü, mobil ve Ajan Ofisi kuyruğundan TASK2 yönlendirmesi denenir.
