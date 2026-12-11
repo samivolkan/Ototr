@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OTOTR Blog · Kontrol zaman çizelgesi</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#18212e;--muted:#4c5b6c;--accent:#ac272b;--line:#cbd4de;--paper:#fff;--green:#16613c;--amber:#804700}
+body{margin:0;background:#eef2f6;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:32px clamp(16px,4vw,48px) 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(22px,4vw,40px);border-radius:20px;background:#172230;color:white;border-top:5px solid #db3e44}
+header strong{font-size:13px;letter-spacing:.13em;color:#f4b0b3}header p{margin:0;color:#d6dfeb}
+h1{font-size:clamp(30px,4.5vw,56px);line-height:1.06;letter-spacing:-.04em;margin:10px 0 14px}
+h2{margin:0 0 18px;font-size:21px;letter-spacing:-.025em}
+.score{min-width:142px;text-align:center;padding:12px 18px;border:1px solid #596575;border-radius:14px;background:#212f41}
+.score b,.score span{display:block}.score b{font-size:40px;line-height:1.14;letter-spacing:-.05em}
+.score span{font-size:13px;color:#d6dfeb}
+section{background:var(--paper);border:1px solid #dce4ec;border-radius:16px;padding:clamp(18px,3vw,28px);margin-top:18px}
+.rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));list-style:none;padding:0;margin:0}
+.rail li{position:relative;min-width:0;padding-right:10px}
+.rail li:not(:last-child)::after{content:"";position:absolute;top:19px;left:40px;right:0;border-top:2px solid var(--line)}
+.rail li.done::after{border-color:#7fa58f}
+.rail small{width:40px;height:40px;display:grid;place-items:center;position:relative;z-index:1;border-radius:50%;border:2px solid #a4b2c2;background:#fff;color:var(--muted);font-weight:750}
+.rail li.done small{background:#e4f1e9;color:var(--green);border-color:#8db69e}
+.rail li.current small{background:var(--accent);color:#fff;border-color:var(--accent)}
+.rail li.pending small{border-style:dashed;background:#f4f6f9}
+.rail b,.rail span{display:block}.rail b{margin-top:11px;font-size:15px}
+.rail span{margin-top:3px;color:var(--muted);font-size:13px}
+.gates{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.gate{min-width:0;padding:15px;border:1px solid #dce4ec;border-radius:11px;background:#f8fafc}
+.gate b{font-size:14px}.gate p{font-size:13px;color:var(--muted);margin:8px 0}
+.gate span{display:table;padding:3px 8px;border-radius:6px;margin-top:7px;font-weight:650;font-size:12px}
+.pass{background:#dff2e7;color:var(--green)}.hold{background:#ffebcf;color:var(--amber)}
+summary{cursor:pointer;color:#273b52;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}aside{margin-top:18px;background:#fff6e8;color:#372817;border:1px solid #ead5ae;border-left:5px solid #ad671a;padding:16px 20px;border-radius:12px}
+aside p{margin:5px 0 0}footer{margin-top:12px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.rail{grid-template-columns:1fr;gap:0}.rail li{display:grid;grid-template-columns:40px 1fr;gap:13px;padding:0 0 16px}.rail b{margin-top:0}.rail li:not(:last-child)::after{top:40px;bottom:0;left:19px;right:auto;border-top:none;border-left:2px solid var(--line)}.rail li:last-child{padding-bottom:0}}
+@media(max-width:510px){header{align-items:flex-start;flex-direction:column}.score{min-width:0;text-align:left;display:flex;gap:10px;align-items:center}.score b{font-size:26px}}
+@media print{body{background:white}main{max-width:none;padding:0}header,section,aside{break-inside:avoid}*{print-color-adjust:exact}}
+</style><main><header><div><strong>OTOTR / BLOG EDİTÖRÜ</strong><h1>Kontrol zaman çizelgesi</h1>
+<p>Şanzıman ekspertizi · Editoryal pilot</p></div><div class="score"><b>5/5</b><span>Otomatik kontrol geçti</span></div></header>
+<section aria-labelledby="flow"><h2 id="flow">Yazının izlediği yol</h2><ol class="rail"><li class="done"><small>01</small><div><b>Taslak</b><span>Kaynak metin alındı</span></div></li><li class="done"><small>02</small><div><b>Teşhis</b><span>Kilit listesi kullanıldı</span></div></li><li class="done"><small>03</small><div><b>Yeniden yazım</b><span>Revizyon karşılaştırıldı</span></div></li><li class="current"><small>04</small><div><b>Deslop</b><span>5/5 kontrol geçti</span></div></li><li class="pending"><small>05</small><div><b>Editoryal teyit</b><span>İnsan incelemesi</span></div></li><li class="pending"><small>06</small><div><b>Yayın onayı</b><span>Bekliyor</span></div></li></ol></section>
+<section aria-labelledby="checks"><h2 id="checks">Otomatik kontrol sonuçları</h2><div class="gates"><article class="gate"><b>01 · Gerçek ve terim kilidi</b><span class="pass">Geçti</span><p>Sayılar, adlar ve bağlantılar</p><details><summary>Kontrol çıktısı</summary><pre>url     https://ototr.com/paketler)                          tamam
+  isim    OTOTR                                                tamam
+  isim    OBD                                                  tamam
+3 kilit, 0 eksik
+SONUÇ: GEÇTİ</pre></details></article><article class="gate"><b>02 · Kalıp taraması</b><span class="pass">Geçti</span><p>Sert ve yumuşak dil bulguları</p><details><summary>Kontrol çıktısı</summary><pre>== cikti.txt: 0 bulgu (0 sert)
+SONUÇ: GEÇTİ</pre></details></article><article class="gate"><b>03 · Cümle ritmi</b><span class="pass">Geçti</span><p>Türkçe eşik ile karşılaştırma</p><details><summary>Kontrol çıktısı</summary><pre>cumle                19                  
+  ort_kelime         8.21   en çok 9.47    tamam
+  degisim           0.295                  
+  benzer_seri           4                  
+  ayni_baslangic    0.316                  
+  uzun_kip            0.0                  
+SONUÇ: GEÇTİ</pre></details></article><article class="gate"><b>04 · Metin sapması</b><span class="pass">Geçti</span><p>Yeni sayılar ve metin değişimi</p><details><summary>Kontrol çıktısı</summary><pre>uzunluk_orani  0.922   sınır 0.677-1.314
+  kok_ortusmesi  0.905   en az 0.2
+  yeni_sayi      yok
+SONUÇ: GEÇTİ</pre></details></article><article class="gate"><b>05 · Biçim kontrolü</b><span class="pass">Geçti</span><p>Makale yapısı ve yer tutucular</p><details><summary>Kontrol çıktısı</summary><pre>0 biçim sorunu
+SONUÇ: GEÇTİ</pre></details></article></div></section>
+<aside><strong>Editoryal teyit ve yayın onayı bekliyor.</strong><p>Uzman teyidi, servis maliyet belgesi ve anonim vaka paylaşım izni bekleniyor. Blog yayında değil.</p></aside>
+<footer>Yazı sürümü cfa0d54342a5 · Deslop 5d85044b166f</footer></main></html>
