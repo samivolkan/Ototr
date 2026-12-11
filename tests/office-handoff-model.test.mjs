@@ -50,3 +50,20 @@ test('open review tasks reach the responsible teams with source links', () => {
  assert.equal(projected[1].complaintRecordId,'case');
  assert.equal(activeHandoffs({reviews:{status:'verified',checked:100,rows:projected}},101).length,3);
 });
+
+
+test('legal desk retains unlinked cases and uses explicit documents and source reply holds', () => {
+ const identity={branch_id:'branch-google-nilufer',connection_id:'main',location_id:'1'};
+ const rows=reviewTeamHandoffs([
+   {...identity,id:'l1',review_id:'g1',kind:'legal',status:'open',note:'Eksik belge: Teslim tutanağı'},
+   {...identity,id:'r1',review_id:'g1',kind:'reply',status:'approval_pending',review_snapshot:{legal_hold:true}},
+   {...identity,id:'l2',review_id:'g2',kind:'legal',status:'open',note:'Genel inceleme notu'},
+   {...identity,id:'r3',review_id:'g3',kind:'reply',status:'approval_pending',review_snapshot:{legal_hold:true}},
+ ]);
+ assert.equal(rows.length,3);
+ assert.deepEqual(rows[0].documents,{known:true,missing:['Teslim tutanağı']});
+ assert.equal(rows[0].publicationHold,true);
+ assert.equal(rows[1].publicationHold,null);
+ assert.equal(rows[1].documents.known,false);
+ assert.equal(rows[2].id,'review-hold:r3');
+});

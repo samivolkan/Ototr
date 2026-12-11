@@ -1,10 +1,10 @@
-import {officeStations} from './office-stations-model.mjs';
+import {officeStations} from './office-stations-model.mjs?v=legal-desk-1';
 import {routes} from './office-handoff-model.mjs?v=radar-arrows-20261130-2';
 const host=document.querySelector('#office3d');host.innerHTML='<div id="threeLabels"></div><div class="three-navigation"><button data-three-turn="-1" aria-label="Ofisi sola döndür">Sola döndür</button><button data-three-reset>Önden görünüm</button><button data-three-turn="1" aria-label="Ofisi sağa döndür">Sağa döndür</button><button data-three-zoom="-1" aria-label="Ofisi yakınlaştır">+</button><button data-three-zoom="1" aria-label="Ofisi uzaklaştır">−</button></div><p class="three-help">Sürükle: döndür · İki parmak: yakınlaş · İstasyon veya oka tıkla: işi aç</p><p id="threeError" role="status"></p>';
 const labels=host.querySelector('#threeLabels'),points=[],pickables=[],stationPoints=new Map();
 let THREE,OrbitControls;
 let floorOrbit,scene,camera,renderer,controls,visible=false,started=false,frame=0,flows=[],latestRows=[],flowStamp='',failed=false;
-const positions={HR:[-7,-5],FIN:[-2.4,-5],FRA:[2.4,-5],PERF:[7,-5],GUARD:[-6,0],COO:[0,0],TASK:[6,0],REV:[-8,5],OPS:[-4,5],SALE:[0,5],COM:[4,5],SEO:[8,5]};
+const positions={HR:[-7,-5],FIN:[-2.4,-5],FRA:[2.4,-5],PERF:[7,-5],GUARD:[-6,0],COO:[0,0],TASK:[4.5,0],LEGAL:[8.5,0],REV:[-8,5],OPS:[-4,5],SALE:[0,5],COM:[4,5],SEO:[8,5]};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function material(color,extra={}){return new THREE.MeshStandardMaterial({color,roughness:.72,...extra});}
 function box(parent,w,h,d,x,y,z,color){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof color==='object'?color:material(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}

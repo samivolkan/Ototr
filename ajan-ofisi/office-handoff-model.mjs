@@ -1,6 +1,10 @@
-import {officeStations} from './office-stations-model.mjs';export const desks=Object.fromEntries(officeStations.map(s=>[s.id,{name:s.name,point:s.point}]));
-desks.LEGAL = {name:'Hukuk',point:[50,50]};
+import {officeStations} from './office-stations-model.mjs?v=legal-desk-1';export const desks=Object.fromEntries(officeStations.map(s=>[s.id,{name:s.name,point:s.point}]));
 export function reviewHandoffs(items){return items.filter(r=>{const s=r.review_snapshot||{},a=s.ai_analysis||{};const safe=r.draft_source==='openai'&&['4','5'].includes(String(s.rating))&&a.requires_human_review===false&&!!a.generation_id&&!s.legal_hold&&!Object.hasOwn(s,'rejection')&&!s.reply_conflict;const coordinatorCase=r.review_ops?.state==='coordinator'||Boolean(s.reply_conflict)||(r.status==='publish_failed'&&Boolean(r.approved_at));const unsafeApproval=r.status==='approval_pending'&&!safe;return r.branch_id==='branch-google-nilufer'&&r.kind==='reply'&&(coordinatorCase||unsafeApproval)&&typeof r.id==='string'&&r.id;}).map(r=>({id:'review:'+r.id,source:'reviews',recordId:r.id,from:'REV',to:'COO',title:'Yorum yanıtı · '+(r.review_snapshot?.reviewer_name||'Google kullanıcısı'),state:(r.review_ops?.reason==='moderation'||r.review_snapshot?.reply_conflict)?'Google yanıtı farklı / koruma kararı':'Koordinatör incelemesi',waiting:(r.review_ops?.reason==='moderation'||r.review_snapshot?.reply_conflict)?'Mevcut Google yanıtı kalite kontrolünden geçirilmeli; uygunsa korunarak kapatılır.':'Yanıt taslağını inceleyin; onaylayın veya düzeltme isteyin.',evidence:'Canlı yorum kaydı · '+r.id,version:r.version,receipt:reviewReceipt(r),canReceive:r.status==='approval_pending'&&Number.isSafeInteger(r.version)&&r.version>0&&Boolean(r.reply_text?.trim()),at:r.updated_at||r.created_at,createdAt:r.created_at,updatedAt:r.updated_at,detail:'Bu yön doğrulanmış bir koordinatör vakasını gösterir; yalnız otomatik takipteki yorumlar oka dahil edilmez.'}));}
+function legalDocuments(note) {
+ const lines = String(note || '').split(/\r?\n/);
+ const missing = lines.map(line => line.match(/^\s*Eksik belge\s*:\s*(\S.*)$/iu)?.[1].trim()).filter(Boolean);
+ return { missing, known: missing.length > 0 || lines.some(line => /^\s*Belge durumu\s*:\s*tamam\s*$/iu.test(line)) };
+}
 export function reviewTeamHandoffs(items) {
  const scoped = items.filter(row => row.branch_id === 'branch-google-nilufer' &&
    [row.connection_id,row.location_id,row.review_id].every(value => typeof value === 'string' && value) &&
@@ -9,21 +13,37 @@ export function reviewTeamHandoffs(items) {
  const replies = new Map(scoped.filter(row => row.kind === 'reply').map(row => [key(row),row]));
  const complaints = new Map(scoped.filter(row => row.kind === 'complaint').map(row => [key(row),row]));
  const destinations = { complaint:'COM', branch:'OPS', legal:'LEGAL' };
- return scoped.filter(row => row.status === 'open' && Object.hasOwn(destinations,row.kind) && replies.has(key(row))).map(row => {
+ const activeLegalKeys = new Set(scoped.filter(row => row.kind==='legal' && row.status==='open').map(key));
+ const transfers = scoped.filter(row => row.status === 'open' && Object.hasOwn(destinations,row.kind) && (row.kind === 'legal' || replies.has(key(row)))).map(row => {
+   const reply = replies.get(key(row));
    const complaint = complaints.get(key(row));
    const branch = row.branch_name || 'Bursa Nilüfer';
    const linkedComplaint = row.kind === 'branch' && Boolean(complaint && row.note?.includes('Şikâyet '+complaint.id+' ·'));
    const type = {complaint:'Müşteri şikâyeti',branch:'Şube inceleme görevi',legal:'Hukuk incelemesi'}[row.kind];
    return {
-     id:'review-task:'+row.id, source:'reviewTasks', recordId:row.id, reviewRecordId:replies.get(key(row)).id,
+     id:'review-task:'+row.id, source:'reviewTasks', recordId:row.id, reviewRecordId:reply?.id || null,
      complaintRecordId:linkedComplaint ? complaint.id : null,
      from:linkedComplaint ? 'COM' : 'REV', to:destinations[row.kind], title:type+' · '+branch,
-     state:row.kind === 'legal' && row.review_snapshot?.legal_hold ? 'Hukuki bekletmede' : 'Açık ekip görevi',
+     state:row.kind === 'legal' && reply?.review_snapshot?.legal_hold === true ? 'Yayın bekletiliyor' : 'Açık ekip görevi',
+     ...(row.kind === 'legal' ? {
+       documents:legalDocuments(row.note),
+       publicationHold:reply ? reply.review_snapshot?.legal_hold === true : null,
+       fileHold:row.review_snapshot?.legal_hold === true,
+     } : {}),
      waiting:row.kind === 'branch' ? branch+' şube kuyruğu' : desks[destinations[row.kind]].name+' kuyruğu',
      evidence:'ERP '+type.toLocaleLowerCase('tr-TR')+' kaydı · '+row.id,
      at:row.created_at, detail:row.note || 'İşlem notu kaydedilmemiş.',
    };
  });
+ const holds = [...replies.values()].filter(reply => reply.status !== 'published' &&
+   reply.review_snapshot?.legal_hold === true && !activeLegalKeys.has(key(reply))).map(reply => ({
+   id:'review-hold:'+reply.id, source:'reviewTasks', recordId:reply.id, reviewRecordId:reply.id,
+   from:'REV',to:'LEGAL',title:'Yayın bekletmesi · '+(reply.branch_name || 'Bursa Nilüfer'),
+   state:'Yayın bekletiliyor',waiting:'Hukuk Ajanı kuyruğu',publicationHold:true,
+   documents:legalDocuments(''),at:reply.updated_at,
+   evidence:'ERP yanıt kaydı · '+reply.id,detail:'Yanıt kaydında hukuki bekletme açık. Bağlı açık hukuk sevki bulunamadı.',
+ }));
+ return [...transfers, ...holds];
 }
 export function reviewHandoffHistory(item, operation, now = Date.now(), queueEntry = null) {
   const current = operation?.work_item_id === item.recordId ? operation : null;

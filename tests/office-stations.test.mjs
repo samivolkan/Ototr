@@ -10,10 +10,11 @@ test('performance reuses scoped reporter actuals; incomplete network and stale r
  assert.equal(goalActual(section,{dimension:'network',scope:'*',metric:'count'}),null);
  assert.equal(goalActual({rows:[{branch:'b1',fresh:false,values:{count:99}}]},{dimension:'branch',scope:'b1',metric:'count'}),null);
 });
-test('12 stations retain legacy identities and resolve existing detail pages',()=>{
- assert.equal(new Set(officeStations.map(s=>s.id)).size,12);
+test('13 stations retain legacy identities and resolve existing detail pages',()=>{
+ assert.equal(new Set(officeStations.map(s=>s.id)).size,13);
  assert.equal(officeStations.find(s=>s.id==='GUARD').name,'Raportör');
- assert.deepEqual(['Merkez birimleri','Koordinasyon','Günlük icra'].map(row=>officeStations.filter(s=>s.row===row).length),[4,3,5]);
+ assert.equal(officeStations.find(s=>s.id==='LEGAL').name,'Hukuk Ajanı');
+ assert.deepEqual(['Merkez birimleri','Koordinasyon','Günlük icra'].map(row=>officeStations.filter(s=>s.row===row).length),[4,4,5]);
  for(const s of officeStations)assert.ok(existsSync(new URL('../ajan-ofisi/'+s.href.split('?')[0],import.meta.url)),s.href);
  assert.deepEqual(stageOrder.slice(-2),['presentation','delivery']);
 });
