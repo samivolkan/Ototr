@@ -1,5 +1,5 @@
 import{reporterRpc}from'./reporter-api.mjs?v=live-review-1';
-import{reportPeriods,reportTitle,states,reportHandoffs}from'./reporter-model.mjs?v=handoff-owner-2';
+import{reportPeriods,reportTitle,states,reportHandoffs}from'./reporter-model.mjs?v=unit-summary-1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const host=document.querySelector('.office');
 const section=document.createElement('section');section.className='reporter-office-summary';section.innerHTML='<div><small>RAP-01 → KOORDİNATÖR</small><h2>Raportör</h2><p>Yeni raporlar, yönetim sunumları ve karar bekleyen konular.</p></div><button data-open-reporter>Yapılandırma ve raporlar →</button><div id="reporterOfficeCards" aria-live="polite">Rapor kaynağı kontrol ediliyor…</div>';host.append(section);

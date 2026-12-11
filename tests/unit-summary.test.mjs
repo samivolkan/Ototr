@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {growthRows,renderGrowthSummary} from '../ajan-ofisi/unit-summary.mjs';
+import {summaryId,summarySql} from '../ajan-ofisi/unit-summary-store.mjs';
+import {renderReportDetail} from '../ajan-ofisi/reporter-detail.mjs';
+const snapshot={kind:'unit_summary',unit_id:'MGR-SEO',summary_key:'MGR-SEO:2026-12-11',result:'Taslak hazır.',title:'Dijital Büyüme',blockers:['Uzman teyidi'],evidence:[],sections:[]};
+const report={id:'test',version:1,status:'coordinator_pending',period:'live',snapshot};
+test('Aynı birim ve gün tekrar geldiğinde tek kayıt kalır; yeni sürüm seçilir',()=>{const rows=growthRows([report,report,{...report,version:2}]);assert.equal(rows.length,1);assert.equal(rows[0].report.version,2);assert.notEqual(summaryId(snapshot.summary_key),summaryId('MGR-SEO:2026-12-12'));});
+test('İnsan kararı tamamlanınca eski sürüm bekleyen kaydı geri getirmez',()=>{assert.equal(growthRows([report,{...report,version:2,status:'decided'}]).length,0);});
+test('Engel karar gibi gösterilmez; yalnız karar aşamasındaki soru Sami’ye çıkar',()=>{assert.match(renderGrowthSummary(report),/kararınız beklenmiyor/);assert.match(renderGrowthSummary({...report,status:'decision_pending',decision_question:'Bütçeyi onaylıyor musunuz?'}),/Bütçeyi onaylıyor/);});
+test('HTML ve zararlı kanıt adresleri çalıştırılmaz',()=>{const html=renderGrowthSummary({...report,snapshot:{...snapshot,result:'<script>x</script>',evidence:[{label:'Kanıt',url:'javascript:alert(1)'}]}});assert.ok(!html.includes('<script>'));assert.ok(!html.includes('javascript:'));});
+test('Tekrar teslim kayıt ve insan kararını değiştirmez',()=>{const sql=summarySql(snapshot);assert.match(sql,/on conflict\(id\) do nothing/);assert.match(sql,/from saved/);assert.ok(!sql.includes('do update'));assert.throws(()=>summarySql({...snapshot,summary_key:'MGR-SEO:2026-02-30'}));});
+test('Birim raporu yorum raporu başlığı veya yayın oluştur düğmesi taşımaz',()=>{const html=renderReportDetail(report);assert.match(html,/Dijital Büyüme/);assert.ok(!html.includes('Yorum ajanı durum raporu'));assert.ok(!html.includes('data-live-review'));});
