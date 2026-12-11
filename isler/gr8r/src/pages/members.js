@@ -53,26 +53,27 @@ export function pageMembers() {
     }
   </div>`;
 }
+export const roleName = role => ({ Owner: 'Sahip', Admin: 'Yönetici', Member: 'Üye', Guest: 'Misafir', Viewer: 'İzleyici' })[role] ?? role;
 export function permsTable() {
   const rows = [
-    ['View projects & tasks', 1, 1, 1, 1],
-    ['Comment on tasks', 1, 1, 1, 1],
-    ['Create and edit tasks', 1, 1, 1, 0],
-    ['Create projects', 1, 1, 1, 0],
-    ['Invite members', 1, 1, 0, 0],
-    ['Manage roles', 1, 1, 0, 0],
-    ['Workspace settings', 1, 1, 0, 0],
-    ['Billing', 1, 0, 0, 0],
-    ['Delete workspace', 1, 0, 0, 0],
+    ['Projeleri ve görevleri görüntüleme', 1, 1, 1, 1],
+    ['Görevlere yorum ekleme', 1, 1, 1, 1],
+    ['Görev oluşturma ve düzenleme', 1, 1, 1, 0],
+    ['Proje oluşturma', 1, 1, 1, 0],
+    ['Üye davet etme', 1, 1, 0, 0],
+    ['Rolleri yönetme', 1, 1, 0, 0],
+    ['Çalışma alanı ayarları', 1, 1, 0, 0],
+    ['Faturalandırma', 1, 0, 0, 0],
+    ['Çalışma alanını silme', 1, 0, 0, 0],
   ];
-  return `<div class="panel" style="overflow-x:auto"><table class="perm-t" style="min-width:560px"><thead><tr><th style="padding-left:14px">Permission</th>${ROLES.map(r => `<th>${r}</th>`).join('')}</tr></thead><tbody>${rows
+  return `<div class="panel" style="overflow-x:auto"><table class="perm-t" style="min-width:560px"><thead><tr><th style="padding-left:14px">Yetki</th>${ROLES.map(r => `<th>${esc(roleName(r))}</th>`).join('')}</tr></thead><tbody>${rows
     .map(
       r =>
         `<tr><td style="padding-left:14px">${r[0]}</td>${r
           .slice(1)
           .map(
             v =>
-              `<td>${v ? `<span style="color:var(--green);display:inline-flex" aria-label="Allowed">${ic('check', 15)}</span>` : `<span class="faint" style="display:inline-flex" aria-label="Not allowed">${ic('minus', 15)}</span>`}</td>`,
+              `<td>${v ? `<span style="color:var(--green);display:inline-flex" aria-label="İzin var">${ic('check', 15)}</span>` : `<span class="faint" style="display:inline-flex" aria-label="İzin yok">${ic('minus', 15)}</span>`}</td>`,
           )
           .join('')}</tr>`,
     )
@@ -83,7 +84,7 @@ export function teamsGrid() {
     .map(t => {
       const ms = D().members.filter(m => m.team === t.id);
       const ps = visibleProjects().filter(p => p.team === t.id);
-      return `<div class="pcard" data-a="go" data-r="team" data-id="${t.id}" role="link" tabindex="0"><div class="row"><span class="picon" style="--c:${t.c}">${ic(t.icon, 15)}</span><b style="font-weight:600;font-size:14px">${t.name}</b></div><div class="desc">${t.desc}</div><div class="foot"><span class="row" style="gap:4px">${ic('users', 12)}${ms.length} members</span><span class="row" style="gap:4px">${ic('folder', 12)}${ps.length} projects</span><span class="sp"></span>${avStack(
+      return `<div class="pcard" data-a="go" data-r="team" data-id="${t.id}" role="link" tabindex="0"><div class="row"><span class="picon" style="--c:${t.c}">${ic(t.icon, 15)}</span><b style="font-weight:600;font-size:14px">${t.name}</b></div><div class="desc">${t.desc}</div><div class="foot"><span class="row" style="gap:4px">${ic('users', 12)}${ms.length} üye</span><span class="row" style="gap:4px">${ic('folder', 12)}${ps.length} proje</span><span class="sp"></span>${avStack(
         ms.map(m => m.id),
         4,
       )}</div></div>`;

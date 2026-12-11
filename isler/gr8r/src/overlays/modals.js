@@ -238,14 +238,14 @@ export function confirmModal(m) {
 }
 export const SHORTCUTS = [
   [
-    'General',
+    'Genel',
     [
-      ['Command menu', [MOD, 'K']],
+      ['Komut menüsü', [MOD, 'K']],
       ['Search', ['/']],
       ['Keyboard shortcuts', ['?']],
-      ['Toggle sidebar', ['[']],
-      ['Toggle dark mode', [MOD, 'Shift', 'L']],
-      ['Close panel or dialog', ['Esc']],
+      ['Kenar menüsünü aç veya kapat', ['[']],
+      ['Koyu temayı aç veya kapat', [MOD, 'Shift', 'L']],
+      ['Paneli veya pencereyi kapat', ['Esc']],
     ],
   ],
   [
@@ -253,32 +253,32 @@ export const SHORTCUTS = [
     [
       ['New task', ['N']],
       ['New project', ['P']],
-      ['Submit form', [MOD, '↵']],
-      ['Send comment', [MOD, '↵']],
+      ['Formu gönder', [MOD, '↵']],
+      ['Yorumu gönder', [MOD, '↵']],
     ],
   ],
   [
-    'Navigate',
+    'Gezinme',
     [
-      ['Go to Home', ['G', 'H']],
-      ['Go to My Tasks', ['G', 'T']],
-      ['Go to Projects', ['G', 'P']],
-      ['Go to Inbox', ['G', 'I']],
-      ['Go to Calendar', ['G', 'C']],
-      ['Go to Settings', ['G', 'S']],
+      ['Ana sayfaya git', ['G', 'H']],
+      ['Görevlerime git', ['G', 'T']],
+      ['Projelere git', ['G', 'P']],
+      ['Gelen kutusuna git', ['G', 'I']],
+      ['Takvime git', ['G', 'C']],
+      ['Ayarlara git', ['G', 'S']],
     ],
   ],
   [
-    'Command menu',
+    'Komut menüsü',
     [
-      ['Move selection', ['↑', '↓']],
-      ['Run command', ['↵']],
-      ['Search mode', ['Tab']],
+      ['Seçimi taşı', ['↑', '↓']],
+      ['Komutu çalıştır', ['↵']],
+      ['Arama modu', ['Tab']],
     ],
   ],
 ];
 export function shortcutsModal(H) {
-  return `${H('Keyboard shortcuts')}<div class="modal-b" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px">${SHORTCUTS.map(([g, list]) => `<div><div class="eyebrow" style="margin-bottom:6px">${g}</div>${list.map(([n, k]) => `<div class="row" style="height:30px;font-size:13px;border-bottom:1px solid var(--divider)"><span class="grow">${n}</span>${k.map((x, i) => `${i && k[0] === 'G' ? '<span class="faint" style="font-size:11px">then</span>' : ''}<kbd>${x}</kbd>`).join('')}</div>`).join('')}</div>`).join('')}</div>`;
+  return `${H('Keyboard shortcuts')}<div class="modal-b" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px">${SHORTCUTS.map(([g, list]) => `<div><div class="eyebrow" style="margin-bottom:6px">${g}</div>${list.map(([n, k]) => `<div class="row" style="height:30px;font-size:13px;border-bottom:1px solid var(--divider)"><span class="grow">${n}</span>${k.map((x, i) => `${i && k[0] === 'G' ? '<span class="faint" style="font-size:11px">sonra</span>' : ''}<kbd>${x}</kbd>`).join('')}</div>`).join('')}</div>`).join('')}</div>`;
 }
 export function filePreviewModal(m, H) {
   const f = m.file;

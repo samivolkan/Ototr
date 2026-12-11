@@ -1945,7 +1945,7 @@ A.avColor = el => {
 A.saveProfile = () => {
   const n = $('#pf-name').value.trim();
   if (!n) {
-    S.ui.errors.pname2 = 'Enter your name';
+    S.ui.errors.pname2 = 'Adınızı girin';
     render();
     return;
   }
@@ -1960,7 +1960,7 @@ A.saveProfile = () => {
         me().title = tt;
       })
     )
-      toast('Profile updated');
+      toast('Profil güncellendi');
   });
 };
 IN.pwStrength = el => {
@@ -1977,9 +1977,9 @@ A.savePassword = () => {
     nw = $('#pw-new').value,
     cf = $('#pw-conf').value;
   S.ui.pwDone = false;
-  if (!cur) e.pwCur = 'Enter your current password';
-  if (nw.length < 10 || !/[0-9\W]/.test(nw)) e.pwNew = 'Use at least 10 characters, including a number or symbol';
-  if (nw !== cf) e.pwConf = "Passwords don't match";
+  if (!cur) e.pwCur = 'Mevcut parolanızı girin';
+  if (nw.length < 10 || !/[0-9\W]/.test(nw)) e.pwNew = 'En az 10 karakter, bir sayı veya simge kullanın';
+  if (nw !== cf) e.pwConf = "Parolalar eşleşmiyor";
   if (Object.keys(e).length) {
     render();
     return;
@@ -1988,27 +1988,27 @@ A.savePassword = () => {
     S.ui.pwDone = true;
     S.ui.pwNew = '';
     render();
-    toast('Password updated');
+    toast('Parola güncellendi');
   });
 };
 A.revokeSession = el => {
   mutate(() => {
     D().sessions = D().sessions.filter(s => s.id !== el.dataset.id);
   });
-  toast('Session signed out');
+  toast('Oturum kapatıldı');
 };
 A.revokeAll = () =>
   confirmDlg({
-    title: 'Sign out of all other sessions?',
-    body: "You'll stay signed in on this device. Other devices will need to sign in again.",
-    ok: 'Sign out others',
+    title: 'Diğer tüm oturumlar kapatılsın mı?',
+    body: "Bu cihazdaki oturum açık kalır. Diğer cihazlarda yeniden giriş gerekir.",
+    ok: 'Diğer oturumları kapat',
     danger: true,
     icon: 'log-out',
     run: () => {
       mutate(() => {
         D().sessions = D().sessions.filter(s => s.cur);
       });
-      toast('Signed out of other sessions');
+      toast('Diğer oturumlar kapatıldı');
     },
   });
 A.setup2fa = () => {
@@ -2023,7 +2023,7 @@ A.cancel2fa = () => {
 A.verify2fa = () => {
   const v = $('#tfa-code').value.trim();
   if (!/^\d{6}$/.test(v)) {
-    S.ui.errors.tfa = 'Enter the 6-digit code from your app';
+    S.ui.errors.tfa = 'Uygulamanızdaki altı haneli kodu girin';
     render();
     return;
   }
@@ -2032,12 +2032,12 @@ A.verify2fa = () => {
     D().tfa = true;
     S.ui.tfaSetup = false;
   });
-  toast('Two-factor authentication enabled');
+  toast('İki adımlı doğrulama açıldı');
 };
 A.disable2fa = () =>
   confirmDlg({
-    title: 'Turn off two-factor authentication?',
-    body: 'Your account will be protected by your password only.',
+    title: 'İki adımlı doğrulama kapatılsın mı?',
+    body: 'Hesabınıza parolanızla giriş yapılır.',
     ok: 'Turn off',
     danger: true,
     icon: 'shield-off',
@@ -2045,7 +2045,7 @@ A.disable2fa = () =>
       mutate(() => {
         D().tfa = false;
       });
-      toast('Two-factor authentication turned off');
+      toast('İki adımlı doğrulama kapatıldı');
     },
   });
 A.changePlan = el => {
@@ -2117,9 +2117,9 @@ A.doSignup = () => {
     pw = $('#s-pw').value;
   S.ui.af.name = nm;
   S.ui.af.email = em;
-  if (!nm) e.name = 'Enter your name';
+  if (!nm) e.name = 'Adınızı girin';
   if (!EMAIL_RE.test(em)) e.email = 'Enter a valid work email';
-  if (pw.length < 10 || !/[0-9\W]/.test(pw)) e.pw = 'Use at least 10 characters, including a number or symbol';
+  if (pw.length < 10 || !/[0-9\W]/.test(pw)) e.pw = 'En az 10 karakter, bir sayı veya simge kullanın';
   if (Object.keys(e).length) {
     render();
     $('#s-email').value = em;
@@ -2176,8 +2176,8 @@ A.doReset = () => {
   const a = $('#r-pw').value,
     b = $('#r-pw2').value;
   const e = (S.ui.errors = {});
-  if (a.length < 10 || !/[0-9\W]/.test(a)) e.pw = 'Use at least 10 characters, including a number or symbol';
-  if (a !== b) e.pw2 = "Passwords don't match";
+  if (a.length < 10 || !/[0-9\W]/.test(a)) e.pw = 'En az 10 karakter, bir sayı veya simge kullanın';
+  if (a !== b) e.pw2 = "Parolalar eşleşmiyor";
   if (Object.keys(e).length) {
     render();
     return;

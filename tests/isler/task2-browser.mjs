@@ -86,6 +86,27 @@ try {
   const cachePaths=await erp.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>(await (await caches.open(key)).keys()).map(request=>new URL(request.url).pathname))).then(groups=>groups.flat()));
   assert.equal(cachePaths.some(path=>path.includes('/api/')),false,'API yanıtları önbelleğe alınmamalı');
   assert.doesNotMatch(await erp.locator('body').innerText(),/Website Redesign|Tanjim Islam|Sarah Chen/,'Demo üyeleri ve demo projeleri ERP oturumunda görünmemeli');
+  await erp.locator('[data-r="settings"]').first().click();
+  const settings = erp.getByRole('navigation', { name: 'Ayarlar' });
+  const expectedSettings = {
+    workspace:'Çalışma alanı', appearance:'Görünüm', language:'Dil', datetime:'Tarih ve saat',
+    members:'Üyeler', teams:'Ekipler', projects:'Projeler', permissions:'Yetkiler',
+    'notif-email':'E-posta', 'notif-push':'Anlık bildirimler', 'notif-mentions':'Bahsetmeler', 'notif-assign':'Görev atamaları',
+    profile:'Profil', preferences:'Tercihler', shortcuts:'Klavye kısayolları', password:'Parola',
+    sessions:'Oturumlar', '2fa':'İki adımlı doğrulama', plan:'Abonelik planı', payment:'Ödeme', invoices:'Faturalar',
+  };
+  for (const [key, label] of Object.entries(expectedSettings)) {
+    const tab = settings.locator(`button[data-sec="${key}"]`);
+    assert.equal(await tab.innerText(), label, key);
+    await tab.click();
+    await erp.getByRole('heading', { name: label, exact: true }).waitFor();
+    assert.doesNotMatch(await erp.locator('.set-in').innerText(), /Workspace name|Choose which emails|Current password|Visa ending in|Default project view|Compact fits|Go to Settings|Spellcheck/);
+  }
+  await settings.locator('[data-sec="language"]').click();
+  await erp.locator('.set-in').getByText('Türkçe', { exact:true }).waitFor();
+  await settings.locator('[data-sec="datetime"]').click();
+  assert.equal(await erp.locator('select[data-k="tz"]').inputValue(), '(GMT+03:00) Istanbul');
+  assert.match(await erp.getByRole('button', { name: 'Saat dilimi' }).innerText(), /İstanbul/);
   await erp.getByRole('button',{name:'Görevler',exact:true}).first().click();
   await erp.waitForFunction(()=>document.body.innerText.includes('Yerel kontrol işi'),undefined,{timeout:10000});
   await erp.locator('[data-a="openTask"]').filter({hasText:'Yerel kontrol işi'}).first().click();
