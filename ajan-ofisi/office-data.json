@@ -146,15 +146,16 @@
     },
     {
       "id": "SEO",
-      "name": "SEO ve Web Sitesi",
+      "name": "SEO, Web ve Reklam",
       "color": "#7c8d61",
       "icon": "globe",
       "manager": "MGR-SEO",
+      "managerName": "Ajan · Dijital Büyüme",
       "active": false,
       "agents": [
         {
           "id": "SEO-01",
-          "name": "Teknik SEO",
+          "name": "Ajan · Teknik SEO",
           "scope": "Tarama, indeksleme, canonical, yapılandırılmış veri ve performans planı"
         },
         {
@@ -164,14 +165,18 @@
         },
         {
           "id": "SEO-03",
-          "name": "Sosyal Medya ve SEO İçerik Ajanı",
-          "scope": "Instagram, Facebook, X, LinkedIn ve blog: içerik, görsel/video, takvim, yorum/DM taslakları, performans; Meta reklam hazırlığı ayrı bütçe onayıyla. İçerik inceleme masası açık; yayın yürütücüsü kapalı."
+          "parent": "MGR-SEO",
+          "children": [{"name": "Ajan · Blog Editörü", "scope": "Uzman görüşü, kaynak teyidi, Deslop ve SEO taslağı. Pilot tamamlandı; yayın onayda."}],
+          "name": "Ajan · İçerik ve Sosyal Medya",
+          "scope": "Instagram, Facebook, X, LinkedIn ve blog: içerik, görsel/video, takvim, yorum/DM taslakları, performans; Reklam hazırlığı Ads rolünde. İçerik inceleme masası açık; yayın yürütücüsü kapalı."
         },
         {
           "id": "SEO-04",
           "name": "Araştırma ve Gelişim Ajanı",
           "scope": "SEO, Ads ve web kaynaklarını doğrular; ajanlar için kanıtlı gelişim ve ölçülebilir deneme önerileri hazırlar. Talep üzerine; otomatik çalıştırıcı bağlı değil."
-        }
+        },
+        {"id": "SEO-WEB", "name": "Ajan · Web", "parent": "MGR-SEO", "scope": "CMS, site altyapısı ve sayfa performansı. Canlı değişiklikler ayrı yetkiyle."},
+        {"id": "SEO-ADS", "name": "Ajan · Ads", "parent": "MGR-SEO", "scope": "Kampanya planı, bütçe ve dönüşüm ölçümü. Hesap bağlantısı ve harcama ayrı yetkiyle."}
       ]
     }
   ],
