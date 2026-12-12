@@ -1,6 +1,6 @@
 import { hrRequest, roles } from './hr-account-client.mjs';
 const byId=id=>document.getElementById(id);
-const permissionLabels={manage:'Yönetim',work:'İşlem',view:'Görüntüleme'};
+const permissionLabels={manage:'Yönetim',dispatch:'İş yönlendirme',view:'Görüntüleme'};
 let snapshot;
 
 function cell(value) {
