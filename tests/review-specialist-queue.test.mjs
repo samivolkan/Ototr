@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const source=fs.readFileSync(new URL('../ajan-ofisi/review-specialist.js',import.meta.url),'utf8');
-const element=()=>({children:[],dataset:{},append(...nodes){this.children.push(...nodes);},addEventListener(){}}); const profile=element();
+const element=()=>({children:[],dataset:{},replaceChildren(...nodes){this.children=nodes;},append(...nodes){this.children.push(...nodes);},addEventListener(){}}); const profile=element();
 const document={querySelector:()=>profile,createElement:element};
 const branch_id='branch-google-nilufer';
 const item=(id,status,other={})=>({id,review_id:'review-'+id,kind:'reply',branch_id,status,updated_at:'2026-12-02T00:00:00Z',review_snapshot:{rating:5},...other});
@@ -45,8 +45,40 @@ test('Bursa queue uses the same records for counters, filters and Google review 
   assert.equal(queue.find(row=>row.category==='unknown').review_id,'review-four');
   assert.ok(!JSON.stringify(queue).includes('Private content'));
   const row=context.reviewQueueRow(queue.find(row=>row.category==='unknown'));
-  assert.equal(row.children[0].href,'../?page=google-reviews&review=review-four#google-reviews');
+  assert.equal(row.children[3].children[0].href,'../?page=google-reviews&review=review-four#google-reviews');
   assert.deepEqual(calls.map(({action,branch_id,offset})=>[action,branch_id,offset]),[
     ['workflow_list',branch_id,0],['workflow_list',branch_id,100],
   ]);
+});
+
+
+test('case ownership separates coordinator decisions from automatic verification',async()=>{
+  const records=[
+    item('conflict','publish_unknown',{review_snapshot:{rating:5,reply_conflict:true,current_reply:'Mevcut yanıt'}}),
+    item('verify','publish_unknown'),
+    item('management','publish_unknown'),
+    item('moderation','publish_unknown'),
+    item('retry','draft_failed'),
+  ];
+  const cases=[
+    {work_item_id:'conflict',state:'coordinator',reason:'conflict',revision:2},
+    {work_item_id:'management',state:'management',reason:'verify',revision:3},
+    {work_item_id:'moderation',state:'coordinator',reason:'moderation',revision:1},
+    {work_item_id:'retry',state:'automatic',reason:'draft_retry',revision:1},
+  ];
+  const {context}=office([{items:records,next_offset:null}]);
+  const {queue,summary}=await context.loadQueue({cases,can_coordinate:true},null,()=>({verify:true}));
+  assert.equal(summary.human,2);
+  assert.equal(summary.unknown,1);
+  assert.equal(summary.management,1);
+  assert.equal(summary.preparing,1);
+  const byId=Object.fromEntries(queue.map(row=>[row.id,row]));
+  assert.equal(byId.conflict.canEscalate,true);
+  assert.equal(byId.conflict.canPreserve,true);
+  assert.equal(byId.conflict.entry.revision,2);
+  assert.equal(byId.verify.canEscalate,false);
+  assert.equal(byId.verify.canVerify,true);
+  assert.equal(byId.management.owner,'Üst yönetim');
+  assert.equal(byId.management.canEscalate,false);
+  assert.equal(byId.moderation.owner,'Koordinatör kuyruğu');
 });
