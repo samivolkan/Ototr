@@ -2,7 +2,7 @@ import { esc } from '../core/utils.js';
 import { orgTaskAction } from '../erp-bridge.js';
 import './org-routing.css';
 
-const statuses = {
+export const statuses = {
   pending: 'Kabul bekliyor', accepted: 'İşlemde', declined: 'Reddedildi',
   submitted: 'Onay bekliyor', closed: 'Kapandı', cancelled: 'İptal', returned: 'Düzeltme istendi',
 };
