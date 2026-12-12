@@ -121,5 +121,26 @@ test('personnel organization uses active TASK2 paths and verified ERP branch man
     assert.deepEqual(byRole.OPERATIONS.units,[{path:['Merkez','Test şube'],permission:'manage'}]);
     assert.equal(byRole.GENERAL_MANAGER.center,false);
     assert.equal(JSON.stringify(snapshot).includes(ids.hr),false);
+    await db.exec(await readFile(new URL('../supabase/migrations/20261212180000_hr_manager_assignments.sql',import.meta.url),'utf8'));
+    const assign=async(actor,assignment)=>(await db.query('select public.hr_assign_manager($1,$2) result',[actor,JSON.stringify(assignment)])).rows[0].result;
+    const toGm={kind:'person',subject:ids.operator,manager:ids.gm,expected_manager:null};
+    await assert.rejects(assign(ids.operator,toGm),{code:'42501'});
+    await assert.rejects(assign(ids.hr,{...toGm,subject:ids.operator,manager:ids.operator}),{code:'22023'});
+    await assert.rejects(assign(ids.hr,{...toGm,subject:ids.ceo}),{code:'22023'});
+    assert.equal((await assign(ids.hr,toGm)).state,'saved');
+    await assert.rejects(assign(ids.hr,toGm),{code:'40001'});
+    await assert.rejects(assign(ids.hr,{...toGm,subject:ids.gm,manager:ids.operator}),{code:'22023'});
+    const branch={kind:'branch',subject:ids.branch,manager:ids.operator,expected_manager:null};
+    await assert.rejects(assign(ids.hr,branch),{code:'42501'});
+    await assert.rejects(assign(ids.gm,branch),{code:'22023'});
+    await db.query("update public.app_users set role='BRANCH_MANAGER' where id=$1",[ids.operator]);
+    assert.equal((await assign(ids.gm,branch)).state,'saved');
+    const after=await call(ids.hr);
+    assert.equal(after.can_assign_branch,false);
+    assert.equal((await call(ids.gm)).can_assign_branch,true);
+    assert.equal(after.people.find(p=>p.id===ids.operator).manager_name,'Test yönetici');
+    assert.equal(after.branches[0].manager,'Test şube personeli');
+    assert.equal((await db.query('select count(*)::int n from app_private.hr_manager_events')).rows[0].n,2);
+
   } finally { await db.close(); }
 });

@@ -25,6 +25,14 @@ Deno.serve(async request => {
   if (authError || !data.user) return json({error:'ERP oturumu doğrulanamadı.'},401);
 
   const body = await request.json().catch(()=>null);
+  if (body?.action === 'assign_manager') {
+    const result = await db.rpc('hr_assign_manager',{actor_auth:data.user.id,assignment:body.payload ?? {}});
+    if (result.error) {
+      const status = {'42501':403,'40001':409,'22023':400,'22P02':400}[result.error.code] ?? 500;
+      return json({error:status===500||result.error.code==='22P02'?'Yönetici ataması kaydedilemedi.':result.error.message},status);
+    }
+    return json(result.data);
+  }
   if (body?.action === 'organization') {
     const result = await db.rpc('hr_personnel_organization',{actor_auth:data.user.id});
     if (result.error) {

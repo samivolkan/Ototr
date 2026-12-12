@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://bsjkohwbtrfwrqcyhsfz.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Personel ve Organizasyon · OTOTR</title>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="accounts.css">
-<script type="module" src="personnel.mjs"></script>
+<script type="module" src="personnel.mjs?v=manager-1"></script>
 </head><body class="account-page"><main class="account-shell">
 <nav class="account-actions"><a href="./">← İK 2.0</a><a href="accounts.html">Kullanıcı ve Yetki Yönetimi →</a></nav>
 <h1>Personel ve Organizasyon</h1>
@@ -22,9 +22,18 @@
 </div>
 <p id="person-status" role="status">ERP oturumu kontrol ediliyor…</p>
 <div class="account-table"><table>
-<thead><tr><th>Hesap</th><th>ERP rolü</th><th>Şube / merkez</th><th>TASK2 birimi</th><th>Doğrudan yönetici</th><th>ERP şube yöneticisi</th></tr></thead>
+<thead><tr><th>Hesap</th><th>ERP rolü</th><th>Şube / merkez</th><th>TASK2 birimi</th><th>Doğrudan yönetici</th><th>ERP şube yöneticisi</th><th>İşlem</th></tr></thead>
 <tbody id="people"></tbody></table></div>
 <h2>ERP şubeleri</h2>
 <div class="account-table"><table>
-<thead><tr><th>Şube</th><th>Durum</th><th>Etkin hesap</th><th>Resmî şube yöneticisi</th></tr></thead><tbody id="org-branches"></tbody></table></div>
-</main></body></html>
+<thead><tr><th>Şube</th><th>Durum</th><th>Etkin hesap</th><th>Resmî şube yöneticisi</th><th>İşlem</th></tr></thead><tbody id="org-branches"></tbody></table></div>
+</main>
+<dialog id="manager-dialog" aria-labelledby="manager-title">
+<form id="manager-form">
+<h2 id="manager-title">Yönetici ata</h2>
+<p id="manager-subject"></p>
+<fieldset><label>Yönetici hesabı <select id="manager-choice" required></select></label></fieldset>
+<p id="manager-error" role="alert"></p>
+<div class="account-actions"><button id="manager-cancel" type="button">Vazgeç</button><button id="manager-save">Atamayı kaydet</button></div>
+</form>
+</dialog></body></html>
