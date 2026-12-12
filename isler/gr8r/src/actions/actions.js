@@ -1525,7 +1525,7 @@ A.submitInvite = () => {
     return;
   }
   if (bad.length) {
-    S.ui.errors.invite = `${bad[0]} isn't a valid email address`;
+    S.ui.errors.invite = `${bad[0]} geçerli bir e-posta adresi değil.`;
     render();
     return;
   }
@@ -2203,7 +2203,10 @@ IN.onbWs = el => {
   o.ws = el.value;
   if (!o.urlTouched)
     o.url = el.value
-      .toLowerCase()
+      .toLocaleLowerCase('tr-TR')
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replaceAll('ı', 'i')
       .trim()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
@@ -2231,20 +2234,20 @@ A.onbBack = () => {
 A.onbNext = el => {
   const o = S.ui.onbData;
   if (S.ui.onb === 1 && !o.ws.trim()) {
-    S.ui.errors.ws = 'Name your workspace to continue';
+    S.ui.errors.ws = 'Devam etmek için çalışma alanı adını girin.';
     render();
     $('#o-ws')?.focus();
     return;
   }
   if (S.ui.onb === 3 && !o.proj.trim()) {
-    toast('Give your project a name', { kind: 'err' });
+    toast('Proje adını girin.', { kind: 'err' });
     return;
   }
   if (S.ui.onb === 4 && el.dataset.skip) o.invites = '';
   if (S.ui.onb === 4 && !el.dataset.skip) {
     const bad = (o.invites || '').split(',').filter(x => x && !EMAIL_RE.test(x));
     if (bad.length) {
-      toast(`${bad[0]} isn't a valid email address`, { kind: 'err' });
+      toast(`${bad[0]} geçerli bir e-posta adresi değil.`, { kind: 'err' });
       return;
     }
   }
@@ -2262,7 +2265,7 @@ A.onbFinish = () => {
   mutate(() => {
     if (o.ws.trim()) {
       const c = ['#2F2E2A', '#5A67D8', '#23918A', '#C54B78'][D().workspaces.length % 4];
-      D().ws = { name: o.ws.trim(), url: o.url || 'workspace', c };
+      D().ws = { name: o.ws.trim(), url: o.url || 'ototr-gorev-takip', c };
       if (!D().workspaces.some(w => w.name === D().ws.name)) D().workspaces.push({ id: uid('w'), name: D().ws.name, c, plan: 'Free' });
     }
     S.prefs.defaultTab = { kanban: 'board', list: 'list', timeline: 'timeline', table: 'table' }[o.team] || 'board';
@@ -2298,7 +2301,7 @@ A.onbFinish = () => {
   });
   S.ui.auth = null;
   go('project', { id: p.id, tab: S.prefs.defaultTab });
-  toast(`Welcome to ${D().ws.name}`);
+  toast(`${D().ws.name} hazır.`);
 };
 
 const receiptBusy = new Set();

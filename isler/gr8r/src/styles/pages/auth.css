@@ -285,3 +285,6 @@
   gap: 6px;
   background: var(--sunken);
 }
+
+.auth-ototr .onb-wordmark { color: #c6292d; font-weight: 850; letter-spacing: .025em; }
+.auth-ototr .auth-c { padding-top: clamp(32px, 9vh, 96px); }
