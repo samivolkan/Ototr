@@ -12,6 +12,7 @@ test('ERP account administration enforces roles and records recoveries and invit
     await db.exec(`
       create role anon; create role authenticated; create role service_role;
       create schema auth; create schema app_private;
+      create table app_private.reporter_settings(singleton boolean,owner_id uuid);
       create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
       create table public.branches(id uuid primary key,name text);
       create table public.app_users(id uuid primary key default gen_random_uuid(),auth_user_id uuid,branch_id uuid,
@@ -33,12 +34,24 @@ test('ERP account administration enforces roles and records recoveries and invit
     assert.equal(list.admin,false);
     const gm=list.users.find(user=>user.id===ids.gm);
     assert.equal(gm.email,'gm@example.test');
+    const operator=list.users.find(user=>user.id===ids.operator);
+    assert.equal(operator.can_set_password,true);
+    assert.equal(gm.can_set_password,false);
+    await assert.rejects(call(ids.hr,'password',{id:gm.id,version:gm.version}),{code:'42501'});
+    const password=await call(ids.hr,'password',{id:operator.id,version:operator.version,password:'synthetic-not-stored'});
+    assert.equal(password.auth_id,ids.operator);
+    await assert.rejects(call(ids.hr,'finish_delivery',{event:password.event,state:'sent'}),{code:'22023'});
+    await call(ids.hr,'finish_delivery',{event:password.event,state:'saved'});
+    const passwordAudit=(await call(ids.hr,'list')).events.find(event=>event.action==='password');
+    assert.deepEqual(passwordAudit.detail,{});
+    await db.query('insert into app_private.reporter_settings values(true,$1)',[ids.operator]);
+    await assert.rejects(call(ids.hr,'password',{id:operator.id,version:operator.version}),{code:'42501'});
     await assert.rejects(call(ids.hr,'update',{id:gm.id,version:gm.version,role:'OPERATIONS',active:true}),{code:'42501'});
-    await assert.rejects(call(ids.hr,'finish_mail',{event:ids.gm,state:'sent'}),{code:'22023'});
+    await assert.rejects(call(ids.hr,'finish_delivery',{event:ids.gm,state:'sent'}),{code:'22023'});
     const reset=await call(ids.hr,'reset',{id:gm.id,version:gm.version,email:'wrong@example.test'});
     assert.equal(reset.email,gm.email);
     await assert.rejects(call(ids.hr,'reset',{id:gm.id,version:gm.version}),{code:'40001'});
-    await call(ids.hr,'finish_mail',{event:reset.event,state:'sent'});
+    await call(ids.hr,'finish_delivery',{event:reset.event,state:'sent'});
     await assert.rejects(call(ids.gm,'update',{id:gm.id,version:gm.version,role:'OPERATIONS',active:true}),{code:'42501'});
     await assert.rejects(call(ids.hr,'create',{name:'Yetkisiz',email:'wrong@example.test',role:'OPERATIONS',active:true}),{code:'42501'});
     await call(ids.ceo,'create',{name:'Yeni Çalışan',email:'invite@example.test',role:'RECEPTION_STAFF',branch:ids.branch,active:true});
@@ -47,8 +60,8 @@ test('ERP account administration enforces roles and records recoveries and invit
     const offer=await call(ids.hr,'invite',{id:pending.id,version:pending.version});
     await assert.rejects(call(ids.ceo,'update',{id:pending.id,version:pending.version,role:'OPERATIONS',active:true}),{code:'40001'});
     await db.query('insert into auth.users values ($1,$2,null)',[ids.invite,offer.email]);
-    await assert.rejects(call(ids.hr,'finish_mail',{event:offer.event,state:'sent',auth_id:ids.gm}),{code:'22023'});
-    await call(ids.hr,'finish_mail',{event:offer.event,state:'sent',auth_id:ids.invite});
+    await assert.rejects(call(ids.hr,'finish_delivery',{event:offer.event,state:'sent',auth_id:ids.gm}),{code:'22023'});
+    await call(ids.hr,'finish_delivery',{event:offer.event,state:'sent',auth_id:ids.invite});
     const latest=await call(ids.ceo,'list');
     const linked=latest.users.find(user=>user.id===pending.id);
     assert.equal(linked.linked,true);

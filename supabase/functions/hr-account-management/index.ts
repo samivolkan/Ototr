@@ -25,16 +25,28 @@ Deno.serve(async request => {
   if (authError || !data.user) return json({error:'ERP oturumu doğrulanamadı.'},401);
 
   const body = await request.json().catch(()=>null);
-  if (!body || !['list','create','update','invite','reset'].includes(body.action)) return json({error:'Geçersiz işlem.'},400);
+  if (!body || !['list','create','update','invite','reset','password'].includes(body.action)) return json({error:'Geçersiz işlem.'},400);
   const run = (operation: string,payload: Record<string,unknown>) => db.rpc('hr_account_operation',{
     actor_auth:data.user.id,operation,payload
   });
-  const prepared = await run(body.action,body.payload ?? {});
+  const password = body.action==='password' ? body.payload?.password : undefined;
+  if (body.action==='password' && (typeof password!=='string' || password.length<12 || password.length>64 || !password.trim())) {
+    return json({error:'Şifre 12–64 karakter arasında olmalı.'},400);
+  }
+  const payload = body.action==='password' ? {id:body.payload.id,version:body.payload.version} : body.payload ?? {};
+  const prepared = await run(body.action,payload);
   if (prepared.error) {
     const code = prepared.error.code;
     const expected = ['42501','22023','40001'].includes(code);
     return json({error:expected?prepared.error.message:'Hesap işlemi tamamlanamadı.'},
       code==='42501'?403:code==='40001'?409:expected?400:500);
+  }
+  if (body.action==='password') {
+    const {error} = await db.auth.admin.updateUserById(prepared.data.auth_id,{password});
+    const result = await run('finish_delivery',{event:prepared.data.event,state:error?'failed':'saved'});
+    if (result.error) return json({error:'Şifre işleminin sonucu kayda alınamadı. Yeniden denemeden önce işlem geçmişini kontrol edin.'},502);
+    if (error) return json({error:'Şifre kaydedilemedi. Şifre koşullarını kontrol edin.'},502);
+    return json({state:'saved'});
   }
   if (!['invite','reset'].includes(body.action)) return json(prepared.data);
 
@@ -50,7 +62,7 @@ Deno.serve(async request => {
     const delivery = await auth.resetPasswordForEmail(email,{redirectTo});
     sent = !delivery.error;
   }
-  const result = await run('finish_mail',{event,state:sent?'sent':'failed',auth_id:invitedId});
+  const result = await run('finish_delivery',{event,state:sent?'sent':'failed',auth_id:invitedId});
   if (result.error) return json({error:'E-posta işleminin sonucu kayda alınamadı. Yeniden göndermeden önce işlem geçmişini kontrol edin.'},502);
   if (!sent) return json({error:'E-posta sağlayıcısı isteği tamamlayamadı.'},502);
   return json({state:'sent'});

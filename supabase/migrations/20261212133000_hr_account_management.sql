@@ -18,6 +18,7 @@ declare
   desired_branch uuid;
   desired_active boolean;
   address text;
+  can_set_password boolean;
   audit_id uuid;
   mail_event app_private.hr_account_events%rowtype;
 begin
@@ -32,6 +33,9 @@ begin
     return jsonb_build_object('admin',admin,'ceo',actor.role='CEO','actor',actor.id,
       'users', (select coalesce(jsonb_agg(jsonb_build_object(
         'id',u.id,'name',u.full_name,'email',coalesce(a.email,u.email),'role',u.role,
+        'can_set_password',u.id<>actor.id and a.email_confirmed_at is not null and a.email is not null
+          and (u.role not in ('CEO','GENERAL_MANAGER','HR') or (actor.role='CEO' and u.role<>'CEO'))
+          and not exists(select 1 from app_private.reporter_settings s where s.singleton and s.owner_id=u.id),
         'branch',u.branch_id,'active',u.is_active,'linked',u.auth_user_id is not null,'recoverable',a.email_confirmed_at is not null and a.email is not null,'version',u.updated_at
       ) order by u.full_name,u.id),'[]') from public.app_users u left join auth.users a on a.id=u.auth_user_id),
       'branches', (select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'name',b.name) order by b.name),'[]') from public.branches b),
@@ -42,11 +46,13 @@ begin
       ) e));
   end if;
 
-  if operation='finish_mail' then
+  if operation='finish_delivery' then
     select * into mail_event from app_private.hr_account_events
       where id=(payload->>'event')::uuid and actor_id=actor.id and state='pending' for update;
     if not found then raise exception 'E-posta işlemi bulunamadı.' using errcode='22023'; end if;
-    if coalesce(payload->>'state','') not in ('sent','failed') then raise exception 'Geçersiz e-posta sonucu.' using errcode='22023'; end if;
+    if coalesce(payload->>'state','') not in ('failed',case when mail_event.action='password' then 'saved' else 'sent' end) then
+      raise exception 'Geçersiz işlem sonucu.' using errcode='22023';
+    end if;
     if mail_event.action='invite' and payload->>'state'='sent' then
       update public.app_users u set auth_user_id=(payload->>'auth_id')::uuid,updated_at=clock_timestamp()
       where u.id=mail_event.target_id and u.auth_user_id is null and u.is_active
@@ -58,7 +64,7 @@ begin
     return jsonb_build_object('state',payload->>'state');
   end if;
 
-  if operation in ('update','invite','reset') then
+  if operation in ('update','invite','reset','password') then
     select * into target from public.app_users where id=(payload->>'id')::uuid for update;
     if not found then raise exception 'Hesap bulunamadı.' using errcode='22023'; end if;
     if target.updated_at is distinct from (payload->>'version')::timestamptz then
@@ -111,9 +117,17 @@ begin
     return jsonb_build_object('state','saved');
   end if;
 
-  if operation not in ('invite','reset') then raise exception 'Geçersiz işlem.' using errcode='22023'; end if;
+  if operation not in ('invite','reset','password') then raise exception 'Geçersiz işlem.' using errcode='22023'; end if;
   if not target.is_active then raise exception 'Hesap etkin değil.' using errcode='22023'; end if;
-  if operation='invite' then
+  if operation='password' then
+    can_set_password:=target.id<>actor.id
+      and (target.role not in ('CEO','GENERAL_MANAGER','HR') or (actor.role='CEO' and target.role<>'CEO'))
+      and not exists(select 1 from app_private.reporter_settings s where s.singleton and s.owner_id=target.id);
+    if not can_set_password then raise exception 'Bu hesap için doğrudan şifre belirleme yetkiniz yok.' using errcode='42501'; end if;
+    if not exists(select 1 from auth.users where id=target.auth_user_id and email_confirmed_at is not null and email is not null) then
+      raise exception 'Hesabın doğrulanmış bir girişi bulunamadı.' using errcode='22023';
+    end if;
+  elsif operation='invite' then
     if target.role='CEO' or (target.role='GENERAL_MANAGER' and actor.role<>'CEO') then
       raise exception 'Bu hesabı davet etme yetkiniz yok.' using errcode='42501';
     end if;
@@ -123,18 +137,19 @@ begin
     -- Always use the authenticated account's confirmed destination, never a caller-supplied address.
     select email into address from auth.users where id=target.auth_user_id and email_confirmed_at is not null;
   end if;
-  if nullif(btrim(address),'') is null then raise exception 'Uygun giriş e-postası bulunamadı.' using errcode='22023'; end if;
+  if operation<>'password' and nullif(btrim(address),'') is null then raise exception 'Uygun giriş e-postası bulunamadı.' using errcode='22023'; end if;
 
-  if exists(select 1 from app_private.hr_account_events e where e.action in ('invite','reset')
+  if exists(select 1 from app_private.hr_account_events e where e.action in ('invite','reset','password')
     and ((e.target_id=target.id and e.created_at>now()-interval '5 minutes')
       or (e.actor_id=actor.id and e.created_at>now()-interval '1 hour'
           and (select count(*) from app_private.hr_account_events recent
-               where recent.actor_id=actor.id and recent.action in ('invite','reset')
+               where recent.actor_id=actor.id and recent.action in ('invite','reset','password')
                  and recent.created_at>now()-interval '1 hour')>=20))) then
-    raise exception 'E-posta gönderim sınırına ulaşıldı. Daha sonra deneyin.' using errcode='40001';
+    raise exception 'Hesap işlemi sınırına ulaşıldı. Daha sonra deneyin.' using errcode='40001';
   end if;
   insert into app_private.hr_account_events(actor_id,target_id,action,state)
   values(actor.id,target.id,operation,'pending') returning id into audit_id;
+  if operation='password' then return jsonb_build_object('auth_id',target.auth_user_id,'event',audit_id); end if;
   return jsonb_build_object('email',address,'event',audit_id);
 end;
 $body$;

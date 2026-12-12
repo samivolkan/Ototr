@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://bsjkohwbtrfwrqcyhsfz.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Kullanıcı ve Yetki Yönetimi · OTOTR</title>
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="accounts.css">
-<script type="module" src="accounts.mjs"></script>
+<script type="module" src="accounts.mjs?v=hr-password-1"></script>
 </head><body class="account-page"><main class="account-shell">
 <a href="./">← İK 2.0</a>
 <h1>Kullanıcı ve Yetki Yönetimi</h1>
@@ -26,6 +26,11 @@
 <label>ERP rolü <select name="role"></select></label>
 <label>Şube <select name="branch"></select></label>
 <label><input name="active" type="checkbox"> Hesap etkin</label>
+</fieldset>
+<fieldset id="password-fields" hidden disabled>
+<p>Bu işlem mevcut giriş şifresini değiştirir. Kullanıcıya yeni şifreyi güvenli bir kanaldan iletin.</p>
+<label>Yeni şifre <input name="password" type="password" minlength="12" maxlength="64" autocomplete="new-password" required></label>
+<label>Yeni şifre tekrar <input name="repeat_password" type="password" minlength="12" maxlength="64" autocomplete="new-password" required></label>
 </fieldset>
 <p id="error" role="alert"></p>
 <div class="account-actions"><button type="button" id="cancel">Vazgeç</button><button id="apply">Uygula</button></div>

@@ -5,7 +5,7 @@ const roles = {
   FRANCHISE_SALES:'Franchise Satış', CRM_AGENT:'CRM', BRANCH_MANAGER:'Şube Müdürü',
   INSPECTION_TECHNICIAN:'Ekspertiz Teknisyeni', RECEPTION_STAFF:'Resepsiyon'
 };
-const labels = {create:'ERP hesabı oluştur',update:'Yetki ve erişimi düzenle',invite:'Davet gönder',reset:'Şifre sıfırlama bağlantısı gönder'};
+const labels = {create:'ERP hesabı oluştur',update:'Yetki ve erişimi düzenle',invite:'Davet gönder',reset:'Şifre sıfırlama bağlantısı gönder',password:'Şifre belirle'};
 const outcomes = {saved:'Kaydedildi',sent:'E-posta isteği kabul edildi',failed:'Başarısız',pending:'Sonuç bekleniyor'};
 const form = byId('action-form');
 const dialog = byId('decision');
@@ -46,6 +46,7 @@ function render() {
     const actions=element('td');
     const canProvision=user.role!=='CEO'&&(user.role!=='GENERAL_MANAGER'||data.ceo);
     if (data.admin&&user.id!==data.actor&&canProvision) actions.append(button('update',user));
+    if (user.active&&user.can_set_password) actions.append(button('password',user));
     if (user.active&&user.email&&user.recoverable) actions.append(button('reset',user));
     if (user.active&&user.email&&!user.linked&&canProvision) actions.append(button('invite',user));
     row.append(actions);
@@ -69,6 +70,7 @@ function openAction(action,user) {
   const edit=action==='create'||action==='update';
   byId('fields').hidden=!edit;
   byId('fields').disabled=!edit;
+  byId('password-fields').hidden=byId('password-fields').disabled=action!=='password';
   for(const name of ['name','email']) {
     field(name).disabled=action!=='create';
     field(name).required=action==='create';
@@ -80,7 +82,7 @@ function openAction(action,user) {
   field('branch').replaceChildren(new Option('Şube atanmamış',''),...data.branches.map(b=>new Option(b.name,b.id)));
   field('branch').value=user?.branch||'';
   field('active').checked=user?.active??true;
-  byId('apply').textContent=edit?'Kaydet':'Gönder';
+  byId('apply').textContent=edit||action==='password'?'Kaydet':'Gönder';
   dialog.showModal();
 }
 async function refresh(message) {
@@ -106,6 +108,14 @@ form.addEventListener('submit',async event=>{
     for(const [key,value] of new FormData(form)) payload[key]=value;
     payload.active=field('active').checked;
   }
+  if(action==='password') {
+    if(field('password').value!==field('repeat_password').value) {
+      byId('error').textContent='Yeni şifreler eşleşmiyor.';
+      return;
+    }
+    payload.password=field('password').value;
+    field('password').value=field('repeat_password').value='';
+  }
   running=true;
   byId('apply').disabled=byId('cancel').disabled=true;
   byId('error').textContent='';
@@ -122,6 +132,7 @@ form.addEventListener('submit',async event=>{
 });
 dialog.addEventListener('cancel',event=>{if(running)event.preventDefault();});
 byId('cancel').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('close',()=>form.reset());
 byId('reload').addEventListener('click',()=>refresh());
 byId('create').addEventListener('click',()=>openAction('create'));
 byId('search').addEventListener('input',render);
