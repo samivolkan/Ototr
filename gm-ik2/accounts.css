@@ -1,0 +1,22 @@
+body.account-page { display:block; min-height:100vh; background:#f3f6fa; color:#172637 }
+.account-shell { max-width:1240px; margin:auto; padding:24px }
+.account-shell h1 { margin:17px 0 }
+.account-shell h2 { margin-top:26px }
+.account-actions { display:flex; align-items:end; gap:8px; flex-wrap:wrap }
+.account-actions label { display:grid; gap:5px }
+.account-page button,.account-page input,.account-page select {
+  font:inherit; border:1px solid #aab7c5; border-radius:7px; padding:8px; background:#fff; color:#172637
+}
+.account-page button:disabled { opacity:.55 }
+.account-page table { width:100%; border-collapse:collapse; background:#fff; text-align:left }
+.account-table { overflow:auto; border:1px solid #c9d4df; border-radius:9px }
+.account-page th,.account-page td { padding:10px; border-bottom:1px solid #e0e7ef; vertical-align:top }
+.account-page td button { margin:0 6px 4px 0; white-space:nowrap }
+.account-page fieldset { border:0; padding:0; display:grid; gap:12px; margin:12px 0 }
+.account-page [hidden] { display:none }
+.account-page fieldset label:not([hidden]) { display:grid; gap:4px }
+.account-page fieldset label:has(input[type=checkbox]) { display:flex }
+.account-page dialog { border:1px solid #aab7c5; border-radius:12px; padding:22px; width:min(450px,95vw) }
+.account-page dialog::backdrop { background:#17263780 }
+#error { color:#8a2626 }
+@media(max-width:600px) { .account-shell { padding:15px } }

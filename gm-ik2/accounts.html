@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr" class="ototr-access-locked"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://bsjkohwbtrfwrqcyhsfz.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Kullanıcı ve Yetki Yönetimi · OTOTR</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="accounts.css">
+<script type="module" src="accounts.mjs"></script>
+</head><body class="account-page"><main class="account-shell">
+<a href="./">← İK 2.0</a>
+<h1>Kullanıcı ve Yetki Yönetimi</h1>
+<div class="account-actions">
+<label>Hesap ara <input id="search" type="search" placeholder="Ad, e-posta veya rol"></label>
+<button type="button" id="reload">Yenile</button>
+<button type="button" id="create" hidden>Yeni ERP hesabı</button>
+</div>
+<p id="status" role="status">ERP oturumu kontrol ediliyor…</p>
+<div class="account-table"><table><thead><tr><th>Ad</th><th>Giriş e-postası</th><th>Rol</th><th>Şube</th><th>Durum</th><th>İşlemler</th></tr></thead><tbody id="accounts"></tbody></table></div>
+<h2>Son işlemler</h2><ul id="events"></ul>
+</main>
+<dialog id="decision" aria-labelledby="action-title"><form id="action-form">
+<h2 id="action-title"></h2><p id="target"></p>
+<fieldset id="fields">
+<label>Ad soyad <input name="name" maxlength="120" minlength="2"></label>
+<label>Giriş e-postası <input name="email" type="email" maxlength="254"></label>
+<label>ERP rolü <select name="role"></select></label>
+<label>Şube <select name="branch"></select></label>
+<label><input name="active" type="checkbox"> Hesap etkin</label>
+</fieldset>
+<p id="error" role="alert"></p>
+<div class="account-actions"><button type="button" id="cancel">Vazgeç</button><button id="apply">Uygula</button></div>
+</form></dialog></body></html>

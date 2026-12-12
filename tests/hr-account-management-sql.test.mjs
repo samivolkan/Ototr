@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+
+const {PGlite}=await import(pathToFileURL(process.env.OTOTR_PGLITE_MODULE).href);
+const ids=Object.fromEntries(['ceo','hr','operator','gm','invite','branch'].map((name,i)=>[name,'00000000-0000-4000-8000-00000000000'+(i+1)]));
+
+test('ERP account administration enforces roles and records recoveries and invites',async()=>{
+  const db=new PGlite();
+  try {
+    await db.exec(`
+      create role anon; create role authenticated; create role service_role;
+      create schema auth; create schema app_private;
+      create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+      create table public.branches(id uuid primary key,name text);
+      create table public.app_users(id uuid primary key default gen_random_uuid(),auth_user_id uuid,branch_id uuid,
+        full_name text,email text,role text,is_active boolean default true,updated_at timestamptz default now());
+      insert into public.branches values ('${ids.branch}','Test şubesi');
+    `);
+    for (const [name,role] of [['ceo','CEO'],['hr','HR'],['operator','OPERATIONS'],['gm','GENERAL_MANAGER']]) {
+      const email=name+'@example.test';
+      await db.query('insert into auth.users values ($1,$2,now())',[ids[name],email]);
+      await db.query('insert into public.app_users(id,auth_user_id,full_name,email,role) values($1,$1,$2,$3,$4)',[ids[name],name,'erp-'+email,role]);
+    }
+    await db.exec(await readFile(new URL('../supabase/migrations/20261212133000_hr_account_management.sql',import.meta.url),'utf8'));
+    const call=async(actor,action,payload={})=>(await db.query('select public.hr_account_operation($1,$2,$3) result',[actor,action,JSON.stringify(payload)])).rows[0].result;
+    await assert.rejects(call(ids.operator,'list'),{code:'42501'});
+    await db.exec('set role authenticated');
+    await assert.rejects(call(ids.hr,'list'),{code:'42501'});
+    await db.exec('reset role');
+    const list=await call(ids.hr,'list');
+    assert.equal(list.admin,false);
+    const gm=list.users.find(user=>user.id===ids.gm);
+    assert.equal(gm.email,'gm@example.test');
+    await assert.rejects(call(ids.hr,'update',{id:gm.id,version:gm.version,role:'OPERATIONS',active:true}),{code:'42501'});
+    await assert.rejects(call(ids.hr,'finish_mail',{event:ids.gm,state:'sent'}),{code:'22023'});
+    const reset=await call(ids.hr,'reset',{id:gm.id,version:gm.version,email:'wrong@example.test'});
+    assert.equal(reset.email,gm.email);
+    await assert.rejects(call(ids.hr,'reset',{id:gm.id,version:gm.version}),{code:'40001'});
+    await call(ids.hr,'finish_mail',{event:reset.event,state:'sent'});
+    await assert.rejects(call(ids.gm,'update',{id:gm.id,version:gm.version,role:'OPERATIONS',active:true}),{code:'42501'});
+    await assert.rejects(call(ids.hr,'create',{name:'Yetkisiz',email:'wrong@example.test',role:'OPERATIONS',active:true}),{code:'42501'});
+    await call(ids.ceo,'create',{name:'Yeni Çalışan',email:'invite@example.test',role:'RECEPTION_STAFF',branch:ids.branch,active:true});
+    const pending=(await call(ids.hr,'list')).users.find(user=>user.email==='invite@example.test');
+    assert.equal(pending.linked,false);
+    const offer=await call(ids.hr,'invite',{id:pending.id,version:pending.version});
+    await assert.rejects(call(ids.ceo,'update',{id:pending.id,version:pending.version,role:'OPERATIONS',active:true}),{code:'40001'});
+    await db.query('insert into auth.users values ($1,$2,null)',[ids.invite,offer.email]);
+    await assert.rejects(call(ids.hr,'finish_mail',{event:offer.event,state:'sent',auth_id:ids.gm}),{code:'22023'});
+    await call(ids.hr,'finish_mail',{event:offer.event,state:'sent',auth_id:ids.invite});
+    const latest=await call(ids.ceo,'list');
+    const linked=latest.users.find(user=>user.id===pending.id);
+    assert.equal(linked.linked,true);
+    assert.equal(linked.recoverable,false);
+    await assert.rejects(call(ids.hr,'reset',{id:linked.id,version:linked.version}),{code:'22023'});
+    await call(ids.ceo,'update',{id:linked.id,version:linked.version,role:'RECEPTION_STAFF',branch:ids.branch,active:false});
+    await assert.rejects(call(ids.ceo,'update',{id:linked.id,version:linked.version,role:'RECEPTION_STAFF',branch:ids.branch,active:true}),{code:'40001'});
+    const final=await call(ids.hr,'list');
+    assert.equal(final.users.find(user=>user.id===linked.id).active,false);
+    assert.equal(final.events.filter(event=>event.state==='sent').length,2);
+    assert.equal(final.events.find(event=>event.action==='update').detail.before.active,true);
+  } finally { await db.close(); }
+});
