@@ -28,7 +28,8 @@ export function agentReport(row, now = Date.now()) {
   const owner = row.owner_name ? 'Sorumlu ' + row.owner_name + '. ' : '';
   return {
     title: policy.title,
-    state: stage[0] + (overdue ? ' · ' + delay + ' sa. gecikti' : ''),
+    overdue,
+    state: (overdue && row.stage === 'progress' ? 'Teslim bekliyor' : stage[0]) + (overdue ? ' · ' + delay + ' sa. gecikti' : ''),
     waiting: urgent + 'Ekip: ' + team + '. ' + owner + stage[1] + (row.ack_was_late ? ' İlk iç kabul geç yapıldı.' : '') +
       (row.source_resolved ? ' Kaynak kayıt sonuçlandı. Açık TASK2 teslimini doğrula.' : ''),
     group: overdue || row.safety || ['direct','correction','review','reroute','unassigned'].includes(row.stage) ? 'action' : 'monitoring',

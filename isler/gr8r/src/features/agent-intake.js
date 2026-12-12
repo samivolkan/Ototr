@@ -56,6 +56,20 @@ export async function openAgentIntake(initialId) {
     </section>`;
   }
 
+  function queueSections(queue) {
+    const items = queue.map(row => ({ id: row.id, ...agentReport(row) }));
+    const list = rows => `<ul class="org-list">${rows.map(item =>
+      `<li><button type="button" data-agent-action="read" data-id="${esc(item.id)}">
+        <strong>${esc(item.title)} · ${esc(item.state)}</strong><span>${esc(item.waiting)}</span>
+      </button></li>`).join('')}</ul>`;
+    const overdue = items.filter(item => item.overdue);
+    const remaining = items.filter(item => !item.overdue);
+    return `<section aria-labelledby="agent-overdue-heading"><h3 id="agent-overdue-heading">Geciken işler</h3>
+      ${overdue.length ? list(overdue) : '<p>Kabul veya teslim süresi geçmiş açık iş yok.</p>'}</section>
+      <section aria-labelledby="agent-queue-heading"><h3 id="agent-queue-heading">Koordinatör takibi</h3>
+      ${remaining.length ? list(remaining) : '<p>Takipte başka kayıt yok.</p>'}</section>`;
+  }
+
   async function home(message = '', cursor = {}) {
     catalog = await agentIntakeAction('directory');
     const [queue, tasks] = await Promise.all([
@@ -65,12 +79,7 @@ export async function openAgentIntake(initialId) {
     body.innerHTML = `${message ? `<p role="status">${esc(message)}</p>` : ''}
       ${btn('Yenile','home')}
       ${catalog.sources.some(unit => unit.desks.length) ? btn('Koordinatöre ilet','new') : ''}
-      ${catalog.coordinator ? `<h3>Koordinatör takibi</h3><ul class="org-list">${queue.map(row => {
-        const item = agentReport(row);
-        return `<li><button type="button" data-agent-action="read" data-id="${esc(row.id)}">
-          <strong>${esc(item.title)} · ${esc(item.state)}</strong><span>${esc(item.waiting)}</span>
-        </button></li>`;
-      }).join('')}</ul>${queue.length ? '' : '<p>Bekleyen ajan kaydı yok.</p>'}` : ''}
+      ${catalog.coordinator ? queueSections(queue) : ''}
       ${tasks}`;
   }
 
@@ -112,7 +121,7 @@ export async function openAgentIntake(initialId) {
       <p>Önerilen ekip · ${esc(row.safety ? 'Merkez operasyon ve ilgili şube' : policy.team)}</p>
       <p>${esc(policy.step)}</p>
       ${row.source_resolved ? '<p>Kaynak kayıt sonuçlandı. TASK2 teslimini doğrulayın.</p>' : ''}
-      <p>İç kabul hedefi · ${stamp(row.response_due)}<br>İlerleme hedefi · ${stamp(row.progress_due)}</p>
+      <p>İç kabul hedefi · ${stamp(row.response_due)}<br>Teslim hedefi · ${stamp(row.progress_due)}</p>
       ${row.task_id ? btn('TASK2 görevini aç','task',row.task_id) : ''}
       ${row.can_route && !units.length ? '<p>Yönlendirme için yetkili bir alıcı birim ve aktif yönetici gerekli.</p>' : ''}
       ${row.can_route && units.length ? `<form class="org-form" data-action="route" data-id="${esc(row.id)}">

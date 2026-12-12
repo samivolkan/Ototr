@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { actors, fixture, installOrg, orgCall } from './fixture.mjs';
 import { demoUnits as u, seedDemoUnits } from './demo-units.mjs';
+import { installSourceFixtures } from './source-fixture.mjs';
 import { agentReport } from '../../ajan-ofisi/task2-agent-policy.mjs';
 
 test('Canlı kaynak kuralları: tek görev, gecikme, erişim, yönlendirme ve kaynak kapanışı', async () => {
@@ -67,22 +68,7 @@ test('Şikâyet, finans ve franchise: test kaydı ayrımı, gecikme ve ekip sın
     await installOrg(db);
     await apply('20261211012839_task2_agent_intake.sql');
     await seedDemoUnits(db);
-    await db.exec(`
-      create table public.google_review_work_items(id uuid primary key,branch_id text,status text);
-      create table app_private.review_ops_cases(work_item_id uuid,state text,opened_at timestamptz);
-      create table public.saha_visit_tasks(id uuid primary key,branch text,state text,due_on date,created_at timestamptz);
-      create table public.public_complaints(id uuid primary key,source text,status text,created_at timestamptz,payload jsonb);
-      create table public.support_tickets(id uuid primary key,category text,severity text,status text,sla_due_at timestamptz,created_at timestamptz);
-      create table public.finance_transactions(id uuid primary key,status text,due_date date,created_at timestamptz);
-      create schema finance;
-      create table finance.dispute_work_items(id uuid primary key,legal_entity_id uuid,status text,created_at_utc timestamptz,response_due_at_utc timestamptz,resolution_due_at_utc timestamptz);
-      create table public.public_franchise_applications(id uuid primary key,source text,status text,created_at timestamptz,payload jsonb);
-      create table app_private.franchise_web_demo_tasks(application_id uuid);
-      create table public.franchise_cases(id uuid primary key,created_at timestamptz);
-      create table public.franchise_followup_tasks(id uuid primary key,franchise_case_id uuid,status text,due_at timestamptz);
-    `);
-    await apply('20261211182737_task2_live_source_bridge.sql');
-    await apply('20261211184927_task2_extended_sources.sql');
+    await installSourceFixtures(db);
     await db.query(`insert into app_private.task2_source_scope(category,scope,desk_id,target_unit) values
       ('complaint','prod-form',$1,null),('complaint','support-tickets',$1,null),
       ('finance','erp-transactions',$1,$2),('finance','finance-dispute:00000000-0000-0000-0000-000000000001',$1,$2),

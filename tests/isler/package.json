@@ -1,5 +1,20 @@
 {
-  "name":"ototr-kokpit-tests","private":true,"type":"module",
-  "scripts":{"test":"node --test integration.test.mjs selection.test.mjs org-routing.test.mjs agent-intake.test.mjs source-bridge.test.mjs","serve":"node local-server.mjs","browser":"node task2-browser.mjs","browser:org":"node org-routing-browser.mjs"},
-  "devDependencies":{"@electric-sql/pglite":"0.3.14","playwright":"1.56.1"}
+  "name": "ototr-kokpit-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test integration.test.mjs selection.test.mjs org-routing.test.mjs agent-intake.test.mjs source-bridge.test.mjs hierarchy-demo.test.mjs",
+    "demo:hierarchy": "node local-server.mjs --hierarchy",
+    "serve": "node local-server.mjs",
+    "browser": "node task2-browser.mjs",
+    "browser:hierarchy": "node hierarchy-demo-browser.mjs",
+    "browser:org": "node org-routing-browser.mjs",
+    "build:demo": "npm --prefix ../../isler/gr8r run build -- --outDir ../../outputs/task2-member-groups",
+    "browser:departments": "node department-workflow-browser.mjs",
+    "browser:sources": "node source-parity-browser.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.14",
+    "playwright": "1.56.1"
+  }
 }

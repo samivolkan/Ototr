@@ -10,10 +10,39 @@ import { page404 } from './errors.js';
 
 export function pageMembers() {
   const u = S.ui;
-  const q = (u.memQ || '').toLowerCase();
+  const q = (u.memQ || '').trim().toLocaleLowerCase('tr');
   const role = u.memRole || 'all';
-  const ms = D().members.filter(m => (role === 'all' || m.role === role) && (!q || m.name.toLowerCase().includes(q) || m.email.includes(q)));
+  const demoGroups = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+    ? window.OTOTRDemoMemberGroups ?? [] : [];
+  const byId = new Map();
+  for (const group of demoGroups) {
+    byId.set(group.leadId, { unit: group.name, label: 'Birim sorumlusu' });
+  }
+  const ms = D().members.filter(m => {
+    const assignment = byId.get(m.id);
+    const searchable = [m.name, m.email, assignment?.unit, assignment?.label].filter(Boolean).join(' ').toLocaleLowerCase('tr');
+    return (role === 'all' || m.role === role) && (!q || searchable.includes(q));
+  });
   const isAdmin = ['Owner', 'Admin'].includes(me().role);
+  const visibleMembers = new Map(ms.map(member => [member.id, member]));
+  const groups = demoGroups.map(group => ({
+    name: group.name,
+    members: [visibleMembers.get(group.leadId)].filter(Boolean),
+  })).filter(group => group.members.length);
+  const others = ms.filter(member => !byId.has(member.id));
+  if (others.length) groups.push({ name: demoGroups.length ? 'Diğer üyeler' : '', members: others });
+  const row = m => {
+    const ap = visibleProjects().filter(p => p.members.includes(m.id) && p.status !== 'complete').length;
+    const ot = allTasks().filter(t => t.assignee === m.id && t.status !== 'done').length;
+    const assignment = byId.get(m.id);
+    return `<tr data-ctx="member" data-id="${m.id}"><td style="padding-left:14px"><button class="row" data-a="go" data-r="member" data-id="${m.id}" style="gap:10px;text-align:left">${av(m.id, 'md', false)}<span class="col"><b style="font-weight:500">${esc(m.name)}${m.id === D().me ? ' <span class="faint" style="font-weight:400">(you)</span>' : ''}</b><span class="faint" style="font-size:12px">${esc(m.email)}</span></span></button></td>
+      <td style="text-align:left">${isAdmin && m.role !== 'Owner' ? `<button class="pillbtn bordered" data-a="pop" data-pop="role" data-id="${m.id}">${m.role}${ic('chevron-down', 12)}</button>` : `<span class="pillbtn">${m.role === 'Owner' ? ic('crown', 13) : ''}${m.role}</span>`}</td>
+      ${demoGroups.length ? `<td>${assignment ? esc(assignment.label) : '—'}</td>` : ''}
+      <td style="text-align:left"><span class="row">${assignment ? esc(assignment.unit) : ic(TM[m.team].icon, 13) + esc(TM[m.team].name)}</span></td><td class="num">${ap}</td><td class="num">${ot}</td>
+      <td style="text-align:left" class="muted">${m.last == null ? '—' : m.last < 5 ? '<span style="color:var(--green)">Online</span>' : ago(minsAgo(m.last))}</td>
+      <td style="text-align:left">${m.status === 'invited' ? '<span class="badge amber"><span class="dot"></span>Invited</span>' : m.status === 'deactivated' ? '<span class="badge gray"><span class="dot"></span>Deactivated</span>' : '<span class="badge green"><span class="dot"></span>Active</span>'}</td>
+      <td><button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="member" data-id="${m.id}" aria-label="Member options">${ic('ellipsis', 14)}</button></td></tr>`;
+  };
   const tab = u.membersTab;
   return `<div class="page wide" style="max-width:1200px">
     <div class="ph"><div><h1>Members</h1><p>${D().members.length} people in ${esc(D().ws.name)} · ${D().members.filter(m => m.status === 'invited').length} pending</p></div><div class="acts"><button class="btn btn-primary" data-a="invite">${ic('user-plus', 14)}Invite member</button></div></div>
@@ -34,20 +63,10 @@ export function pageMembers() {
       <div class="seg">${['all', ...ROLES].map(r => `<button class="${role === r ? 'on' : ''}" data-a="set" data-k="memRole" data-v="${r}">${r === 'all' ? 'All' : r}</button>`).join('')}</div></div>
     <div class="panel" style="overflow-x:auto">${
       ms.length
-        ? `<table class="perm-t" style="min-width:880px"><thead><tr><th style="padding-left:14px">Member</th><th style="text-align:left">Role</th><th style="text-align:left">Team</th><th>Active projects</th><th>Tasks</th><th style="text-align:left">Last active</th><th style="text-align:left">Status</th><th></th></tr></thead><tbody>
-    ${ms
-      .map(m => {
-        const ap = visibleProjects().filter(p => p.members.includes(m.id) && p.status !== 'complete').length;
-        const ot = allTasks().filter(t => t.assignee === m.id && t.status !== 'done').length;
-        return `<tr data-ctx="member" data-id="${m.id}"><td style="padding-left:14px"><button class="row" data-a="go" data-r="member" data-id="${m.id}" style="gap:10px;text-align:left">${av(m.id, 'md', false)}<span class="col"><b style="font-weight:500">${esc(m.name)}${m.id === D().me ? ' <span class="faint" style="font-weight:400">(you)</span>' : ''}</b><span class="faint" style="font-size:12px">${esc(m.email)}</span></span></button></td>
-      <td style="text-align:left">${isAdmin && m.role !== 'Owner' ? `<button class="pillbtn bordered" data-a="pop" data-pop="role" data-id="${m.id}">${m.role}${ic('chevron-down', 12)}</button>` : `<span class="pillbtn">${m.role === 'Owner' ? ic('crown', 13) : ''}${m.role}</span>`}</td>
-      <td style="text-align:left"><span class="row">${ic(TM[m.team].icon, 13)}${TM[m.team].name}</span></td><td class="num">${ap}</td><td class="num">${ot}</td>
-      <td style="text-align:left" class="muted">${m.last == null ? '—' : m.last < 5 ? '<span style="color:var(--green)">Online</span>' : ago(minsAgo(m.last))}</td>
-      <td style="text-align:left">${m.status === 'invited' ? '<span class="badge amber"><span class="dot"></span>Invited</span>' : m.status === 'deactivated' ? '<span class="badge gray">Deactivated</span>' : '<span class="badge green"><span class="dot"></span>Active</span>'}</td>
-      <td><button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="member" data-id="${m.id}" aria-label="Member options">${ic('ellipsis', 14)}</button></td></tr>`;
-      })
-      .join('')}
-    </tbody></table>`
+        ? `<table class="perm-t" aria-label="Üye listesi" style="min-width:880px"><thead><tr><th scope="col" style="padding-left:14px">Üye</th><th scope="col" style="text-align:left">Çalışma alanı rolü</th>${demoGroups.length ? '<th scope="col" style="text-align:left">Görev rolü</th>' : ''}<th scope="col" style="text-align:left">Ekip</th><th scope="col">Aktif projeler</th><th scope="col">Görevler</th><th scope="col" style="text-align:left">Son etkinlik</th><th scope="col" style="text-align:left">Durum</th><th scope="col" aria-label="Üye işlemleri"></th></tr></thead>
+    ${groups.map(group => `<tbody${group.name ? ` aria-label="${esc(group.name)}"` : ''}>
+      ${group.name ? `<tr><th scope="rowgroup" colspan="9" style="text-align:left;padding-left:14px;background:var(--surface-2)">${esc(group.name)}</th></tr>` : ''}
+      ${group.members.map(row).join('')}</tbody>`).join('')}</table>`
         : empty('search-x', 'No results found', 'No members match that search.', '', 'sm')
     }</div>`
     }
