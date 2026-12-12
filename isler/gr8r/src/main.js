@@ -1,3 +1,4 @@
+import './task2-login.css';
 /* =====================================================================
    ENTRY: styles, then every module in dependency order (several register
    global listeners or add handlers to the action table when they load), then boot.
@@ -63,7 +64,7 @@ import { ROUTE_NAMES, render, go } from './shell/render.js';
 
 let workspace;
 try { workspace = await startWorkspace(); }
-catch (error) { renderErpLogin(); toast(error.message || 'ERP görev alanı açılamadı.', { kind: 'err' }); }
+catch (error) { toast(error.message || 'ERP görev alanı açılamadı.', { kind: 'err' }); }
 document.documentElement.lang = 'tr';
 document.title = 'OTOTR · Görevler';
 if (!workspace?.authenticated && !workspace?.demo) renderErpLogin();

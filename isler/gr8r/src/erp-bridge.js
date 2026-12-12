@@ -2,7 +2,7 @@ import { createHandoffService } from './features/handoff-service.js';
 import { createDeliveryService } from './features/delivery-service.js';
 import { createAssignmentReceiptService } from './features/assignment-receipt.js';
 import { createClient } from '../../../task-merkezi-v2/js/vendor/supabase.js';
-import { requireSession, signOut as erpSignOut } from '../../../task-merkezi-v2/js/auth.js';
+import { requireSession, signIn, signOut as erpSignOut } from '../../../task-merkezi-v2/js/auth.js';
 import { seed } from './data/seed.js';
 import { S } from './core/store.js';
 import { sanitizeHtml } from './core/utils.js';
@@ -88,9 +88,11 @@ function importLegacyTasks(rows, identity, users) {
 }
 
 export async function startWorkspace() {
-  if (new URLSearchParams(location.search).has('demo')) return { demo: true };
+  const demo = new URLSearchParams(location.search).has('demo');
+  if (demo && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return { demo: true };
   session = await requireSession(client);
   if (!session) return { authenticated: false };
+  if (demo) return { demo: true };
   const [workspace, userResult] = await Promise.all([request('GET'), request('GET', undefined, 'users')]);
   const identity = workspace.identity;
   const users = Array.isArray(userResult) ? userResult : [{ id: identity.id, name: identity.name }];
@@ -172,12 +174,37 @@ async function refresh(force = false) {
 export function renderErpLogin() {
   document.documentElement.lang = 'tr';
   document.title = 'OTOTR · Görevler';
-  document.querySelector('#app').innerHTML = `<main style="min-height:100vh;display:grid;place-items:center;background:#f5f4f1;padding:24px"><section style="max-width:420px;text-align:center;background:white;border:1px solid #e8e6e1;border-radius:20px;padding:36px"><h1>OTOTR · Görevler</h1><p>Görev alanını kullanmak için ERP hesabınızla giriş yapın.</p><a class="btn btn-primary" href="../../task-merkezi-v2/">ERP’ye giriş</a></section></main>`;
+  const app = document.querySelector('#app');
+  app.innerHTML = `<main class="task2-login"><form class="task2-login-form">
+    <h1>OTOTR · Görevler</h1>
+    <label>E-posta<input name="email" type="email" autocomplete="username" required></label>
+    <label>Parola<input name="password" type="password" autocomplete="current-password" required></label>
+    <p role="alert" hidden></p>
+    <button class="btn btn-primary" type="submit">Giriş yap</button>
+  </form></main>`;
+  const form = app.querySelector('form');
+  const submit = form.querySelector('button');
+  const errorBox = form.querySelector('[role="alert"]');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    errorBox.hidden = true;
+    submit.disabled = true;
+    try {
+      const { error } = await signIn(client, form.elements.email.value, form.elements.password.value);
+      if (error) throw error;
+      location.reload();
+    } catch {
+      errorBox.textContent = 'Giriş yapılamadı. E-posta ve parolanızı kontrol edip tekrar deneyin.';
+      errorBox.hidden = false;
+      submit.disabled = false;
+    }
+  });
 }
 
 export async function leaveWorkspace() {
   await erpSignOut(client);
-  location.replace('../../task-merkezi-v2/');
+  location.replace('./');
 }
 
 const assignmentReceipts = createAssignmentReceiptService({
