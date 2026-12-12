@@ -75,3 +75,51 @@ test('ERP account administration enforces roles and records recoveries and invit
     assert.equal(final.events.find(event=>event.action==='update').detail.before.active,true);
   } finally { await db.close(); }
 });
+
+test('personnel organization uses active TASK2 paths and verified ERP branch managers',async()=>{
+  const db=new PGlite();
+  try {
+    await db.exec(`
+      create role anon; create role authenticated; create role service_role;
+      create schema app_private;
+      create table public.app_users(id uuid primary key,auth_user_id uuid,branch_id uuid,full_name text,role text,is_active boolean);
+      create table public.branches(id uuid primary key,name text,is_active boolean,manager_user_id uuid);
+      create table app_private.task2_org_units(id uuid primary key,parent_id uuid,name text,kind text,active boolean);
+      create table app_private.task2_org_members(unit_id uuid,user_id uuid,permission text);
+      insert into public.app_users values
+        ('${ids.ceo}','${ids.ceo}',null,'Test CEO','CEO',true),
+        ('${ids.hr}','${ids.hr}',null,'Test İK','HR',true),
+        ('${ids.operator}','${ids.operator}','${ids.branch}','Test şube personeli','OPERATIONS',true),
+        ('${ids.gm}','${ids.gm}',null,'Test yönetici','GENERAL_MANAGER',true),
+        ('${ids.invite}','${ids.invite}',null,'Pasif hesap','HR',false);
+      insert into public.branches values ('${ids.branch}','Test şube',true,null);
+      insert into app_private.task2_org_units values
+        ('${ids.ceo}',null,'Merkez','headquarters',true),
+        ('${ids.branch}','${ids.ceo}','Test şube','branch',true),
+        ('${ids.hr}','${ids.ceo}','İK','department',true);
+      insert into app_private.task2_org_members values
+        ('${ids.ceo}','${ids.ceo}','manage'),
+        ('${ids.hr}','${ids.hr}','manage'),
+        ('${ids.branch}','${ids.operator}','manage');
+    `);
+    await db.exec(await readFile(new URL('../supabase/migrations/20261212163500_hr_personnel_organization.sql',import.meta.url),'utf8'));
+    const call=async id=>(await db.query('select public.hr_personnel_organization($1) result',[id])).rows[0].result;
+    await assert.rejects(call(ids.operator),{code:'42501'});
+    await assert.rejects(call(ids.invite),{code:'42501'});
+    await db.exec('set role authenticated');
+    await assert.rejects(call(ids.hr),{code:'42501'});
+    await db.exec('reset role');
+    const snapshot=await call(ids.hr);
+    assert.equal(snapshot.people.length,4);
+    assert.deepEqual(snapshot.branches,[{name:'Test şube',active:true,manager:null,count:1}]);
+    const byRole=Object.fromEntries(snapshot.people.map(person=>[person.role,person]));
+    assert.equal(byRole.CEO.manager_status,'root');
+    assert.equal(byRole.HR.center,true);
+    assert.equal(byRole.HR.manager_status,'pending');
+    assert.equal(byRole.OPERATIONS.branch_manager,null);
+    assert.equal(byRole.OPERATIONS.manager_status,'pending');
+    assert.deepEqual(byRole.OPERATIONS.units,[{path:['Merkez','Test şube'],permission:'manage'}]);
+    assert.equal(byRole.GENERAL_MANAGER.center,false);
+    assert.equal(JSON.stringify(snapshot).includes(ids.hr),false);
+  } finally { await db.close(); }
+});

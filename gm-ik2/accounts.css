@@ -20,3 +20,4 @@ body.account-page { display:block; min-height:100vh; background:#f3f6fa; color:#
 .account-page dialog::backdrop { background:#17263780 }
 #error { color:#8a2626 }
 @media(max-width:600px) { .account-shell { padding:15px } }
+.person-pending { color:#78450a; background:#fff6e1; font-weight:600 }

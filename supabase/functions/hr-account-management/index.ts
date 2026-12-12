@@ -25,6 +25,14 @@ Deno.serve(async request => {
   if (authError || !data.user) return json({error:'ERP oturumu doğrulanamadı.'},401);
 
   const body = await request.json().catch(()=>null);
+  if (body?.action === 'organization') {
+    const result = await db.rpc('hr_personnel_organization',{actor_auth:data.user.id});
+    if (result.error) {
+      const forbidden=result.error.code==='42501';
+      return json({error:forbidden?result.error.message:'Personel organizasyonu okunamadı.'},forbidden?403:500);
+    }
+    return json(result.data);
+  }
   if (!body || !['list','create','update','invite','reset','password'].includes(body.action)) return json({error:'Geçersiz işlem.'},400);
   const run = (operation: string,payload: Record<string,unknown>) => db.rpc('hr_account_operation',{
     actor_auth:data.user.id,operation,payload

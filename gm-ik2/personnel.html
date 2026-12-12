@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr" class="ototr-access-locked"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://bsjkohwbtrfwrqcyhsfz.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Personel ve Organizasyon · OTOTR</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="accounts.css">
+<script type="module" src="personnel.mjs"></script>
+</head><body class="account-page"><main class="account-shell">
+<nav class="account-actions"><a href="./">← İK 2.0</a><a href="accounts.html">Kullanıcı ve Yetki Yönetimi →</a></nav>
+<h1>Personel ve Organizasyon</h1>
+<p>Etkin ERP hesapları ve TASK2 birim üyelikleri. Birim yönetim yetkisi, doğrudan yönetici alanından ayrı gösterilir.</p>
+<div class="account-actions">
+<label>Personel ara <input id="person-search" type="search" placeholder="Hesap, rol, şube veya birim"></label>
+<label>Görünüm <select id="person-filter">
+<option value="all">Tüm hesaplar</option>
+<option value="pending">Atama bekliyor</option>
+<option value="unplaced">Şube / merkez eşleşmesi eksik</option>
+<option value="no-unit">TASK2 üyeliği eksik</option>
+</select></label>
+<button id="person-reload" type="button">Yenile</button>
+</div>
+<p id="person-status" role="status">ERP oturumu kontrol ediliyor…</p>
+<div class="account-table"><table>
+<thead><tr><th>Hesap</th><th>ERP rolü</th><th>Şube / merkez</th><th>TASK2 birimi</th><th>Doğrudan yönetici</th><th>ERP şube yöneticisi</th></tr></thead>
+<tbody id="people"></tbody></table></div>
+<h2>ERP şubeleri</h2>
+<div class="account-table"><table>
+<thead><tr><th>Şube</th><th>Durum</th><th>Etkin hesap</th><th>Resmî şube yöneticisi</th></tr></thead><tbody id="org-branches"></tbody></table></div>
+</main></body></html>

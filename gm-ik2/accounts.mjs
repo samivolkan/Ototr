@@ -1,10 +1,5 @@
-import { project, apikey } from './account-endpoint.mjs';
+import { hrRequest, roles } from './hr-account-client.mjs';
 const byId = id => document.getElementById(id);
-const roles = {
-  CEO:'CEO', GENERAL_MANAGER:'Genel Müdür', HR:'İK', OPERATIONS:'Operasyon', FINANCE:'Finans',
-  FRANCHISE_SALES:'Franchise Satış', CRM_AGENT:'CRM', BRANCH_MANAGER:'Şube Müdürü',
-  INSPECTION_TECHNICIAN:'Ekspertiz Teknisyeni', RECEPTION_STAFF:'Resepsiyon'
-};
 const labels = {create:'ERP hesabı oluştur',update:'Yetki ve erişimi düzenle',invite:'Davet gönder',reset:'Şifre sıfırlama bağlantısı gönder',password:'Şifre belirle'};
 const outcomes = {saved:'Kaydedildi',sent:'E-posta isteği kabul edildi',failed:'Başarısız',pending:'Sonuç bekleniyor'};
 const form = byId('action-form');
@@ -12,17 +7,6 @@ const dialog = byId('decision');
 const field = name => form.elements.namedItem(name);
 const date = new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'});
 let data, selected, running=false;
-async function request(action,payload) {
-  const session = await window.OTOTRGetERPAuthSession?.();
-  if (!session?.access_token) throw Error('Etkin ERP oturumu bulunamadı.');
-  const res = await fetch(project+'/functions/v1/hr-account-management',{
-    method:'POST',headers:{'Content-Type':'application/json',apikey,Authorization:'Bearer '+session.access_token},
-    body:JSON.stringify({action,payload}),signal:AbortSignal.timeout(20000)
-  });
-  const result = await res.json();
-  if (!res.ok) throw Error(result.error || result.message || 'ERP hesap servisi yanıt vermedi.');
-  return result;
-}
 function element(tag,text) {
   const node=document.createElement(tag);
   if(text!=null) node.textContent=text;
@@ -88,7 +72,7 @@ function openAction(action,user) {
 async function refresh(message) {
   byId('reload').disabled=true;
   try {
-    data=await request('list');
+    data=await hrRequest('list');
     render();
     byId('status').textContent=message||data.users.length+' ERP hesabı';
   } catch(error) {
@@ -120,7 +104,7 @@ form.addEventListener('submit',async event=>{
   byId('apply').disabled=byId('cancel').disabled=true;
   byId('error').textContent='';
   try {
-    const result=await request(action,payload);
+    const result=await hrRequest(action,payload);
     dialog.close();
     await refresh(outcomes[result.state]);
   } catch(error) {
