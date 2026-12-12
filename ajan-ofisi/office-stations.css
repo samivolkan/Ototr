@@ -279,3 +279,6 @@ html[data-theme-sweep]::view-transition-new(root){mix-blend-mode:normal;animatio
 .office-assignment-dialog{box-sizing:border-box;width:min(580px,calc(100% - 32px));max-height:85vh;overflow:auto;padding:20px;border:1px solid #a5aeb8;border-radius:10px;background:#f8f9fb;color:#1c2633}
 .office-assignment-dialog::backdrop{background:rgb(15 23 42 / .55)}
 .office-assignment-dialog header{display:flex;gap:12px;align-items:center;justify-content:space-between}.office-assignment-dialog header h3{margin:0}.office-assignment-dialog form{display:grid;gap:10px;margin-top:12px}.office-assignment-dialog label{display:grid;gap:4px}.office-assignment-dialog :is(button,input,select){font:inherit;padding:6px;max-width:100%}
+
+.office-legal-desk-image{position:absolute;z-index:2;left:89.4%;top:54.9%;width:12.5%;height:13.2%;transform:translateX(-50%);object-fit:fill;pointer-events:none}
+.command-office[data-office-theme=light] .office-legal-desk-image{filter:brightness(1.2)}
