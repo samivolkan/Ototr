@@ -1500,6 +1500,7 @@ const navGroups = [
         "Görev ve Proje Merkezi · TASK2",
         "list-checks"
       ],
+      ["kisa-film", "Kısa Film Stüdyosu", "film"],
       [
         "actions",
         "Aksiyon & Görev",
@@ -1725,6 +1726,7 @@ const navGroups = [
   ]
 ];
 const titles = {radar:'OTOTR Radar','seo-visibility':'SEO ve Görünürlük','finance-v2':'Genel Merkez Finans V2',ruhsat:'Ruhsat Oku',dashboard:'Yönetim Kokpiti','project-roadmap':'Proje Yol Haritası',intelligence:'İş Zekası',looker:'Looker Canlı Panolar',branches:'Bayiler & Şubeler','branch-health':'Şube Sağlık & Erken Uyarı',dealer:'Bayi Portalı','ototr-web':'OTOTR Web',operations:'Operasyon',franchise:'Franchise Satış',crm:'CRM & Randevu','chronic-issues':'Kronik Sorunlar',complaints:'Müşteri Şikayetleri','google-reviews':'Google Haritalar İtibar Merkezi',reputation:'İtibar Radar',finance:'GM Finans',marketing:'Pazarlama',quality:'Kalite & Denetim','report-assurance':'Rapor Güvence Merkezi','report-design':'Ekspertiz Rapor Tasarımı',sunum32:'32 Ekran Sunumu',sunum32v2:'32 Ekran Sunumu V2','vehicle-passport':'Dijital Araç Karnesi',academy:'OTOTR Academy',hr:'İnsan Kaynakları',legal:'Hukuk & Risk','erp-arge':'ERP ARGE',crisis:'Kriz Merkezi',actions:'Aksiyon & Görev',ai:'AI Öneri',growth:'Bayii Büyüme',legacy:'Legacy Room',architecture:'Sistem Mimarisi',settings:'Ayarlar',branchProfile:'Şube Profili',franchiseProfile:'Aday Değerlendirme',customerProfile:'Müşteri 360'};
+titles['kisa-film'] = 'Kısa Film Stüdyosu';
 let selectedArgeModule=null;
 function dealerPortalUrl(){
   const path=decodeURIComponent(location.pathname||'').replace(/\\/g,'/').toLowerCase();
@@ -4199,6 +4201,7 @@ function renderPages(){
     pageShell('academy', AcademyDashboard())+
     pageShell('hr', renderHRRoom())+
     pageShell('legal', LegalCommandCenterPage())+
+    pageShell('kisa-film', window.OTOTR_KISA_FILM?.page() || '<div class="card">Stüdyo yüklenemedi. Sayfayı yenileyin.</div>')+
     pageShell('erp-arge', window.OTOTR_ERP_ARGE?.page?.(selectedArgeModule) || '<div class="card"><b>ERP ARGE modülü yüklenemedi.</b><p>Sayfayı yenileyin veya sistem yöneticisine başvurun.</p></div>')+
     pageShell('crisis', CrisisCenterPage())+
     pageShell('actions', renderActionsPage())+
