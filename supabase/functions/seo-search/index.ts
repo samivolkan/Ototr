@@ -1,6 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4';
 import {property,gscScope,gaScope,catalog,google,performanceReport,inspections,analyticsReport,safeCode} from './report.mjs';
-import {profiles} from './profiles.mjs';
+import {profiles,choices,directory} from './profiles.mjs';
 import {linkInput,properties,inspect,explore,snapshot,maps,review,chooseModel,needsReview} from './workspace.mjs';
 const origin='https://samivolkan.github.io';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,content-type,apikey','Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
@@ -59,19 +59,22 @@ async function authorize(body:any){
    return reply({ok:true});
  }catch(e){await save({last_auth_error:safeCode(e)});return reply({error:safeCode(e)},409)}
 }
-const fields='inventory,profiles,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until,seo_ai_note,seo_auto_review,seo_ai_error';
+const fields='inventory,profiles,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until,seo_ai_note,seo_auto_review,seo_ai_error,seo_profile_map,seo_profile_revision';
 async function status(canConnect:boolean){
  const row=checked(await table().select(fields).eq('property',property).single());
  const [links,work]=await Promise.all([db.from('seo_branch_links').select('*').order('label'),db.from('seo_work_items').select('fingerprint,stage,updated_at')]);
  return reply({...row,canConnect,property,links:checked(links),work:checked(work),aiReady:Boolean(Deno.env.get('OPENAI_API_KEY'))});
 }
-async function profileReport(list:any,old:any){
+async function businessAccess(){
  const c=checked(await db.from('google_business_connections').select('oauth_client_id,refresh_token_encrypted,scope').eq('id','ototr-primary').single());
  if(c.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID')||!c.scope.includes('business.manage'))throw Error('GBP_RECONNECT');
  const [iv,cipher]=c.refresh_token_encrypted.split('.');
  const refresh_token=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},await key(),decode(cipher)));
  const {access_token}=await exchange({grant_type:'refresh_token',refresh_token});
- return profiles(access_token,list.branches,old);
+ return access_token;
+}
+async function profileReport(list:any,old:any,chosen:any){
+ return profiles(await businessAccess(),list.branches,old,chosen);
 }
 async function access(row:any){
  if(!row.encrypted_token)throw Error('GSC_NOT_CONFIGURED');
@@ -109,10 +112,33 @@ async function analyse(row:any,automatic=false){
 }
 async function workspace(body:any,own:boolean){
  const {action}=body;
- if(!own&&['autoReview','properties','link','unlink','review'].includes(action))return reply({error:'ONLY_OWNER'},403);
+ if(!own&&['profilesList','profileBind','autoReview','properties','link','unlink','review'].includes(action))return reply({error:'ONLY_OWNER'},403);
  const row=await get();
  const links=()=>db.from('seo_branch_links');
  const conflict=()=>reply({error:'CONFLICT'},409);
+ if(action==='profilesList'||action==='profileBind'){
+   const branch=row.inventory?.branches?.find((b:any)=>b.url===body.url);
+   if(!branch)throw Error('BAD_URL');
+   const accessToken=await businessAccess(),list=await directory(accessToken);
+   const map={...row.seo_profile_map};
+   const reserved=new Set([...Object.keys(map).filter(u=>u!==branch.url).map(u=>map[u].key),
+     ...(row.profiles?.rows||[]).filter((r:any)=>r.url!==branch.url).map((r:any)=>r.locationKey)]);
+   const valid=choices(list).filter((x:any)=>!reserved.has(x.key));
+   if(action==='profilesList')return reply({options:valid,revision:row.seo_profile_revision});
+   if(row.seo_profile_revision!==body.revision||Date.parse(row.lease_until)>Date.now())return conflict();
+   const selected=valid.find((x:any)=>x.key===body.key);
+   if(body.key!==''&&!selected)throw Error('PROFILE_UNMATCHED');
+   if(selected)map[branch.url]=selected;else delete map[branch.url];
+   const refreshed=await profiles(accessToken,row.inventory.branches,null,map,list);
+   const report=refreshed.rows.find((r:any)=>r.url===branch.url);
+   if(selected&&(!report?.checked||report.error))throw Error(report?.error||'PROFILE_UNMATCHED');
+   if(selected&&row.inventory.branches.some((b:any)=>b.url!==branch.url&&row.profiles?.rows?.find((r:any)=>r.url===b.url)?.checked&&!refreshed.rows.find((r:any)=>r.url===b.url)?.checked))throw Error('CONFLICT');
+   const other=(row.profiles?.rows||[]).filter((r:any)=>r.url!==branch.url);
+   const update={seo_profile_map:map,seo_profile_revision:crypto.randomUUID(),profiles:{...row.profiles,rows:[...other,report]}};
+   const accepted=checked(await table().update(update).eq('property',property).eq('seo_profile_revision',row.seo_profile_revision)
+     .or('lease_until.is.null,lease_until.lt.'+iso()).select('property').maybeSingle());
+   return accepted?await status(own):conflict();
+ }
  if(action==='unlink'){
    const deleted=checked(await links().delete().eq('id',body.id).eq('source_version',body.version).select('id').maybeSingle());
    return deleted?await status(own):conflict();
@@ -174,7 +200,7 @@ async function sync(daily:boolean){
  if(!daily&&current.last_attempt&&Date.now()-Date.parse(current.last_attempt)<300000&&
     (!current.connected_at||current.connected_at<=current.last_attempt))return 'TOO_SOON';
  const lease=iso(135000);
- let stmt=table().update({last_attempt:iso(),lease_until:lease}).eq('property',property);
+ let stmt=table().update({last_attempt:iso(),lease_until:lease}).eq('property',property).eq('seo_profile_revision',current.seo_profile_revision);
  stmt=current.lease_until?stmt.eq('lease_until',current.lease_until):stmt.is('lease_until',null);
  if(!checked(await stmt.select('property').maybeSingle()))return 'RUNNING';
  const patch:any={errors:{},lease_until:null};
@@ -190,7 +216,7 @@ async function sync(daily:boolean){
    const {access_token:token}=await exchange({grant_type:'refresh_token',refresh_token:await reveal(current.encrypted_token)});
    if(!list)throw Error('INVENTORY_EMPTY');
    await Promise.all([
-     run('profiles',()=>profileReport(list,current.profiles)),
+     run('profiles',()=>profileReport(list,current.profiles,current.seo_profile_map)),
      run('performance',()=>performanceReport(token,list.branches)),
      run('inspections',()=>inspections(token,list.urls,current.inspections?.rows))
    ]);
@@ -227,7 +253,7 @@ Deno.serve(async req=>{
   if(!user)return reply({error:'LOGIN'},401);
   const own=user.id===await owner();
   if(!own&&!(Deno.env.get('GOOGLE_BUSINESS_ADMIN_USER_IDS')||'').split(',').map(s=>s.trim()).includes(user.id))return reply({error:'DENIED'},403);
-  if(['autoReview','stage','inspect','explore','maps','link','unlink','review','properties'].includes(body.action)){
+  if(['profilesList','profileBind','autoReview','stage','inspect','explore','maps','link','unlink','review','properties'].includes(body.action)){
     try{return await workspace(body,own)}
     catch(e){return reply({error:safeCode(e)},400)}
   }

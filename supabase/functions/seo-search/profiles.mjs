@@ -13,7 +13,7 @@ export function matchProfile(branch,phone,locations){
   });
   return matches.length===1?matches[0]:null;
 }
-async function directory(token){
+export async function directory(token){
   const results=new Map();
   async function list(url,key){
     let cursor='',all=[];
@@ -58,7 +58,16 @@ export function summarize(body,start,end){
   }
   return totals;
 }
-export async function profiles(token,branches,old){
+export function choices(locations){
+  return locations.filter(loc=>fold(loc.title).replace(/\s/g,'').includes('ototr')&&/^locations\/\d+$/.test(loc.name)&&loc.openInfo?.status!=='CLOSED_PERMANENTLY')
+    .map(loc=>({key:loc.name,title:loc.title,area:[loc.storefrontAddress?.locality,loc.storefrontAddress?.administrativeArea,...(loc.storefrontAddress?.addressLines||[])].filter(Boolean).join(' · ').slice(0,180)}));
+}
+export function resolveProfile(branch,phone,locations,chosen={}){
+  const selection=chosen[branch.url];
+  if(selection)return choices(locations).some(x=>x.key===selection.key)?locations.find(x=>x.name===selection.key):null;
+  return matchProfile(branch,phone,locations.filter(item=>!Object.values(chosen).some(x=>x.key===item.name)));
+}
+export async function profiles(token,branches,old,chosen={},provided=null){
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
   const date=n=>new Date(Date.parse(today)-86400000*n).toISOString().slice(0,10);
   const start=date(30),end=date(3),params=new URLSearchParams();
@@ -66,18 +75,21 @@ export async function profiles(token,branches,old){
   for(const [part,day] of [['start_date',start],['end_date',end]]){
     day.split('-').forEach((v,i)=>params.set('dailyRange.'+part+'.'+['year','month','day'][i],String(+v)));
   }
-  const locations=await directory(token);
+  const locations=provided||await directory(token);
   const rows=await Promise.all(branches.map(async branch=>{
     const url=branch.url;
     try{
       if(new URL(url).origin!==root)throw Error('BRANCH_UNKNOWN');
-      const doc=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6000)});
-      if(!doc.ok)throw Error('BRANCH_UNKNOWN');
-      const phone=clean((await doc.text()).match(/"telephone"\s*:\s*"([^"]{6,24})"/i)?.[1]);
-      const match=matchProfile(branch,phone,locations);
+      let phone='';
+      if(!chosen[url]){
+        const doc=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(6000)});
+        if(!doc.ok)throw Error('BRANCH_UNKNOWN');
+        phone=clean((await doc.text()).match(/"telephone"\s*:\s*"([^"]{6,24})"/i)?.[1]);
+      }
+      const match=resolveProfile(branch,phone,locations,chosen);
       if(!match)throw Error('PROFILE_UNMATCHED');
       const body=await google('https://businessprofileperformance.googleapis.com/v1/'+match.name+':fetchMultiDailyMetricsTimeSeries?'+params,token,null);
-      return {url,start,end,...summarize(body,start,end),checked:new Date().toISOString()};
+      return {url,start,end,profileTitle:match.title,locationKey:match.name,...summarize(body,start,end),checked:new Date().toISOString()};
     }catch(e){
       const last=old?.rows?.find(x=>x.url===url);
       return {...last,url,error:safeCode(e)};

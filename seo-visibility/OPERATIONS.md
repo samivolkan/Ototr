@@ -11,6 +11,8 @@
 
 Günlük model incelemesi ilk kurulumda kapalıdır. Yalnız bağlantı sahibi açabilir. Mevcut sabah çalışmasında yeni bir kesinleşmiş dönem, başarılı envanter ve dizin aktarımı varsa model çağrılır. Manuel ve otomatik istekler aynı kilidi kullanır. Başarısız denemelerde 90 saniye sonra yeniden deneme mümkün olur. Model sadece yorum metnini üretir. Kartlardaki sayıları sunucu ilgili raporla eşleştirir. Mevcut model erişimini sunucudan denetler ve yalnız desteklenen mini veya nano modelleri seçer.
 
+Şubeler ekranındaki Profil bağla işlemi bağlı hesaptan yönetilebilen OTOTR işletmelerini listeler. Bir şubeye elle bağlanan profil diğerleri için ayrılır. Bağlantı sahibi ad ve adresi karşılaştırdıktan sonra metrikler Google'dan okunabiliyorsa kayıt kabul edilir. Bu işlem yalnız ERP içindeki rapor seçimini değiştirir. Google İşletme Profili ve Haritalar üzerinde yazma işlemi yoktur.
+
 ## Alan adı, şubeler ve dizin
 
 14 Aralık 2026 itibarıyla ERP, `seo-search` işlevinin korumalı raporunu gösterir. İşlev yalnız ERP bağlantı sahibi ve yetkili yöneticilere rapor döndürür. Google bağlantısını yalnız hesap sahibi başlatır. Search Console ve Analytics okuma izinleri ayrı ve şifreli tutulur. İşletme Profili yetkisi bunlardan bağımsızdır.

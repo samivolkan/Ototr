@@ -1,5 +1,19 @@
 import { findings, branches, series } from '../src/seoDesk.mjs';
 import test from 'node:test';
+import { choices, resolveProfile } from '../../../supabase/functions/seo-search/profiles.mjs';
+test('profile picker verifies visible brand and prevents stale or reserved matches', () => {
+  const b = { url: 'https://ototr.com/bursa/inegol/oto-ekspertiz' },
+    loc = { title: 'OTOTR İnegöl', name: 'locations/123', websiteUri: b.url };
+  const catalog = [
+    loc,
+    { ...loc, name: 'locations/456', title: 'Other' },
+    { ...loc, name: 'locations/789', openInfo: { status: 'CLOSED_PERMANENTLY' } }
+  ];
+  assert.equal(choices(catalog).length, 1);
+  assert.equal(resolveProfile(b, '', catalog, { [b.url]: { key: 'locations/456' } }), null);
+  assert.equal(resolveProfile(b, '', catalog, { [b.url]: { key: loc.name } }), loc);
+  assert.equal(resolveProfile(b, '', catalog, { other: { key: loc.name } }), null);
+});
 import assert from 'node:assert/strict';
 const url = 'https://example.com/a';
 const fixture = () => ({

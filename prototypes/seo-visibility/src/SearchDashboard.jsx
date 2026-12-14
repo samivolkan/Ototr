@@ -130,14 +130,120 @@ function exportIndex(rows) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
-function ProfileSummary({ report, inv }) {
-  const list = (inv?.branches || []).map((b) => ({ name: b.name, ...report?.rows?.find((r) => r.url === b.url) }));
+function MatchDialog({ data, branch, close, commit }) {
+  const dlg = useRef(),
+    r = useRequest(),
+    save = useRequest();
+  const binding = data.seo_profile_map?.[branch.url];
+  const [key, choose] = useState(binding?.key || '');
+  const load = () => r.run('profilesList', { url: branch.url });
+  useEffect(() => {
+    dlg.current.showModal();
+    const timer = setTimeout(load, 0);
+    return () => clearTimeout(timer);
+  }, []);
+  const options = r.result?.options || [];
+  const chosen = options.find((x) => x.key === key);
+  const submit = (selected) =>
+    save.run('profileBind', { key: selected, revision: r.result.revision, url: branch.url }, (v) => {
+      close();
+      commit(v, 'İşletme profili eşleştirmesi kaydedildi.');
+    });
+  return (
+    <dialog
+      ref={dlg}
+      className="sd-dialog"
+      aria-label="İşletme profili eşleştirme"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!save.busy) close();
+      }}
+    >
+      <div className="sd-heading">
+        <h2>{branch.name} · İşletme Profili</h2>
+        <button aria-label="Kapat" disabled={save.busy} className="sd-icon" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <p>
+        Google hesabınızın erişebildiği OTOTR kayıtları listelenir. Başka bir şubeye ayrılmış profiller seçilemez. Bu
+        işlem yalnızca ERP raporunu etkiler.
+      </p>
+      <Notice r={r} />
+      {r.result && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (chosen) submit(chosen.key);
+          }}
+        >
+          <label>
+            Google işletme kaydı
+            <select
+              value={chosen ? key : ''}
+              onChange={(e) => choose(e.target.value)}
+              disabled={save.busy || !options.length}
+            >
+              <option value="">Profil seçin</option>
+              {options.map((x) => (
+                <option value={x.key} key={x.key}>
+                  {x.title} · {x.area}
+                </option>
+              ))}
+            </select>
+          </label>
+          {chosen && (
+            <div className="sc-progress">
+              <strong>{chosen.title}</strong>
+              <small>{chosen.area}</small>
+            </div>
+          )}
+          {!options.length && (
+            <div className="sc-alert">Bu hesapta seçilebilecek başka OTOTR profili bulunamadı.</div>
+          )}
+          <small>
+            Seçtiğiniz kaydın adını ve adresini şubeyle karşılaştırın. Google performans verisi doğrulanırsa bağlantı
+            kaydedilir.
+          </small>
+          <button type="submit" className="sc-primary" disabled={!chosen || save.busy}>
+            Profili doğrula ve bağla
+          </button>
+          {binding && (
+            <button type="button" disabled={save.busy} onClick={() => submit('')}>
+              Otomatik eşleştirmeye dön
+            </button>
+          )}
+        </form>
+      )}
+      <Notice r={save} />
+      <div className="sd-trow">
+        <button className="sc-link" disabled={save.busy || r.busy} onClick={load}>
+          Yeniden listele
+        </button>
+        <External url="https://business.google.com/locations">Google işletmelerini aç</External>
+      </div>
+    </dialog>
+  );
+}
+function ProfileSummary({ data, commit, report, inv }) {
+  const [branch, set] = useState(null);
+  const list = (inv?.branches || []).map((b) => ({
+    name: b.name,
+    url: b.url,
+    ...report?.rows?.find((r) => r.url === b.url)
+  }));
   return (
     <Block title="Google İşletme Profili · Şubeler" sub="Son 28 gün · Google rapor gecikmesi için son üç gün hariç">
       <Grid
         headers={['Şube', 'Dönem', 'Telefon tıklaması', 'Yol tarifi', 'Web sitesi tıklaması', 'Kontrol']}
         rows={list.map((r) => [
-          r.name,
+          <>
+            {r.name}
+            <small>
+              {data.seo_profile_map?.[r.url] ? 'Manuel eşleştirme' : 'Otomatik eşleştirme'}
+              {r.profileTitle && ' · ' + r.profileTitle}
+            </small>
+          </>,
           r.checked ? day(r.start) + ' – ' + day(r.end) : '—',
           nf(r.calls),
           nf(r.directions),
@@ -145,6 +251,11 @@ function ProfileSummary({ report, inv }) {
           <>
             {r.error ? err(r.error) : r.checked ? 'Veri alındı' : 'Bekliyor'}
             <small>{r.checked ? (r.error ? 'Son geçerli kayıt ' : '') + dt(r.checked) : ''}</small>
+            {data.canConnect && (
+              <button className="sc-link" onClick={() => set(r)}>
+                {r.error || !r.checked ? 'Profil bağla' : 'Profili yönet'}
+              </button>
+            )}
           </>
         ])}
       />
@@ -152,6 +263,7 @@ function ProfileSummary({ report, inv }) {
         Telefon tıklamaları ve yol tarifi istekleri etkileşimdir. Google’ın tek bir işletme kaydıyla eşleştirilemeyen
         şubelerin değerleri boş kalır.
       </p>
+      {branch && <MatchDialog data={data} branch={branch} close={() => set(null)} commit={commit} />}
     </Block>
   );
 }
@@ -1682,7 +1794,7 @@ export function App() {
                       {data.canConnect && <button onClick={() => edit(x)}>Eski bağlantıyı düzenle</button>}
                     </div>
                   ))}
-                <ProfileSummary report={data.profiles} inv={inv} />
+                <ProfileSummary report={data.profiles} inv={inv} data={data} commit={commit} />
               </>
             )}
             {tab === 'index' && (
@@ -1775,7 +1887,7 @@ export function App() {
             )}
             {tab === 'local' && (
               <>
-                <ProfileSummary report={data.profiles} inv={inv} />
+                <ProfileSummary report={data.profiles} inv={inv} data={data} commit={commit} />
                 <div className="sc-local">
                   <HostedSources />
                 </div>
