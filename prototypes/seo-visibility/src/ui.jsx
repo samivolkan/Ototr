@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState,useId} from 'react';
 import {CaretDown,CaretUp,CaretRight,X,MagnifyingGlass,ArrowUpRight,ArrowDownRight,Info,DownloadSimple} from '@phosphor-icons/react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip} from 'recharts';
-import {nf,pct,delta} from './data';
+import {nf,pct,delta} from './format';
 export function Button({children,icon:Icon,primary=false,className='',...props}){return <button type="button" className={`btn ${primary?'primary':''} ${className}`} {...props}>{Icon&&<Icon size={17}/>} {children}</button>}
 export function Badge({children,tone='neutral'}){return <span className={`badge ${tone}`}>{children}</span>}
 export function Select({label,value,onChange,children,...props}){return <label className="select-label"><span>{label}</span><select aria-label={label} value={value} onChange={e=>onChange(e.target.value)} {...props}>{children}</select></label>}

@@ -28,3 +28,6 @@ Mobilde tek hamburger menü kullan; yatay sekme tekrarını kaldır. Kontroller 
 
 ## ERP mobil kullanım — 24 Kasım 2026
 Mobilde ERP içinden ayrı panel açma ve ERP'ye dönüş bağlantısı kullan. Yapışkan mobil menü, 16px form alanları, kompakt kartlar ve kendi içinde kaydırılan tablolar; masaüstü kuralları korunur.
+
+## Canlı Google takibi — 14 Aralık 2026
+Kullanıcı SEO ve Görünürlük sayfasındaki örnek verilerin kaldırılmasını istedi. Yayında yalnız doğrulanmış kaynakları kullan. Aktif şubeleri ve site haritasındaki adresleri ayrı izle. Veri yoksa, bağlantı başarısızsa veya dizin durumu bilinmiyorsa bunu açıkça göster. Erişim bilgileri ve raporlar herkese açık dosyalara girmemeli.

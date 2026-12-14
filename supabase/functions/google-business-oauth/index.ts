@@ -937,6 +937,16 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const url = new URL(req.url);
+    // Isolated Search Console consent uses the registered redirect, never the review token.
+    if (req.method === 'GET' && url.searchParams.get('state')?.startsWith('seo_')) {
+      const result = await fetch(env('SUPABASE_URL') + '/functions/v1/seo-search', {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(32000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'exchange', state: url.searchParams.get('state'), code: url.searchParams.get('code') })
+      });
+      const target = 'https://samivolkan.github.io/Ototr/index.html?seo_auth=' + (result.ok ? 'ok' : 'failed') + '#seo-visibility';
+      return new Response(null, { status: 303, headers: { 'Location': target, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } });
+    }
     if (req.method === 'GET' && url.searchParams.has('code')) {
       const userId = await verifyState(url.searchParams.get('state') || '');
       const db = admin();
