@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4';
 import {property,gscScope,gaScope,catalog,google,performanceReport,inspections,analyticsReport,safeCode} from './report.mjs';
 import {profiles} from './profiles.mjs';
-import {linkInput,properties,inspect,explore,snapshot,maps,review} from './workspace.mjs';
+import {linkInput,properties,inspect,explore,snapshot,maps,review,chooseModel,needsReview} from './workspace.mjs';
 const origin='https://samivolkan.github.io';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,content-type,apikey','Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -59,7 +59,7 @@ async function authorize(body:any){
    return reply({ok:true});
  }catch(e){await save({last_auth_error:safeCode(e)});return reply({error:safeCode(e)},409)}
 }
-const fields='inventory,profiles,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until,seo_ai_note';
+const fields='inventory,profiles,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until,seo_ai_note,seo_auto_review,seo_ai_error';
 async function status(canConnect:boolean){
  const row=checked(await table().select(fields).eq('property',property).single());
  const [links,work]=await Promise.all([db.from('seo_branch_links').select('*').order('label'),db.from('seo_work_items').select('fingerprint,stage,updated_at')]);
@@ -88,9 +88,28 @@ async function refreshLinks(token:string,period:any){
    checked(await db.from('seo_branch_links').update(update).eq('id',link.id).eq('source_version',link.source_version));
  }));
 }
+async function analyse(row:any,automatic=false){
+ if(!Deno.env.get('OPENAI_API_KEY'))throw Error('AI_NOT_READY');
+ const now=iso();
+ const delay=row.seo_ai_note?.at&&row.seo_ai_note.at>=row.seo_ai_attempt?300000:90000;
+ let stmt=table().update({seo_ai_attempt:now}).eq('property',property)
+     .or('seo_ai_attempt.is.null,seo_ai_attempt.lt.'+iso(-delay));
+ if(automatic)stmt=stmt.eq('seo_auto_review',true);
+ const lock=checked(await stmt.select('property').maybeSingle());
+ if(!lock)throw Error('AI_WAIT');
+ try{
+   const key=env('OPENAI_API_KEY');
+   const model=await chooseModel(key,Deno.env.get('SEO_OPENAI_MODEL')||'gpt-5.4-mini');
+   const note=await review(row,key,model);
+   checked(await table().update({seo_ai_note:note,seo_ai_error:null}).eq('property',property).eq('seo_ai_attempt',now));
+ }catch(e){
+   checked(await table().update({seo_ai_error:safeCode(e)}).eq('property',property).eq('seo_ai_attempt',now));
+   throw e;
+ }
+}
 async function workspace(body:any,own:boolean){
  const {action}=body;
- if(!own&&['properties','link','unlink','review'].includes(action))return reply({error:'ONLY_OWNER'},403);
+ if(!own&&['autoReview','properties','link','unlink','review'].includes(action))return reply({error:'ONLY_OWNER'},403);
  const row=await get();
  const links=()=>db.from('seo_branch_links');
  const conflict=()=>reply({error:'CONFLICT'},409);
@@ -108,12 +127,13 @@ async function workspace(body:any,own:boolean){
    return await status(own);
  }
  if(action==='review'){
-   if(!Deno.env.get('OPENAI_API_KEY'))throw Error('AI_NOT_READY');
-   const lock=checked(await table().update({seo_ai_attempt:iso()}).eq('property',property)
-     .or('seo_ai_attempt.is.null,seo_ai_attempt.lt.'+iso(-300000)).select('property').maybeSingle());
-   if(!lock)throw Error('AI_WAIT');
-   const note=await review(row,Deno.env.get('OPENAI_API_KEY'),Deno.env.get('OPENAI_MODEL')||'gpt-5-mini');
-   await save({seo_ai_note:note});
+   await analyse(row);
+   return await status(own);
+ }
+ if(action==='autoReview'){
+   if(typeof body.enabled!=='boolean')throw Error('ACTION');
+   if(body.enabled&&!Deno.env.get('OPENAI_API_KEY'))throw Error('AI_NOT_READY');
+   await save({seo_auto_review:body.enabled});
    return await status(own);
  }
  const token=await access(row);
@@ -182,6 +202,10 @@ async function sync(daily:boolean){
    }else patch.errors.analytics='PERIOD_UNAVAILABLE';
  }catch(e){patch.errors.connection=safeCode(e)}
  finally{checked(await table().update(patch).eq('lease_until',lease).eq('property',property))}
+ if(daily&&current.seo_auto_review&&patch.performance&&patch.inspections&&patch.inventory){
+   const latest=await get();
+   if(needsReview(latest))await analyse(latest,true).catch(e=>console.warn('SEO_AUTO',safeCode(e)));
+ }
  return 'DONE';
 }
 Deno.serve(async req=>{
@@ -203,7 +227,7 @@ Deno.serve(async req=>{
   if(!user)return reply({error:'LOGIN'},401);
   const own=user.id===await owner();
   if(!own&&!(Deno.env.get('GOOGLE_BUSINESS_ADMIN_USER_IDS')||'').split(',').map(s=>s.trim()).includes(user.id))return reply({error:'DENIED'},403);
-  if(['stage','inspect','explore','maps','link','unlink','review','properties'].includes(body.action)){
+  if(['autoReview','stage','inspect','explore','maps','link','unlink','review','properties'].includes(body.action)){
     try{return await workspace(body,own)}
     catch(e){return reply({error:safeCode(e)},400)}
   }

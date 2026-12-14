@@ -1,4 +1,24 @@
 import test from 'node:test';
+import { chooseModel, needsReview } from '../../../supabase/functions/seo-search/workspace.mjs';
+test('daily AI is owner opt-in and runs for new final periods only', () => {
+  const row = { performance: { end: '2026-12-12' } };
+  assert.equal(needsReview(row), false);
+  row.seo_auto_review = true;
+  assert.equal(needsReview(row), true);
+  row.seo_ai_note = { period: ['2026-11-15', '2026-12-12'] };
+  assert.equal(needsReview(row), false);
+  row.performance.end = '2026-12-13';
+  row.errors = { performance: 'GOOGLE_429' };
+  assert.equal(needsReview(row), false);
+});
+test('AI selects only an accessible compact model for SEO', async (t) => {
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(JSON.stringify({ data: [{ id: 'gpt-5.4-mini' }, { id: 'unapproved' }] }))
+  );
+  assert.equal(await chooseModel('test', 'gpt-5-mini'), 'gpt-5.4-mini');
+});
 
 import assert from 'node:assert/strict';
 import {
@@ -101,9 +121,27 @@ test('AI uses only server totals under coded labels without queries, names or UR
     assert.equal(b.store, false);
     assert.doesNotMatch(b.input, /example|private|hide/);
     assert.equal(JSON.parse(b.input).branches[0].id, 'S1');
-    return ok({ status: 'completed', output: [{ content: [{ type: 'output_text', text: 'Test' }] }] });
+    assert.equal(b.text.format.type, 'json_schema');
+    const answer = {
+      cards: [
+        {
+          id: 'S1',
+          title: 'Test',
+          action: 'İncele',
+          check: 'Kontrol',
+          hypothesis: 'Olasılık',
+          now: { clicks: 11111 }
+        }
+      ]
+    };
+    return ok({
+      status: 'completed',
+      output: [{ content: [{ type: 'output_text', text: JSON.stringify(answer) }] }]
+    });
   });
-  assert.equal((await review(row, 'test', 'gpt-5-mini')).text, 'Test');
+  const note = await review(row, 'test', 'gpt-5-mini');
+  assert.equal(note.cards[0].title, 'Test');
+  assert.equal(note.cards[0].now.clicks, 3);
   assert.throws(() => payload({ ...row, errors: { inspections: 'FAIL' } }));
   await assert.rejects(review(row, '', ''), /AI_NOT_READY/);
 });

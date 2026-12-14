@@ -14,18 +14,13 @@ import {
   Plus,
   CaretRight,
   CheckCircle,
-  WarningCircle,
   ArrowRight,
   TrendUp,
   ShieldCheck,
   List,
   X,
   Funnel,
-  Stethoscope,
-  Clock,
-  LinkSimple,
-  Flag,
-  ArrowLeft
+  LinkSimple
 } from '@phosphor-icons/react';
 import { LineChart, Line, CartesianGrid, Tooltip, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { HostedSources } from './HostedSources';
@@ -511,7 +506,9 @@ function Performance({ data, all, selected, choose, examine }) {
     sort(filters.dimension === 'date' ? ['key', 1] : ['clicks', -1]);
   };
   useEffect(() => {
-    if (data.connected_at) run(defaults);
+    if (!data.connected_at) return;
+    const init = setTimeout(() => run(defaults), 0);
+    return () => clearTimeout(init);
   }, []);
   const report = r.result;
   const dirty = JSON.stringify(opt) !== JSON.stringify(active);
@@ -694,8 +691,16 @@ function Performance({ data, all, selected, choose, examine }) {
                 disabled={!list.length}
                 onClick={() =>
                   csv('ototr-' + key + '-' + active.end, [
-                    [dimensions[key], ...Object.values(titles)],
-                    ...list.map((r) => [r.key, ...Object.keys(titles).map((k) => show(k, r[k]))])
+                    [
+                      dimensions[key],
+                      ...Object.values(titles),
+                      ...(key === 'date' ? [] : Object.values(titles).map((k) => 'Önceki ' + k))
+                    ],
+                    ...list.map((r) => [
+                      r.key,
+                      ...Object.keys(titles).map((k) => show(k, r[k])),
+                      ...(key === 'date' ? [] : Object.keys(titles).map((k) => show(k, r.prior?.[k])))
+                    ])
                   ])
                 }
               >
@@ -744,7 +749,10 @@ function Performance({ data, all, selected, choose, examine }) {
                           )}
                         </td>
                         {Object.keys(titles).map((k) => (
-                          <td key={k}>{show(k, d[k])}</td>
+                          <td key={k}>
+                            {show(k, d[k])}
+                            {key !== 'date' && <small>Önceki {show(k, d.prior?.[k])}</small>}
+                          </td>
                         ))}
                       </tr>
                     ))}
@@ -756,7 +764,8 @@ function Performance({ data, all, selected, choose, examine }) {
             )}
             <div className="sd-trow">
               <small>
-                Google bazı düşük hacimli sorguları gizler. Satırların toplamı genel toplamdan farklı olabilir.
+                Google bazı düşük hacimli sorguları gizler. Satırların toplamı genel toplamdan farklı olabilir. Önceki
+                dönemin ilk 5.000 satırında eşleşmeyen değerler çizgiyle gösterilir.
               </small>
               {!!(active.offset || report.more) && (
                 <>
@@ -1176,6 +1185,13 @@ function Advisor({ items, data, examine, commit, go, choose }) {
     t = useRequest(),
     [filter, set] = useState(''),
     [scope, pick] = useState('');
+  const auto = useRequest();
+  const [ask, setAsk] = useState(false);
+  const changeMode = (enabled) =>
+    auto.run('autoReview', { enabled }, (v) => {
+      setAsk(false);
+      commit(v, enabled ? 'Günlük model incelemesi açıldı.' : 'Günlük model incelemesi kapatıldı.');
+    });
   const note = data.seo_ai_note,
     rows = items.filter((v) => (!filter || filter === v.stage) && (!scope || scope === v.url));
   return (
@@ -1189,7 +1205,7 @@ function Advisor({ items, data, examine, commit, go, choose }) {
             <small>Kurumsal site ve otomatik şubeler · Son 28 gün · {day(data.performance?.end)} bitiş</small>
           </div>
           <button
-            disabled={!data.aiReady || !data.canConnect || r.busy}
+            disabled={!data.aiReady || !data.canConnect || r.busy || auto.busy}
             className="sc-primary"
             onClick={() => r.run('review', {}, (v) => commit(v, 'İnceleme kaydedildi.'))}
           >
@@ -1206,6 +1222,32 @@ function Advisor({ items, data, examine, commit, go, choose }) {
           İsteğe bağlı model çağrısı API kullanımı oluşturur. Yalnızca anonim toplamlar gönderilir. Hiçbir değişiklik
           yayımlanmaz.
         </small>
+        <div className="sd-heading sd-mode">
+          <div>
+            <b>Günlük model incelemesi · {data.seo_auto_review ? 'Açık' : 'Kapalı'}</b>
+            <small>Her yeni veri günü için en fazla bir otomatik rapor. Kural kontrolleri her zaman çalışır.</small>
+          </div>
+          {data.canConnect && (
+            <button
+              disabled={r.busy || auto.busy || (!data.seo_auto_review && !data.aiReady)}
+              onClick={() => (data.seo_auto_review ? changeMode(false) : setAsk(!ask))}
+            >
+              {data.seo_auto_review ? 'Otomatik incelemeyi kapat' : ask ? 'Vazgeç' : 'Otomatik incelemeyi ayarla'}
+            </button>
+          )}
+        </div>
+        {ask && (
+          <div className="sc-alert">
+            Günlük Google güncellemesinin ardından anonim ölçümlerle yeni bir rapor oluşturulur. Model ücreti bağlı
+            API hesabınıza yansır.{' '}
+            <button disabled={auto.busy} onClick={() => changeMode(true)}>
+              Günlük incelemeyi etkinleştir
+            </button>
+          </div>
+        )}
+        {(auto.error || (!r.error && data.seo_ai_error)) && (
+          <div className="sc-alert">{auto.error || errorText(data.seo_ai_error)}</div>
+        )}
         {r.error && (
           <div role="alert" className="sc-alert">
             {r.error}
@@ -1218,7 +1260,69 @@ function Advisor({ items, data, examine, commit, go, choose }) {
               {note.model} · {day(note.period[0])} – {day(note.period[1])}{' '}
               {note.sourceAt !== data.performance?.at ? '· Önceki veri alımına ait' : ''}
             </small>
-            <p>{note.text.replace(/\bS(\d+)\b/g, (match, n) => note.labels[+n - 1] || match)}</p>
+            <small>Google ölçümleri kayıttan alınır. Modelin olası açıklamaları doğrulama gerektirir.</small>
+            {note.cards?.length ? (
+              <div className="sd-ai-grid">
+                {note.cards.map((c, i) => (
+                  <article key={c.id}>
+                    <div className="sd-heading">
+                      <b>{c.name}</b>
+                      <span className="sc-pill">Öncelik {i + 1}</span>
+                    </div>
+                    <h3>{c.title}</h3>
+                    <div className="sd-ai-data">
+                      <small>Google · Önceki dönem → Son dönem</small>
+                      {Object.entries({
+                        clicks: 'Tıklama',
+                        impressions: 'Gösterim',
+                        ctrPct: 'Tıklama oranı',
+                        position: 'Konum'
+                      }).map(([k, v]) => {
+                        const fmt = (x) =>
+                          x == null
+                            ? '—'
+                            : (k === 'ctrPct' ? '%' : '') + nf(x, k === 'position' || k === 'ctrPct' ? 2 : 0);
+                        return (
+                          <div key={k}>
+                            <span>{v}</span>
+                            <b>
+                              {fmt(c.previous?.[k])} → {fmt(c.now?.[k])}
+                            </b>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div>
+                      <b>Olası açıklama</b>
+                      <p>{c.hypothesis}</p>
+                    </div>
+                    <div>
+                      <b>Önerilen işlem</b>
+                      <p>{c.action}</p>
+                    </div>
+                    <div>
+                      <b>Nasıl kontrol edilir?</b>
+                      <p>{c.check}</p>
+                    </div>
+                    {data.inventory?.branches?.some((x) => x.url === c.url) && (
+                      <button
+                        onClick={() => {
+                          choose(c.url);
+                          go('analysis');
+                        }}
+                      >
+                        Sorguları karşılaştır <ArrowRight />
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <details>
+                <summary>Önceki raporu göster</summary>
+                <p>{note.text.replace(/\bS(\d+)\b/g, (match, n) => note.labels[+n - 1] || match)}</p>
+              </details>
+            )}
           </div>
         )}
       </section>

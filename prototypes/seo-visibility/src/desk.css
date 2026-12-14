@@ -392,6 +392,81 @@ main.sc.sd {
 .sd .sd-red {
   color: #b22235;
 }
+.sd-mode {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #f8fafc;
+}
+.sd .sd-model,
+.sd .sd-result,
+.sd .sd-ai-grid article {
+  min-width: 0;
+}
+.sd .sd-result {
+  border-left: 0;
+  background: transparent;
+  padding: 4px 0;
+}
+.sd .sd-result details {
+  padding: 12px 0;
+}
+.sd .sd-result summary {
+  cursor: pointer;
+  color: #5437bd;
+}
+.sd-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.sd-ai-grid article {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  border-top: 3px solid #785cdb;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.sd-ai-grid article h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.sd-ai-grid article > .sd-heading > b {
+  font-size: 14px;
+  color: #5840c4;
+}
+.sd-ai-grid article .sd-ai-data {
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: #f4f7fb;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.sd-ai-grid article .sd-ai-data > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sd-ai-grid article .sd-ai-data > small {
+  margin: 0 0 5px;
+}
+.sd .sd-ai-grid p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 3px 0;
+  color: #43556f;
+}
+.sd-ai-grid article > button {
+  margin-top: auto;
+}
 .sd-result {
   border-left: 3px solid #7350df;
   padding: 10px 15px;

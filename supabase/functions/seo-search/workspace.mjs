@@ -150,13 +150,15 @@ export async function explore(token, site, input) {
     offset = input.offset || 0;
   need(Number.isInteger(offset) && offset >= 0 && offset <= 24000 && offset % 1000 === 0);
   const rows = run(token, site, p, p.dimension, false, offset, 1001);
-  const [top, total, previous, days, priorDays] = await Promise.all([
+  const [top, total, previous, days, priorDays, prior] = await Promise.all([
     rows,
     run(token, site, p, null),
     run(token, site, p, null, true),
     run(token, site, p, 'date'),
-    run(token, site, p, 'date', true)
+    run(token, site, p, 'date', true),
+    p.dimension === 'date' ? Promise.resolve([]) : run(token, site, p, p.dimension, true, 0, 5000)
   ]);
+  const comparisons = new Map(prior.map((item) => [item.key, item]));
   return {
     start: p.start,
     end: p.end,
@@ -165,7 +167,7 @@ export async function explore(token, site, input) {
     dimension: p.dimension,
     offset,
     more: top.length > 1000 && offset < 24000,
-    rows: top.slice(0, 1000),
+    rows: top.slice(0, 1000).map((item) => ({ ...item, prior: comparisons.get(item.key) })),
     total: total[0] || null,
     previous: previous[0] || null,
     days,
@@ -236,6 +238,43 @@ export function payload(row) {
     }))
   };
 }
+// Restrict selection to supported low-cost text models. No model list is returned to the browser.
+export async function chooseModel(key, preferred) {
+  const candidates = [
+    ...new Set(
+      [preferred, 'gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5-mini', 'gpt-4.1-mini', 'gpt-5-nano', 'gpt-4o-mini'].filter(
+        (x) => /^gpt-(?:5(?:\.\d+)?|4\.1|4o)-(?:mini|nano)$/.test(x)
+      )
+    )
+  ];
+  const response = await fetch('https://api.openai.com/v1/models', {
+    headers: { Authorization: 'Bearer ' + key },
+    redirect: 'error',
+    signal: AbortSignal.timeout(6500)
+  }).catch(() => null);
+  if (!response?.ok) return candidates[0];
+  const ids = (await response.json()).data?.map((x) => x.id) || [];
+  const choice = candidates.find((x) => ids.includes(x));
+  if (choice) return choice;
+  const next = ids
+    .filter((x) => /^gpt-5\.\d+-(?:mini|nano)$/.test(x))
+    .sort()
+    .at(-1);
+  if (next) return next;
+  console.warn('SEO_MODEL NO_SUPPORTED_MODEL');
+  throw Error('AI_NOT_READY');
+}
+export function needsReview(row) {
+  return Boolean(
+    row?.seo_auto_review &&
+      row.performance?.end &&
+      row.performance.end !== row.seo_ai_note?.period?.[1] &&
+      !row.errors?.connection &&
+      !row.errors?.performance &&
+      !row.errors?.inventory &&
+      !row.errors?.inspections
+  );
+}
 export async function review(row, key, model) {
   const input = payload(row);
   need(key, 'AI_NOT_READY');
@@ -247,27 +286,103 @@ export async function review(row, key, model) {
     body: JSON.stringify({
       model,
       store: false,
-      max_output_tokens: 2400,
-      ...(model.startsWith('gpt-5') ? { reasoning: { effort: 'low' } } : {}),
+      max_output_tokens: 1800,
+      ...(model.startsWith('gpt-5') ? { reasoning: { effort: model.includes('.') ? 'low' : 'minimal' } } : {}),
       instructions:
-        'Türkçe SEO analistisin. Yalnız verilen 28 günlük anonim metrikleri ve önceki dönemle değişimi yorumla. Şubeler S1, S2 gibi kodlanmıştır, kodları aynen kullan. Sayılar, olası açıklama ve kontrol adımını ayır. Sıralamada küçük değer iyidir. Dizin dışı adresler siteye aittir, şubeye mal etme. En fazla 3 öncelik ver. Her önceliği ölçüm, öneri ve nasıl doğrulanacağıyla bir kısa paragrafta yaz. Düz metin kullan. İki nokta veya noktalı virgül kullanma. Kaynakta olmayan veri, neden, işlem veya sonuç uydurma.',
+        'Bir SEO uzmanı olarak yalnız verilen karşılaştırmayı kullan. En önemli en fazla üç şubeyi öncelik sırasıyla seç. Türkçe ve yalın yaz. Her kayıt için kısa bir başlık, verilerle uyumlu olası açıklama, somut bir işlem ve tek bir kontrol adımı ver. Her alan bir kısa cümle olsun. Başlık ve metinlere sayı, yüzde, şube kodu, kişisel veri, URL, iki nokta, noktalı virgül veya Markdown koyma. Ölçümleri ayrıca yazılım gösterecek. Şube kodunu yalnız id alanına yaz. Trafiğin ya da konumun neden değiştiği kesin olarak bilinmiyor. Nedensellik, garanti ve yapılmış işlem iddiasında bulunma. Yeni sorgularla mevcut sorguları karıştırma. Konum sayısı düştüğünde sıralama iyileşir. Kurumsal dizin sayıları tek bir şubeye ait değildir.',
+      text: {
+        format: {
+          type: 'json_schema',
+          name: 'seo_review',
+          strict: true,
+          schema: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['cards'],
+            properties: {
+              cards: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  additionalProperties: false,
+                  required: ['id', 'title', 'hypothesis', 'action', 'check'],
+                  properties: {
+                    id: { type: 'string', enum: input.branches.map((b) => b.id) },
+                    title: { type: 'string' },
+                    hypothesis: { type: 'string' },
+                    action: { type: 'string' },
+                    check: { type: 'string' }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       input: JSON.stringify(input)
     })
   });
-  if (!res.ok) throw Error(res.status === 429 ? 'AI_LIMIT' : res.status === 401 ? 'AI_NOT_READY' : 'AI_ERROR');
+  if (!res.ok) {
+    const provider = (await res.json().catch(() => ({}))).error;
+    const reason = String(provider?.code || provider?.type || 'unknown')
+      .toUpperCase()
+      .replace(/[^A-Z_0-9]/g, '')
+      .slice(0, 36);
+    console.warn('SEO_MODEL', res.status, reason);
+    throw Error(res.status === 429 ? 'AI_LIMIT' : [401, 403, 404].includes(res.status) ? 'AI_NOT_READY' : 'AI_ERROR');
+  }
   const r = await res.json();
   const text = r.output
     ?.flatMap((o) => o.content || [])
     .filter((p) => p.type === 'output_text')
     .map((t) => t.text)
     .join('\n');
-  need(r.status === 'completed' && text?.trim(), 'AI_ERROR');
+  if (r.status !== 'completed' || !text?.trim()) {
+    const code = r.incomplete_details?.reason === 'max_output_tokens' ? 'AI_LENGTH' : 'AI_EMPTY';
+    console.warn('SEO_MODEL', code);
+    throw Error('AI_ERROR');
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw Error('AI_ERROR');
+  }
+  need(Array.isArray(parsed?.cards) && parsed.cards.length, 'AI_ERROR');
+  const seen = new Set();
+  const cards = parsed.cards
+    .filter((c) => c && input.branches.some((b) => b.id === c.id) && !seen.has(c.id) && seen.add(c.id))
+    .slice(0, 3)
+    .map((c) => {
+      const i = input.branches.findIndex((b) => b.id === c.id);
+      const { now, previous } = input.branches[i],
+        meta = row.inventory.branches[i];
+      need(
+        ['title', 'hypothesis', 'action', 'check'].every(
+          (k) => typeof c[k] === 'string' && c[k].trim().length > 0 && c[k].length <= 480
+        ),
+        'AI_ERROR'
+      );
+      return {
+        id: c.id,
+        title: c.title,
+        action: c.action,
+        hypothesis: c.hypothesis,
+        check: c.check,
+        name: meta.name,
+        url: meta.url,
+        now,
+        previous
+      };
+    });
+  need(cards.length, 'AI_ERROR');
   return {
     at: iso(),
     sourceAt: row.performance.at,
     period: input.period,
     model: r.model,
-    text: text.slice(0, 5000),
+    cards,
+    text: cards.map((c) => [c.name, c.title, c.hypothesis, c.action, c.check].join('\n')).join('\n\n'),
     labels: row.inventory.branches.map((b) => b.name)
   };
 }

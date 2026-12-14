@@ -9,6 +9,8 @@
 - Model raporu bağlantı sahibinin isteğiyle sunucudan alınır. Varsayılan anahtar ve model sunucu ortamındadır. Google kimliği, URL, şube adı ve sorgu metni modele gönderilmez. Girdi yalnızca dönem, sayısal toplamlar ve kodlu şube durumlarıdır. Son rapor kayıtlı kalır. Beş dakika içinde ikinci istek engellenir. Kural denetimi model erişimi olmadan da çalışır.
 - Yetki testi ve hazırlık için prototipte `node --test tests/*.test.mjs` ve `vite build --base=/Ototr/seo-visibility/` kullanılır. Yayında ERP kimlik kapısı Pages iş akışında eklenir. Bağlantı ve model raporları statik pakete konmaz.
 
+Günlük model incelemesi ilk kurulumda kapalıdır. Yalnız bağlantı sahibi açabilir. Mevcut sabah çalışmasında yeni bir kesinleşmiş dönem, başarılı envanter ve dizin aktarımı varsa model çağrılır. Manuel ve otomatik istekler aynı kilidi kullanır. Başarısız denemelerde 90 saniye sonra yeniden deneme mümkün olur. Model sadece yorum metnini üretir. Kartlardaki sayıları sunucu ilgili raporla eşleştirir. Mevcut model erişimini sunucudan denetler ve yalnız desteklenen mini veya nano modelleri seçer.
+
 ## Alan adı, şubeler ve dizin
 
 14 Aralık 2026 itibarıyla ERP, `seo-search` işlevinin korumalı raporunu gösterir. İşlev yalnız ERP bağlantı sahibi ve yetkili yöneticilere rapor döndürür. Google bağlantısını yalnız hesap sahibi başlatır. Search Console ve Analytics okuma izinleri ayrı ve şifreli tutulur. İşletme Profili yetkisi bunlardan bağımsızdır.
