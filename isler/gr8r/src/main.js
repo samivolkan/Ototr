@@ -61,15 +61,21 @@ import { toast } from './ui/toast.js';
 import { S, D } from './core/store.js';
 import { A } from './actions/actions.js';
 import { ROUTE_NAMES, render, go } from './shell/render.js';
+import { demoOwner, isMemberDemo } from './data/member-demo.js';
+import { startMemberDemo } from './features/member-demo.js';
 
 let workspace;
-try { workspace = await startWorkspace(); }
+try {
+  workspace = isMemberDemo ? await startMemberDemo() : await startWorkspace();
+}
 catch (error) { toast(error.message || 'ERP görev alanı açılamadı.', { kind: 'err' }); }
 document.documentElement.lang = 'tr';
 document.title = 'OTOTR · Görevler';
-if (!workspace?.authenticated && !workspace?.demo) renderErpLogin();
+if (isMemberDemo && !workspace) {
+  document.querySelector('#app').textContent = 'Yerel ekip ve proje kopyası açılamadı. Demo açılış bağlantısını kontrol edin.';
+} else if (!workspace?.authenticated && !workspace?.demo) renderErpLogin();
 else {
-  A.signOut = leaveWorkspace;
+  A.signOut = isMemberDemo ? A.demoReturn : leaveWorkspace;
   if (!workspace.demo) A.orgRouting = async () => {
     try { await (await import('./features/org-routing.js')).openOrgRouting(); }
     catch (error) { toast(error.message || 'Birimler arası işler açılamadı.', { kind: 'err' }); }
@@ -90,7 +96,8 @@ else {
   }
   const h = (location.hash || '').slice(1);
   const authRoutes = ['login', 'signup', 'forgot', 'reset', 'verify', 'onboarding'];
-  if (authRoutes.includes(h)) S.ui.auth = workspace.demo ? h : null;
+  if (isMemberDemo) S.ui.route = h && ROUTE_NAMES[h] ? h : D().me === demoOwner ? 'members' : 'mytasks';
+  else if (authRoutes.includes(h)) S.ui.auth = workspace.demo ? h : null;
   else if (h && ROUTE_NAMES[h]) S.ui.route = h;
   else S.ui.route = S.prefs.home || 'home';
   render();

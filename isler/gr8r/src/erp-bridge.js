@@ -5,11 +5,12 @@ import { createClient } from '../../../task-merkezi-v2/js/vendor/supabase.js';
 import { requireSession, signIn, signOut as erpSignOut } from '../../../task-merkezi-v2/js/auth.js';
 import { seed } from './data/seed.js';
 import { S } from './core/store.js';
+import { isMemberDemo } from './data/member-demo.js';
 import { sanitizeHtml } from './core/utils.js';
 
 const cfg = window.OTOTR_SUPABASE_CONFIG;
-const client = createClient(cfg.url, cfg.publishableKey);
-const endpoint = cfg.islerApi || `${cfg.url}/functions/v1/isler-api/api`;
+const client = isMemberDemo ? null : createClient(cfg.url, cfg.publishableKey);
+const endpoint = cfg?.islerApi || `${cfg?.url}/functions/v1/isler-api/api`;
 let session = null;
 let version = 0;
 let chain = Promise.resolve();

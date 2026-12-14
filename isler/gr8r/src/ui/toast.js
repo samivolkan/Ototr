@@ -1,7 +1,8 @@
 /* ---------- toasts ---------- */
 import { $, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { S, save } from '../core/store.js';
+import { S, me, save } from '../core/store.js';
+import { isMemberDemo } from '../data/member-demo.js';
 import { render } from '../shell/render.js';
 
 export function toast(msg, opt = {}) {
@@ -27,6 +28,10 @@ export function toast(msg, opt = {}) {
 }
 /* guarded mutation: simulates offline failures for the "Failed to save" state */
 export function mutate(fn, label) {
+  if (isMemberDemo && me()?.role === 'Guest') {
+    toast('İzleyici rolü görev ve proje değişikliği yapamaz.', { kind: 'err' });
+    return false;
+  }
   if (S.ui.offline) {
     toast("Your changes couldn't be saved. You're offline.", { kind: 'err', action: 'Try again', onAction: () => mutate(fn, label) });
     return false;

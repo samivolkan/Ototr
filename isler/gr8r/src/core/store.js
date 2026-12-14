@@ -2,8 +2,10 @@
 import { TODAY, diffD, iso, parse, uid } from './utils.js';
 import { PCOLORS, TEAMS_SEED } from './constants.js';
 import { seed } from '../data/seed.js';
+import { isMemberDemo } from '../data/member-demo.js';
 
 export const STORE_KEY = 'gr8r.v2';
+const activeStoreKey = isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
 export const DEFAULT_PREFS = {
   theme: 'system',
   accent: 'indigo',
@@ -22,7 +24,7 @@ export const DEFAULT_PREFS = {
 export function load() {
   if (!new URLSearchParams(location.search).has('demo')) return null;
   try {
-    const raw = localStorage.getItem(STORE_KEY);
+    const raw = localStorage.getItem(activeStoreKey);
     if (raw) {
       const j = JSON.parse(raw);
       if (j && j.data && j.data.tasks) return j;
@@ -93,7 +95,7 @@ export function save() {
       return;
     }
     if (new URLSearchParams(location.search).has('demo')) try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed }));
+      localStorage.setItem(activeStoreKey, JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed }));
     } catch {
       window.dispatchEvent(new CustomEvent('task2-save-error', { detail: 'Demo verisi tarayıcıya kaydedilemedi.' }));
     }
@@ -103,6 +105,7 @@ export function save() {
 /* ---------- lookups ---------- */
 export const D = () => S.data;
 export const me = () => D().members.find(m => m.id === D().me);
+export const canManageDemo = () => isMemberDemo && ['Owner', 'Admin'].includes(me()?.role);
 export const mem = id => D().members.find(m => m.id === id);
 export const proj = id => D().projects.find(p => p.id === id);
 export const task = id => D().tasks.find(t => t.id === id);
@@ -111,8 +114,8 @@ export const visibleProjects = () =>
   D()
     .projOrder.map(proj)
     .filter(Boolean)
-    .filter(p => !p.archived);
-export const canSee = p => !p.private || p.members.includes(D().me);
+    .filter(p => !p.archived && (!isMemberDemo || canSee(p)));
+export const canSee = p => !!p && (canManageDemo() || !p.private || p.members.includes(D().me));
 export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived);
 export const allTasks = () => D().tasks.filter(t => !t.archived && canSee(proj(t.project)));
 export const isOver = t => t.due && t.status !== 'done' && diffD(parse(t.due), TODAY) < 0;

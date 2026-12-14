@@ -6,6 +6,7 @@ import { readTaskDelivery, advanceTaskDelivery, readAssignmentReceipt, acceptAss
 import { $, $$, TODAY, addD, dOff, esc, fmtDate, iso, parse, sanitizeHtml, uid } from '../core/utils.js';
 import { PR, PSTAT, ST } from '../core/constants.js';
 import { seed } from '../data/seed.js';
+import { isMemberDemo } from '../data/member-demo.js';
 import { D, DEFAULT_PREFS, S, allTasks, canSee, commentsOf, logAct, me, mem, proj, save, task, tasksOf, visibleProjects } from '../core/store.js';
 import { fileType, fsize } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
@@ -551,6 +552,10 @@ A.editTask = el => {
   openModal({ type: 'task', edit: t.id });
 };
 A.newTask = el => {
+  if (isMemberDemo && me().role === 'Guest') {
+    toast('İzleyici rolü görev oluşturamaz.', { kind: 'info' });
+    return;
+  }
   const d = el?.dataset || {};
   const pid =
     d.project ||
@@ -558,10 +563,15 @@ A.newTask = el => {
     projectFromKey(S.ui.composer?.ctx) ||
     (S.ui.drawer && task(S.ui.drawer)?.project) ||
     visibleProjects().find(p => canSee(p) && p.status !== 'complete')?.id;
+  const selected = canSee(proj(pid)) ? pid : isMemberDemo ? visibleProjects()[0]?.id : 'p1';
+  if (!selected) {
+    toast('Görev oluşturmak için bir projeye erişiminiz olmalı.', { kind: 'info' });
+    return;
+  }
   S.ui.form = {
     title: '',
     desc: '',
-    project: canSee(proj(pid)) ? pid : 'p1',
+    project: selected,
     status: 'todo',
     assignee: d.assignee || D().me,
     priority: 'medium',
