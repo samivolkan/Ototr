@@ -1,5 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4';
 import {property,gscScope,gaScope,catalog,google,performanceReport,inspections,analyticsReport,safeCode} from './report.mjs';
+import {profiles} from './profiles.mjs';
 const origin='https://samivolkan.github.io';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,content-type,apikey','Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -57,10 +58,18 @@ async function authorize(body:any){
    return reply({ok:true});
  }catch(e){await save({last_auth_error:safeCode(e)});return reply({error:safeCode(e)},409)}
 }
-const fields='inventory,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until';
+const fields='inventory,profiles,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until';
 async function status(canConnect:boolean){
  const row=checked(await table().select(fields).eq('property',property).single());
  return reply({...row,canConnect,property});
+}
+async function profileReport(list:any,old:any){
+ const c=checked(await db.from('google_business_connections').select('oauth_client_id,refresh_token_encrypted,scope').eq('id','ototr-primary').single());
+ if(c.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID')||!c.scope.includes('business.manage'))throw Error('GBP_RECONNECT');
+ const [iv,cipher]=c.refresh_token_encrypted.split('.');
+ const refresh_token=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},await key(),decode(cipher)));
+ const {access_token}=await exchange({grant_type:'refresh_token',refresh_token});
+ return profiles(access_token,list.branches,old);
 }
 async function sync(daily:boolean){
  const current=await get();
@@ -84,6 +93,7 @@ async function sync(daily:boolean){
    const {access_token:token}=await exchange({grant_type:'refresh_token',refresh_token:await reveal(current.encrypted_token)});
    if(!list)throw Error('INVENTORY_EMPTY');
    await Promise.all([
+     run('profiles',()=>profileReport(list,current.profiles)),
      run('performance',()=>performanceReport(token,list.branches)),
      run('inspections',()=>inspections(token,list.urls,current.inspections?.rows))
    ]);

@@ -44,6 +44,14 @@ function Branches({rows,select}){
  <><button className="sc-link" onClick={()=>select(r.url)}>{r.branch.name} ↗</button><small>{path(r.url)}</small></>,<Status v={r.state}/>,...Object.keys(titles).map(k=>show(k,r.metric?.[k])),r.branch.inSitemap?'Listede':'Eksik'])}/>
  </Block>
 }
+function ProfileSummary({report,inv}){
+ const list=(inv?.branches||[]).map(b=>({name:b.name,...report?.rows?.find(r=>r.url===b.url)}));
+ return <Block title="Google İşletme Profili · Şubeler" sub="Son 28 gün · Google rapor gecikmesi için son üç gün hariç">
+ <Grid headers={['Şube','Dönem','Telefon tıklaması','Yol tarifi','Web sitesi tıklaması','Kontrol']} rows={list.map(r=>[
+ r.name,r.checked?day(r.start)+' – '+day(r.end):'—',nf(r.calls),nf(r.directions),nf(r.website),<>{r.error?err(r.error):r.checked?'Veri alındı':'Bekliyor'}<small>{r.checked?(r.error?'Son geçerli kayıt ':'')+dt(r.checked):''}</small></>])}/>
+ <p>Telefon tıklamaları ve yol tarifi istekleri etkileşimdir. Google’ın tek bir işletme kaydıyla eşleştirilemeyen şubelerin değerleri boş kalır.</p>
+ </Block>
+}
 function Trend({report}){
  const [metric,setMetric]=useState('clicks');
  return <Block title="Günlük arama performansı" sub="Google Search Console · Web" action={<select value={metric} aria-label="Grafik metriği" onChange={e=>setMetric(e.target.value)}>{Object.entries(titles).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}>
@@ -112,8 +120,8 @@ export function App(){
  {data&&<>
  {running&&<div className="sc-progress" role="status">Google bağlantısı kuruldu. Arama verileri ve sayfaların dizin durumu güncelleniyor. Bu işlem birkaç dakika sürebilir.</div>}
  {!running&&(data.last_auth_error||issues.connection||(!data.connected_at&&!busy))&&<div className="sc-alert">{err(data.last_auth_error||issues.connection||'GSC_NOT_CONFIGURED')} {!data.connected_at?'Search Console ve Analytics için yalnız okuma izni kullanılır.':'Son başarılı kayıtlar korunuyor.'} {!data.canConnect&&'Bağlantıyı hesap sahibi kurabilir.'}</div>}
- {Object.entries(issues).filter(([k])=>k!=='connection').map(([k,v])=><div key={k} className="sc-alert">{{inventory:'Site haritası',performance:'Search Console',inspections:'Dizin',analytics:'Analytics'}[k]} · {err(v)} Önceki kayıt varsa tarihiyle gösterilir.</div>)}
-  {data.connected_at&&!running&&[perf,ix,ga,inv].some(v=>v?.at&&Date.now()-Date.parse(v.at)>30*3600000)&&<div className="sc-alert">Güncellemesi geciken kaynak var. Bağlantılar sekmesinden son başarılı alım saatini kontrol edin.</div>}
+ {Object.entries(issues).filter(([k])=>k!=='connection').map(([k,v])=><div key={k} className="sc-alert">{{inventory:'Site haritası',performance:'Search Console',inspections:'Dizin',analytics:'Analytics',profiles:'İşletme Profili'}[k]} · {err(v)} Önceki kayıt varsa tarihiyle gösterilir.</div>)}
+  {data.connected_at&&!running&&[perf,ix,ga,inv,data?.profiles].some(v=>v?.at&&Date.now()-Date.parse(v.at)>30*3600000)&&<div className="sc-alert">Güncellemesi geciken kaynak var. Bağlantılar sekmesinden son başarılı alım saatini kontrol edin.</div>}
  {['overview','queries','ga','index','branches'].includes(tab)&&<div className="sc-range"><div><strong>{tab==='ga'?'Google Analytics 4':'Google Search Console'}</strong> · {(tab==='ga'?ga:perf)?day((tab==='ga'?ga:perf).start)+' – '+day((tab==='ga'?ga:perf).end):'Dönem bekleniyor'}<small>Son başarılı alım {dt((tab==='ga'?ga:perf)?.at)} · Günlük yenileme 06.45 TSİ</small></div>
  {['overview','queries','ga'].includes(tab)&&<select aria-label="Şube seçimi" value={focused?branch:''} onChange={e=>choose(e.target.value)}><option value="">Tüm site</option>{inv?.branches.map(b=><option key={b.url} value={b.url}>{b.name}</option>)}</select>}</div>}
  {tab==='overview'&&<>
@@ -121,16 +129,17 @@ export function App(){
  <div className="sc-split"><Trend report={report}/><Block title="Site geneli · Dizin" sub={inv?inv.sitemapSize+' site haritası adresi · '+inv.branches.length+' şube':'Liste bekleniyor'}>
  <div className="sc-index">{Object.entries(states).map(([k,v])=><button key={k} onClick={()=>goIndex(k)}><Status v={k}/><strong>{!inv||(!ix&&k!=='unknown')?'—':n[k]} ›</strong></button>)}<small>Son denetim {dt(ix?.at)}</small></div></Block></div>
  {focused?<QueryList report={report}/>:<Branches rows={rows} select={select}/>}</>}
- {tab==='branches'&&<Branches rows={rows} select={select}/>}
+ {tab==='branches'&&<><Branches rows={rows} select={select}/><ProfileSummary report={data?.profiles} inv={inv}/></>}
  {tab==='index'&&<Index rows={rows} at={ix?.at} filter={filter} setFilter={setFilter}/>}
  {tab==='queries'&&<QueryList report={report}/>}
  {tab==='ga'&&<Block title="Organik arama oturumları" sub="GA4 · ototr.com ve www.ototr.com · Açılış sayfasına göre"><p>Listelenen adresler için toplam oturum <strong>{gaRows.length?nf(gaRows.reduce((sum,r)=>sum+r.sessions,0)):'—'}</strong></p><Grid headers={['Sayfa','Oturum','Etkileşimli oturum','Önemli etkinlik']} rows={gaRows.map(r=>[r.path,nf(r.sessions),nf(r.engaged),nf(r.events,2)])}/></Block>}
  {tab==='sources'&&<Block title="Bağlantı ve veri kontrolü" sub={'Son deneme '+dt(data.last_attempt)+' · Türkiye saati'} action={connect}>
- <Grid headers={['Kaynak','Kapsam','Son başarılı alım','Durum']} rows={[[ 'inventory','Şubeler ve site haritası','ototr.com/subeler · sitemap.xml',inv],['performance','Search Console','sc-domain:ototr.com · Web · 28 gün',perf],['inspections','URL Denetimi','Site haritası ve şube adresleri',ix],['analytics','Google Analytics 4','Organik arama',ga]].map(([k,name,scope,source])=>[name,scope,dt(source?.at),issues[k]||k!=='inventory'&&issues.connection?'Kontrol gerekli':source?.at?Date.now()-Date.parse(source.at)>30*3600000?'Gecikmiş':k==='inspections'&&n.unknown?'Kısmi':'Veri alındı':'Bekliyor'])}/>
+ <Grid headers={['Kaynak','Kapsam','Son başarılı alım','Durum']} rows={[[ 'inventory','Şubeler ve site haritası','ototr.com/subeler · sitemap.xml',inv],['performance','Search Console','sc-domain:ototr.com · Web · 28 gün',perf],['inspections','URL Denetimi','Site haritası ve şube adresleri',ix],['analytics','Google Analytics 4','Organik arama',ga],['profiles','İşletme Profili','Aktif şubeler · 28 gün',data?.profiles]].map(([k,name,scope,source])=>[name,scope,dt(source?.at),issues[k]||k!=='inventory'&&issues.connection?'Kontrol gerekli':source?.at?Date.now()-Date.parse(source.at)>30*3600000?'Gecikmiş':k==='profiles'&&source.rows?.every(r=>r.error)?'Eşleşme bekliyor':(k==='inspections'&&n.unknown)||(k==='profiles'&&source.rows?.some(r=>r.error))?'Kısmi':'Veri alındı':'Bekliyor'])}/>
  <p>Google izin tarihi {dt(data.connected_at)} · <a href={consoleURL} target="_blank" rel="noreferrer">Search Console’u aç ↗</a></p>
  <p>Şubeler aktif şube listesindeki bağlantılardan alınır. Dizin kontrolü bu adreslerle site haritasını kapsar. Google’ın tarama isteğini kabul etmesi dizine girdiği anlamına gelmez. Bir çizgi, ölçümün bulunmadığını belirtir.</p>
  </Block>}
  </>}
+ {tab==='local'&&data&&<ProfileSummary report={data?.profiles} inv={inv}/>}
  {tab==='local'&&<div className="sc-local"><HostedSources/></div>}
  </div></main>
 }

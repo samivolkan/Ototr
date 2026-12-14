@@ -12,6 +12,7 @@ export function counts(rows){
  return rows.reduce((a,r)=>{a[r.state]++;return a},{indexed:0,excluded:0,unknown:0});
 }
 export const errors={
+ PROFILE_UNMATCHED:'Tekil profil doğrulanamadı.',GBP_INCOMPLETE:'Google’da eksik gün var.',GBP_RECONNECT:'İşletme Profili izni gerekli.',GBP_UNAVAILABLE:'İşletme raporu güncellenemedi.',
  LOGIN:'Önce ERP oturumunuzu açın.', DENIED:'Bu rapor yalnız bağlantı sahibi ve yetkili yöneticilere açık.',
  ONLY_OWNER:'Bağlantıyı Google hesap sorumlusu kurabilir.', GSC_NOT_CONFIGURED:'Google okuma izni bekleniyor.',
  TOO_SOON:'Yeni veri almak için son denemeden sonra 5 dakika bekleyin.', RUNNING:'Google verileri alınıyor. Biraz sonra durumu yenileyin.',

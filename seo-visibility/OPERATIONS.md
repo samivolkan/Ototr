@@ -10,6 +10,10 @@
 - URL Denetimi, Google dizinindeki en son kaydı gösterir. PASS dizinde, NEUTRAL ve FAIL dizin dışında, yanıtsız ve tanımsız sonuçlar doğrulanamadı olarak sayılır. Kısmi hatalarda son bilinen durum ayrıca gösterilir. Tüm kaynağın alımı başarısızsa önceki kayıt ve zaman damgası korunur.
 - Günlük işten bağımsız olarak ERP'deki Verileri şimdi al işlemi aynı kontrolü çalıştırır. En az beş dakika arayla kullanılabilir. Yalnız bu alanın günlük işini durdurmak için `ototr-search-daily` zamanlayıcısını devre dışı bırakın.
 
+## Şube bazlı işletme etkileşimleri
+
+İşletme Profili için mevcut ERP bağlantısından yalnız okuma yapılır. OTOTR işletme kaydının şube URL’si veya telefon ve konum bilgileri eşleşmelidir. Birden fazla aday varsa seçim yapılmaz. Eksik gün veya metrik halinde son geçerli kayıt tarihiyle korunur. Bu rapor Google arama tıklamalarına eklenmez. Yalnızca son üç günü hariç tutan 28 günlük dönem gösterilir.
+
 ## Ayrı Nilüfer teknik ve yerel raporları
 
 `ototr-nilufer-seo-daily` her gün 06.30 TSİ'de Nilüfer ve destek sayfalarını kontrol eder. Eski tek şubeli hizmet hesabı yapılandırması, alan adı raporuna kaynak sağlamaz. ERP'de İşletme profili ve reklamlar bölümündeki Teknik takip sekmesi ayrı HTTP kontrolünü gösterir.
