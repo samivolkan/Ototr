@@ -1,6 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4';
 import {property,gscScope,gaScope,catalog,google,performanceReport,inspections,analyticsReport,safeCode} from './report.mjs';
 import {profiles} from './profiles.mjs';
+import {linkInput,properties,inspect,explore,snapshot,maps,review} from './workspace.mjs';
 const origin='https://samivolkan.github.io';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,content-type,apikey','Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -58,10 +59,11 @@ async function authorize(body:any){
    return reply({ok:true});
  }catch(e){await save({last_auth_error:safeCode(e)});return reply({error:safeCode(e)},409)}
 }
-const fields='inventory,profiles,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until';
+const fields='inventory,profiles,performance,inspections,analytics,errors,connected_at,last_auth_error,last_attempt,lease_until,seo_ai_note';
 async function status(canConnect:boolean){
  const row=checked(await table().select(fields).eq('property',property).single());
- return reply({...row,canConnect,property});
+ const [links,work]=await Promise.all([db.from('seo_branch_links').select('*').order('label'),db.from('seo_work_items').select('fingerprint,stage,updated_at')]);
+ return reply({...row,canConnect,property,links:checked(links),work:checked(work),aiReady:Boolean(Deno.env.get('OPENAI_API_KEY'))});
 }
 async function profileReport(list:any,old:any){
  const c=checked(await db.from('google_business_connections').select('oauth_client_id,refresh_token_encrypted,scope').eq('id','ototr-primary').single());
@@ -70,6 +72,81 @@ async function profileReport(list:any,old:any){
  const refresh_token=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},await key(),decode(cipher)));
  const {access_token}=await exchange({grant_type:'refresh_token',refresh_token});
  return profiles(access_token,list.branches,old);
+}
+async function access(row:any){
+ if(!row.encrypted_token)throw Error('GSC_NOT_CONFIGURED');
+ if(row.owner_id!==await owner())throw Error('RECONNECT_REQUIRED');
+ const {access_token}=await exchange({grant_type:'refresh_token',refresh_token:await reveal(row.encrypted_token)});
+ return access_token;
+}
+async function refreshLinks(token:string,period:any){
+ const list=checked(await db.from('seo_branch_links').select('id,source_version,url,property'));
+ for(let i=0;i<list.length;i+=3)await Promise.all(list.slice(i,i+3).map(async(link:any)=>{
+   let update:any;
+   try{update={snapshot:await snapshot(token,link,period),last_error:null}}
+   catch(e){update={last_error:safeCode(e)}}
+   checked(await db.from('seo_branch_links').update(update).eq('id',link.id).eq('source_version',link.source_version));
+ }));
+}
+async function workspace(body:any,own:boolean){
+ const {action}=body;
+ if(!own&&['properties','link','unlink','review'].includes(action))return reply({error:'ONLY_OWNER'},403);
+ const row=await get();
+ const links=()=>db.from('seo_branch_links');
+ const conflict=()=>reply({error:'CONFLICT'},409);
+ if(action==='unlink'){
+   const deleted=checked(await links().delete().eq('id',body.id).eq('source_version',body.version).select('id').maybeSingle());
+   return deleted?await status(own):conflict();
+ }
+ if(action==='stage'){
+   const {fingerprint,stage}=body;
+   if(!['open','doing','review','done'].includes(stage)||typeof fingerprint!=='string'||fingerprint.length>720||
+     !/^(index|canonical|missing|ctr|decline|inspect|trend)\|https:\/\//.test(fingerprint))return reply({error:'ACTION'},400);
+   const url=fingerprint.split('|')[1];
+   if(!row.inventory?.urls?.includes(url)&&!checked(await links().select('id').eq('url',url).maybeSingle()))return reply({error:'BAD_URL'},400);
+   checked(await db.from('seo_work_items').upsert({fingerprint,stage,updated_at:iso()}));
+   return await status(own);
+ }
+ if(action==='review'){
+   if(!Deno.env.get('OPENAI_API_KEY'))throw Error('AI_NOT_READY');
+   const lock=checked(await table().update({seo_ai_attempt:iso()}).eq('property',property)
+     .or('seo_ai_attempt.is.null,seo_ai_attempt.lt.'+iso(-300000)).select('property').maybeSingle());
+   if(!lock)throw Error('AI_WAIT');
+   const note=await review(row,Deno.env.get('OPENAI_API_KEY'),Deno.env.get('OPENAI_MODEL')||'gpt-5-mini');
+   await save({seo_ai_note:note});
+   return await status(own);
+ }
+ const token=await access(row);
+ if(action==='properties')return reply({sites:await properties(token)});
+ const site=body.property||property;
+ if(action==='link'){
+   const link=linkInput(body,row.inventory?.branches);
+   const sites=await properties(token);
+   if(!sites.some((s:any)=>s.site===link.property))throw Error('WRONG_SITE');
+   const all=checked(await links().select('id,url'));
+   if(all.some((x:any)=>x.id!==body.id&&x.url.replace(/\/$/,'')===link.url.replace(/\/$/,'')))throw Error('DUPLICATE');
+   if(!body.id&&all.length>=15)throw Error('LINK_LIMIT');
+   if(!row.performance?.end)throw Error('NO_FINAL_DATA');
+   const snap=await snapshot(token,link,row.performance);
+   const v={...link,snapshot:snap,last_error:null,source_version:crypto.randomUUID(),updated_at:iso()};
+   const saved=await (body.id?links().update(v).eq('id',body.id).eq('source_version',body.version):links().insert(v)).select('id').maybeSingle();
+   if(saved.error?.code==='23505')throw Error('DUPLICATE');
+   return checked(saved)?await status(own):conflict();
+ }
+ if(typeof site!=='string'||site.length>500)throw Error('WRONG_SITE');
+ let bound:any=null;
+ if(body.linkId){
+   bound=checked(await links().select('property,url').eq('id',body.linkId).eq('property',site).maybeSingle());
+   if(!bound)throw Error('WRONG_SITE');
+ }else if(site!==property)throw Error('WRONG_SITE');
+ if(!own&&bound&&site!==property&&action!=='explore'&&!(action==='inspect'&&body.url===bound.url))throw Error('WRONG_SITE');
+ if(action==='inspect')return reply(await inspect(token,site,body.url));
+ if(action==='maps')return reply({maps:await maps(token,site),at:iso()});
+ if(action==='explore'){
+   const input=bound?{...body,page:bound.url,exactPage:true}:body;
+   return reply(await explore(token,site,input));
+ }
+ throw Error('ACTION');
 }
 async function sync(daily:boolean){
  const current=await get();
@@ -98,6 +175,7 @@ async function sync(daily:boolean){
      run('inspections',()=>inspections(token,list.urls,current.inspections?.rows))
    ]);
    if(patch.performance){
+     await refreshLinks(token,patch.performance).catch(e=>{patch.errors.links=safeCode(e)});
      if(current.ga_property&&current.scopes?.split(' ').includes(gaScope))
        await run('analytics',()=>analyticsReport(token,current.ga_property,patch.performance.start,patch.performance.end));
      else patch.errors.analytics='GA_PERMISSION_REQUIRED';
@@ -125,6 +203,10 @@ Deno.serve(async req=>{
   if(!user)return reply({error:'LOGIN'},401);
   const own=user.id===await owner();
   if(!own&&!(Deno.env.get('GOOGLE_BUSINESS_ADMIN_USER_IDS')||'').split(',').map(s=>s.trim()).includes(user.id))return reply({error:'DENIED'},403);
+  if(['stage','inspect','explore','maps','link','unlink','review','properties'].includes(body.action)){
+    try{return await workspace(body,own)}
+    catch(e){return reply({error:safeCode(e)},400)}
+  }
   if(body.action==='connect')return own?await start(user.id):reply({error:'ONLY_OWNER'},403);
   if(body.action==='sync'){
     const state=await sync(false);

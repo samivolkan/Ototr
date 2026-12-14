@@ -1,5 +1,14 @@
 # SEO ve Görünürlük
 
+## Performans, şube bağlantıları ve kontroller · 14 Aralık 2026
+
+- Genel bakış ve otomatik kontroller günlük 28 günlük kayıtla çalışır. Performans ekranı Google'a aynı salt okunur bağlantı üzerinden anlık sorgu gönderir. Kesinleşmiş veriyi ve önceki eşit dönemi ayrı alır. Sorgu, ülke, sayfa, cihaz, görünüm ve tarih satırları sayfa başına 1.000 kayıtla listelenir. Google tüm düşük hacimli sorguları döndürmeyebilir. CSV görüntülenen bölüm içindir.
+- Şube ekle ekranı bağlantı sahibinin izinli mülklerini Google'dan okur. Manuel kayıt ekleme, düzenleme ve kaldırma yalnız bağlantı sahibine açıktır. Uygulama yalnız sayfa URL'sini ve Google mülkünü ilişkilendirir. Google mülkü, web sitesi veya İşletme Profili oluşturmaz. Bağımsız alan adı toplamlarını ototr.com ile birleştirmez. İlk sürümde ek izleme kapasitesi 15 bağlantıdır. Şube listesi güncellediğinde yinelemeler gizlenir. Hata alan manuel kayıtta önceki rapor ve tarih korunur.
+- URL denetimi son Google kaydını döndürür. Tek seferlik sorgu günlük envanterin üzerine yazmaz. Canlı test ve dizin talebi için Google bağlantısı kullanılır.
+- Bulgular yeni veri geldiğinde hesaplanır. Durum ve güncelleme saati ekip için saklanır. Yüzde 2 ve 100 gösterim sınırı ile yüzde 25 kayıp ve 5 önceki tıklama sınırı kurum içi önceliklendirme tercihleridir. Değişen dönem yeni bir performans değerlendirmesi açar.
+- Model raporu bağlantı sahibinin isteğiyle sunucudan alınır. Varsayılan anahtar ve model sunucu ortamındadır. Google kimliği, URL, şube adı ve sorgu metni modele gönderilmez. Girdi yalnızca dönem, sayısal toplamlar ve kodlu şube durumlarıdır. Son rapor kayıtlı kalır. Beş dakika içinde ikinci istek engellenir. Kural denetimi model erişimi olmadan da çalışır.
+- Yetki testi ve hazırlık için prototipte `node --test tests/*.test.mjs` ve `vite build --base=/Ototr/seo-visibility/` kullanılır. Yayında ERP kimlik kapısı Pages iş akışında eklenir. Bağlantı ve model raporları statik pakete konmaz.
+
 ## Alan adı, şubeler ve dizin
 
 14 Aralık 2026 itibarıyla ERP, `seo-search` işlevinin korumalı raporunu gösterir. İşlev yalnız ERP bağlantı sahibi ve yetkili yöneticilere rapor döndürür. Google bağlantısını yalnız hesap sahibi başlatır. Search Console ve Analytics okuma izinleri ayrı ve şifreli tutulur. İşletme Profili yetkisi bunlardan bağımsızdır.
