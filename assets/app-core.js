@@ -4191,7 +4191,7 @@ function renderPages(){
     pageShell('branchProfile', BranchProfilePage())+
     pageShell('operations', OperationsCenterPage())+
     pageShell('quality', QualityDashboard())+
-    pageShell('seo-visibility', '<div class="seo-mobile-launch"><a href="seo-visibility/index.html?design=studio">SEO panelini tam ekranda aç ↗</a></div><iframe title="SEO ve Görünürlük · Tasarım ve analiz paneli" src="seo-visibility/index.html?design=studio&amp;v=20261124" loading="lazy" style="display:block;width:100%;height:calc(100dvh - 100px);min-height:600px;border:0;border-radius:12px"></iframe>')+
+    pageShell('seo-visibility', '<div class="seo-mobile-launch"><a href="seo-visibility/index.html?design=studio&amp;v=20261214-2">SEO panelini tam ekranda aç ↗</a></div><iframe title="SEO ve Görünürlük · Tasarım ve analiz paneli" src="seo-visibility/index.html?design=studio&amp;v=20261214-2" loading="lazy" style="display:block;width:100%;height:calc(100dvh - 100px);min-height:600px;border:0;border-radius:12px"></iframe>')+
     pageShell('radar', '<iframe title="OTOTR Radar Dashboard · Google canlı / diğer sekmeler demo" src="radar/index.html?v=20261130-google-live-1" loading="lazy" allow="fullscreen" style="display:block;width:100%;height:calc(100vh - 100px);min-height:700px;border:0;border-radius:16px"></iframe>')+
     pageShell('finance-v2', '<iframe title="Genel Merkez Finans V2 · Demo veri" src="muhasebe-v2/demo.html?v=20261123-4" loading="lazy" style="display:block;width:100%;height:calc(100vh - 100px);min-height:700px;border:0;border-radius:16px"></iframe>')+
     pageShell('finance', FinanceRoyaltyHealthCenterPage())+
