@@ -20,20 +20,21 @@ function Empty({children}){return <div className="sc-empty">{children||'Bu kapsa
 function Block({title,sub,action,children}){return <section className="sc-block"><header><div><h2>{title}</h2>{sub&&<small>{sub}</small>}</div>{action}</header>{children}</section>}
 function Grid({headers,rows}){return rows.length?<div className="sc-scroll"><table><thead><tr>{headers.map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((x,j)=><td key={j}>{x}</td>)}</tr>)}</tbody></table></div>:<Empty/>}
 function exportIndex(rows){
- const csv=[['Sayfa','Tür','Dizin','Google açıklaması','Denetim','Tarama','Google standart URL','Tıklama','Gösterim'],...rows.map(r=>[r.url,r.kind,states[r.state],r.reason||r.error,dt(r.checked),dt(r.crawl),r.canonical,r.metric?.clicks,r.metric?.impressions])].map(row=>row.map(s=>'"'+String(s??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n');
+ const csv=[['Sayfa','Tür','Dizin','Son Google kaydı','Denetim','Tarama','Google standart URL','Tıklama','Gösterim'],...rows.map(r=>[r.url,r.kind,states[r.state],r.reason||r.error,dt(r.checked),dt(r.crawl),r.canonical,r.metric?.clicks,r.metric?.impressions])].map(row=>row.map(s=>'"'+String(s??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n');
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));link.download='ototr-dizin.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
 function Index({rows,filter,setFilter,at}){
  const [term,setTerm]=useState(''),[kind,setKind]=useState('');
  const n=counts(rows),list=filterPages(rows,filter,kind,term);
  return <Block title="Google dizin takibi" sub={'Son denetim '+dt(at)+' · '+list.length+' / '+rows.length+' sayfa'} action={<button disabled={!list.length} onClick={()=>exportIndex(list)}><DownloadSimple/> CSV indir</button>}>
+  <p>Google’ın kaydı son tarama tarihini yansıtır. Özellikle eski hatalarda sayfanın bugünkü durumu farklı olabilir.</p>
   <div className="sc-filters">{Object.entries({'':'Tümü',...states}).map(([v,name])=><button key={v} aria-pressed={filter===v} onClick={()=>setFilter(v)}>{name} · {v?n[v]:rows.length}</button>)}
    <select aria-label="Sayfa türü" value={kind} onChange={e=>setKind(e.target.value)}><option value="">Tüm türler</option>{['Blog','Şube','Diğer'].map(v=><option key={v}>{v}</option>)}</select>
    <input aria-label="Sayfa ara" placeholder="Adres, şube veya neden ara" value={term} onChange={e=>setTerm(e.target.value)}/>
   </div>
   <Grid headers={['Sayfa','Durum','Google açıklaması','Son tarama','Tıklama','Gösterim']} rows={list.map(r=>[
    <><a href={r.url} target="_blank" rel="noreferrer">{path(r.url)} <ArrowSquareOut/></a><small>{r.kind}{r.canonical&&r.canonical!==r.url?' · Google standart adresi '+r.canonical:''}</small></>,
-   <Status v={r.state}/>,<>{r.reason||(r.error?err(r.error):'Denetim bekleniyor')}<small>{r.checked?'Kontrol '+dt(r.checked):r.lastKnown?'Önceki durum '+states[r.lastKnown.state]+' · '+dt(r.lastKnown.checked):''}</small></>,dt(r.crawl),nf(r.metric?.clicks),nf(r.metric?.impressions)
+   <Status v={r.state}/>,<>{r.reason||(r.error?err(r.error):'Denetim bekleniyor')}<small>{r.changedAt?'Son değişim '+dt(r.changedAt)+' · ':''}{r.checked?'Kontrol '+dt(r.checked):r.lastKnown?'Önceki durum '+states[r.lastKnown.state]+' · '+dt(r.lastKnown.checked):''}</small></>,dt(r.crawl),nf(r.metric?.clicks),nf(r.metric?.impressions)
   ])}/>
  </Block>
 }
@@ -76,7 +77,7 @@ export function App(){
        window.top.location.href=body.url;return;
      }
      set(body);
-     if(action==='status'&&body.connected_at&&(!body.last_attempt||Date.parse(body.connected_at)>Date.parse(body.last_attempt))&&!auto.current){
+     if(action==='status'&&!(Date.parse(body.lease_until)>Date.now())&&body.connected_at&&(!body.last_attempt||Date.parse(body.connected_at)>Date.parse(body.last_attempt))&&!auto.current){
        auto.current=true;await load('sync');return;
      }
    }catch(e){
@@ -86,8 +87,16 @@ export function App(){
    }finally{if(id===gen.current)working('')}
  }
  useEffect(()=>{load();const clear=()=>{gen.current++;set(null)};const restore=e=>{if(e.persisted)load()};window.addEventListener('pagehide',clear);window.addEventListener('pageshow',restore);return()=>{clear();window.removeEventListener('pagehide',clear);window.removeEventListener('pageshow',restore)}},[]);
- const rows=combine(data),n=counts(rows),inv=data?.inventory,perf=data?.performance,ix=data?.inspections,ga=data?.analytics,issues=data?.errors||{};
+ useEffect(()=>{
+   if(!data?.lease_until||busy||Date.parse(data.lease_until)<=Date.now())return;
+   const timer=setTimeout(()=>load('status'),15000);
+   return ()=>clearTimeout(timer);
+ },[data,busy]);
+ const rows=combine(data),n=counts(rows),inv=data?.inventory,perf=data?.performance,ix=data?.inspections,ga=data?.analytics,issues={...data?.errors};
+ if(data?.connected_at&&issues.connection==='GSC_NOT_CONFIGURED')delete issues.connection;
+ const running=busy==='sync'||Date.parse(data?.lease_until)>Date.now();
  const focused=inv?.branches?.find(b=>b.url===branch),report=focused?perf?.byBranch?.[branch]:perf?.site;
+ const gaRows=(ga?.rows||[]).filter(r=>!focused||r.path===path(branch));
  const connect=<button className="sc-primary" disabled={!!busy||!data?.canConnect} onClick={()=>load('connect')}><Plugs/>{data?.connected_at?'Google iznini yenile':'Google’a bağlan'}</button>;
  const select=url=>{choose(url);setTab('overview')};
  const goIndex=v=>{setFilter(v);setTab('index')};
@@ -95,14 +104,16 @@ export function App(){
  <div className="sc-top"><div><small>OTOTR &nbsp; / &nbsp; ototr.com</small><h1>SEO ve Görünürlük</h1></div>
  <div className="sc-tools">{window.self===window.top&&<a href="../index.html#seo-visibility">ERP’ye dön</a>}
  <button disabled={!!busy} onClick={()=>load()}><ArrowClockwise/>{busy?'Kontrol ediliyor…':'Durumu yenile'}</button>
- {data?.connected_at?<button className="sc-primary" disabled={!!busy} onClick={()=>load('sync')}>{busy==='sync'?'Google verileri alınıyor…':'Verileri şimdi al'}</button>:data&&connect}</div></div>
+ {data?.connected_at?<button className="sc-primary" disabled={!!busy||running} onClick={()=>load('sync')}>{busy==='sync'?'Google verileri alınıyor…':'Verileri şimdi al'}</button>:data&&connect}</div></div>
  <nav>{tabs.map(([k,label,Icon])=><button key={k} aria-pressed={tab===k} onClick={()=>{setTab(k);setFilter('')}}><Icon/>{label}</button>)}</nav>
  <div className="sc-body">
  {notice&&<div role="alert" className="sc-alert">{notice}</div>}
  {busy&&!data&&<Empty>ERP erişimi ve son veri alımı kontrol ediliyor…</Empty>}
  {data&&<>
- {(data.last_auth_error||issues.connection||(!data.connected_at&&!busy))&&<div className="sc-alert">{err(data.last_auth_error||issues.connection||'GSC_NOT_CONFIGURED')} {!data.connected_at?'Search Console ve Analytics için yalnız okuma izni kullanılır.':'Son başarılı kayıtlar korunuyor.'} {!data.canConnect&&'Bağlantıyı hesap sahibi kurabilir.'}</div>}
+ {running&&<div className="sc-progress" role="status">Google bağlantısı kuruldu. Arama verileri ve sayfaların dizin durumu güncelleniyor. Bu işlem birkaç dakika sürebilir.</div>}
+ {!running&&(data.last_auth_error||issues.connection||(!data.connected_at&&!busy))&&<div className="sc-alert">{err(data.last_auth_error||issues.connection||'GSC_NOT_CONFIGURED')} {!data.connected_at?'Search Console ve Analytics için yalnız okuma izni kullanılır.':'Son başarılı kayıtlar korunuyor.'} {!data.canConnect&&'Bağlantıyı hesap sahibi kurabilir.'}</div>}
  {Object.entries(issues).filter(([k])=>k!=='connection').map(([k,v])=><div key={k} className="sc-alert">{{inventory:'Site haritası',performance:'Search Console',inspections:'Dizin',analytics:'Analytics'}[k]} · {err(v)} Önceki kayıt varsa tarihiyle gösterilir.</div>)}
+  {data.connected_at&&!running&&[perf,ix,ga,inv].some(v=>v?.at&&Date.now()-Date.parse(v.at)>30*3600000)&&<div className="sc-alert">Güncellemesi geciken kaynak var. Bağlantılar sekmesinden son başarılı alım saatini kontrol edin.</div>}
  {['overview','queries','ga','index','branches'].includes(tab)&&<div className="sc-range"><div><strong>{tab==='ga'?'Google Analytics 4':'Google Search Console'}</strong> · {(tab==='ga'?ga:perf)?day((tab==='ga'?ga:perf).start)+' – '+day((tab==='ga'?ga:perf).end):'Dönem bekleniyor'}<small>Son başarılı alım {dt((tab==='ga'?ga:perf)?.at)} · Günlük yenileme 06.45 TSİ</small></div>
  {['overview','queries','ga'].includes(tab)&&<select aria-label="Şube seçimi" value={focused?branch:''} onChange={e=>choose(e.target.value)}><option value="">Tüm site</option>{inv?.branches.map(b=><option key={b.url} value={b.url}>{b.name}</option>)}</select>}</div>}
  {tab==='overview'&&<>
@@ -113,7 +124,7 @@ export function App(){
  {tab==='branches'&&<Branches rows={rows} select={select}/>}
  {tab==='index'&&<Index rows={rows} at={ix?.at} filter={filter} setFilter={setFilter}/>}
  {tab==='queries'&&<QueryList report={report}/>}
- {tab==='ga'&&<Block title="Organik arama oturumları" sub="GA4 · ototr.com ve www.ototr.com · Açılış sayfasına göre"><Grid headers={['Sayfa','Oturum','Etkileşimli oturum','Önemli etkinlik']} rows={(ga?.rows||[]).filter(r=>!focused||r.path===path(branch)).map(r=>[r.path,nf(r.sessions),nf(r.engaged),nf(r.events,2)])}/></Block>}
+ {tab==='ga'&&<Block title="Organik arama oturumları" sub="GA4 · ototr.com ve www.ototr.com · Açılış sayfasına göre"><p>Listelenen adresler için toplam oturum <strong>{gaRows.length?nf(gaRows.reduce((sum,r)=>sum+r.sessions,0)):'—'}</strong></p><Grid headers={['Sayfa','Oturum','Etkileşimli oturum','Önemli etkinlik']} rows={gaRows.map(r=>[r.path,nf(r.sessions),nf(r.engaged),nf(r.events,2)])}/></Block>}
  {tab==='sources'&&<Block title="Bağlantı ve veri kontrolü" sub={'Son deneme '+dt(data.last_attempt)+' · Türkiye saati'} action={connect}>
  <Grid headers={['Kaynak','Kapsam','Son başarılı alım','Durum']} rows={[[ 'inventory','Şubeler ve site haritası','ototr.com/subeler · sitemap.xml',inv],['performance','Search Console','sc-domain:ototr.com · Web · 28 gün',perf],['inspections','URL Denetimi','Site haritası ve şube adresleri',ix],['analytics','Google Analytics 4','Organik arama',ga]].map(([k,name,scope,source])=>[name,scope,dt(source?.at),issues[k]||k!=='inventory'&&issues.connection?'Kontrol gerekli':source?.at?Date.now()-Date.parse(source.at)>30*3600000?'Gecikmiş':k==='inspections'&&n.unknown?'Kısmi':'Veri alındı':'Bekliyor'])}/>
  <p>Google izin tarihi {dt(data.connected_at)} · <a href={consoleURL} target="_blank" rel="noreferrer">Search Console’u aç ↗</a></p>

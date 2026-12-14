@@ -77,7 +77,9 @@ export async function inspections(token,urls,oldRows=[]){
       const data=await google('https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',token,{inspectionUrl:url,siteUrl:property,languageCode:'tr-TR'});
       const d=data.inspectionResult?.indexStatusResult;
       if(!d)throw Error('MISSING_RESULT');
-      return {url,state:verdict(d.verdict),reason:d.coverageState,crawl:d.lastCrawlTime,canonical:d.googleCanonical,checked:new Date().toISOString()};
+      const old=previous.get(url),state=verdict(d.verdict),prior=old?.checked?old:old?.lastKnown;
+      const changedAt=prior&&prior.state!=='unknown'&&state!=='unknown'&&prior.state!==state?new Date().toISOString():prior?.changedAt;
+      return {url,state,changedAt,reason:d.coverageState,crawl:d.lastCrawlTime,canonical:d.googleCanonical,checked:new Date().toISOString()};
     }catch(e){
       const old=previous.get(url);
       return {url,state:'unknown',error:safeCode(e),lastKnown:old?.checked?{state:old.state,checked:old.checked}:old?.lastKnown};
@@ -85,9 +87,9 @@ export async function inspections(token,urls,oldRows=[]){
   };
   // Bound requests to stay inside the property inspection quota.
   if(urls.length>250)throw Error('INSPECTION_LIMIT');
-  for(let i=0;i<urls.length;i+=4){
-    const batch=await Promise.all(urls.slice(i,i+4).map(inspect));
-    if(!i&&batch.every(x=>x.error))throw Error(batch[0].error);
+  for(let i=0;i<urls.length;i+=7){
+    const batch=await Promise.all(urls.slice(i,i+7).map(inspect));
+    if(!i&&batch.every(x=>x.error&&['API_DISABLED','GOOGLE_401','GOOGLE_403','GOOGLE_429'].includes(x.error)))throw Error(batch[0].error);
     rows.push(...batch);
   }
   if(!rows.some(r=>r.checked))throw Error('INSPECTION_FAILED');

@@ -48,3 +48,5 @@
 .sc .recharts-wrapper{font-size:11px}
 .sc-local{display:grid;gap:15px;grid-template-columns:minmax(0,1fr)}
 @media(max-width:880px){.sc-split{grid-template-columns:minmax(0,1fr)}.sc-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.sc nav{display:flex;flex-wrap:nowrap;overflow:auto;white-space:nowrap}.sc nav button{flex-shrink:0}.sc :is(button,input,select){min-height:44px;font-size:14px}.sc h1{font-size:21px}.sc-cards article{padding:9px 11px}.sc-cards article>strong{font-size:22px}.sc-top{padding-top:10px}.sc-scroll :is(td,th){padding:10px}.sc input,.sc select{font-size:16px}.sc-body,.sc-cards{gap:9px}.sc-tools{gap:6px}.sc-tools button{padding:7px 9px;font-size:13px}.sc-local{padding:10px}}
+
+.sc-progress{background:#e4f5f0;border:1px solid #bee4db;border-radius:10px;padding:11px 15px;color:#095b53}
