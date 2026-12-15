@@ -15,7 +15,7 @@ export const hostedDemoSnapshot = {
   ].map(([id,name,kind])=>({id,name,kind})),
   branches: [{id:'hq',name:'Genel Merkez'},{id:'branch',name:'Örnek Şube'}],
   people: [
-    ['coord','Kerem Erden','Admin','hq'], ['franchise','Baran Önder','Member','franchise'],
+    ['coord','Kerem Erden','Admin','hq'], ['volkan','Volkan Korkmaz','Member','hq'], ['franchise','Baran Önder','Member','franchise'],
     ['finance','Ece Alkan','Member','finance'], ['hr','Selin Uslu','Member','hr'],
     ['reviews','Aylin Demiröz','Member','reviews'], ['complaints','Emre Bilge','Member','complaints'],
     ['worker','Ozan Taner','Member','branch'], ['viewer','İpek Başar','Guest','branch'],
