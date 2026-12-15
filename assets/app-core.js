@@ -1498,7 +1498,7 @@ const navGroups = [
       ],
       [
         "isler-v24",
-        "Görev ve Proje Merkezi · TASK2",
+        "Güncel Task",
         "list-checks"
       ],
       ["kisa-film", "Kısa Film Stüdyosu", "film"],
@@ -2850,7 +2850,7 @@ function renderNav(){
       return;
     }
     if(b.dataset.navRoute==='isler-v24'){
-      window.location.assign('isler/');
+      window.location.assign('isler/app/?demo=task');
       return;
     }
     if(b.dataset.navRoute==='saha-satis'){
