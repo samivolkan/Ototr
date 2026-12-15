@@ -2709,21 +2709,35 @@
       rerenderAcademyRoom();
     });
   }
-  function managementAcademyProgress(){
+  let managementAcademyAccountKey=null;
+  async function refreshManagementAcademyAccount(){
     try{
-      const s=JSON.parse(localStorage.getItem('ototr-erp-management-academy-v1')||'{}');
+      for(let j=0;j<40&&!window.OTOTRGetERPAuthSession;j++)await new Promise(r=>setTimeout(r,125));
+      const session=await window.OTOTRGetERPAuthSession?.();
+      const id=session?.user?.id;
+      managementAcademyAccountKey=typeof id==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(id)?'ototr-erp-management-academy-v1:'+id:null;
+    }catch(_){managementAcademyAccountKey=null;}
+    document.querySelectorAll('[data-management-academy-progress]').forEach(el=>{el.textContent=managementAcademyProgress();});
+  }
+  document.addEventListener('DOMContentLoaded',refreshManagementAcademyAccount);
+  window.addEventListener('pageshow',refreshManagementAcademyAccount);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshManagementAcademyAccount();});
+  function managementAcademyProgress(){
+    if(!managementAcademyAccountKey)return 'Oturum kontrol ediliyor';
+    try{
+      const s=JSON.parse(localStorage.getItem(managementAcademyAccountKey)||'{}');
       let lessons=0,exams=0;
       for(let w=0;w<13;w++){for(let j=0;j<3;j++){if(s.done?.[w]?.[j]===true) lessons++;}if(Array.isArray(s.quiz?.[w]?.answers)&&s.quiz[w].answers.length===3&&Number(s.quiz[w].score)>=2)exams++;}
       return lessons+'/39 ders · '+exams+'/13 sınav';
     }catch(_){return '0/39 ders · 0/13 sınav';}
   }
   function managementAcademyPage(){
-    return `<section id="managementAcademyPage" class="card" style="min-width:0"><div class="card-head" style="flex-wrap:wrap;gap:10px"><div><div class="card-title">OtoTR Yönetim Akademisi</div><div class="card-sub">90 günlük yönetim eğitimi · <span data-management-academy-progress>${managementAcademyProgress()}</span></div></div><div class="quick-actions" style="flex-wrap:wrap"><a class="btn" href="#academy" style="text-decoration:none">Academy Kokpiti</a><a class="btn" href="academy/management/index.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Tam ekran</a></div></div><p class="card-sub" style="margin:0 0 12px">Öğrenme ilerlemesi ve notlar bu tarayıcıda saklanır. Personel sertifikaları ve merkezi eğitim kayıtlarından ayrıdır.</p><iframe id="managementAcademyFrame" title="OtoTR Yönetim Akademisi – eğitim ekranı" src="academy/management/index.html" allow="clipboard-write" style="display:block;width:100%;height:clamp(540px,82dvh,1000px);min-width:0;border:1px solid #d8e0e8;border-radius:12px;background:#f5f6f8"></iframe></section>`;
+    return `<section id="managementAcademyPage" class="card" style="min-width:0"><div class="card-head" style="flex-wrap:wrap;gap:10px"><div><div class="card-title">OtoTR Yönetim Akademisi</div><div class="card-sub">90 günlük yönetim eğitimi · <span data-management-academy-progress>${managementAcademyProgress()}</span></div></div><div class="quick-actions" style="flex-wrap:wrap"><a class="btn" href="#academy" style="text-decoration:none">Academy Kokpiti</a><a class="btn" href="academy/management/index.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Tam ekran</a></div></div><p class="card-sub" style="margin:0 0 12px">Öğrenme ilerlemesi ve notlar bu tarayıcıda ERP hesabına göre ayrı saklanır. Personel sertifikalarına ve merkezi kayıtlara yazılmaz.</p><iframe id="managementAcademyFrame" title="OtoTR Yönetim Akademisi – eğitim ekranı" src="academy/management/index.html" allow="clipboard-write" style="display:block;width:100%;height:clamp(540px,82dvh,1000px);min-width:0;border:1px solid #d8e0e8;border-radius:12px;background:#f5f6f8"></iframe></section>`;
   }
   window.addEventListener('message',function(event){
     const frame=document.getElementById('managementAcademyFrame');
     if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow||event.data?.type!=='ototr-management-progress')return;
-    document.querySelectorAll('[data-management-academy-progress]').forEach(el=>{el.textContent=managementAcademyProgress();});
+    refreshManagementAcademyAccount();
   });
   function academyPanePro(tab){
     if(tab==='management') return managementAcademyPage();
