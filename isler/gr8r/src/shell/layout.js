@@ -111,7 +111,7 @@ export function renderSidebar() {
         <div class="sgroup-h">Çalışma alanı</div>
         ${sItem('overview', 'Genel Bakış', 'layout-dashboard')}
         ${sItem('projects', 'Projeler', 'folder-kanban')}
-        ${sItem('tasks', 'Tasks', 'list-checks')}
+        ${sItem('tasks', 'Görevler', 'list-checks')}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('org-routing', 'Birimler arası işler', 'users', { act: 'orgRouting' })}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('agent-intake', 'Ajan ve koordinatör', 'inbox', { act: 'agentIntake' })}
         ${sItem('calendar', 'Takvim', 'calendar')}
@@ -121,7 +121,7 @@ export function renderSidebar() {
         ${sItem('activity', 'Etkinlik', 'activity')}
       </div>
       <div class="sgroup" id="side-projects">
-        <div class="sgroup-h"><span>Projects</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newProject" data-tip="New project  P" aria-label="New project">${ic('plus', 14)}</button></div>
+        <div class="sgroup-h"><span>Projeler</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newProject" data-tip="Yeni proje  P" aria-label="Yeni proje">${ic('plus', 14)}</button></div>
         ${projs
           .map(p => {
             const open = !!u.expanded[p.id];
@@ -154,7 +154,7 @@ export function renderSidebar() {
         ${sItem('archive', 'Archive', 'archive', { ct: D().tasks.filter(t => t.archived).length + D().projects.filter(p => p.archived).length || '' })}
       </div>
       <div class="sgroup">
-        <div class="sgroup-h"><span>Teams</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newTeam" data-tip="New team" aria-label="New team">${ic('plus', 14)}</button></div>
+        <div class="sgroup-h"><span>Ekipler</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newTeam" data-tip="Yeni ekip" aria-label="Yeni ekip">${ic('plus', 14)}</button></div>
         ${teamsList()
           .map(t => sItem('team', t.name, t.icon, { id: t.id }))
           .join('')}
@@ -175,7 +175,7 @@ export function crumbs() {
   const c = (label, act = '', cur = false, icon = '') => `<button class="${cur ? 'cur' : ''}" ${act}>${icon}${esc(label)}</button>`;
   if (r === 'project') {
     const p = proj(u.params.id);
-    out.push(c('Projects', 'data-a="go" data-r="projects"'));
+    out.push(c('Projeler', 'data-a="go" data-r="projects"'));
     if (p)
       out.push(
         c(
@@ -189,8 +189,8 @@ export function crumbs() {
     out.push(c('Yetkiler', 'data-a="go" data-r="members"'));
     out.push(c(mem(u.params.id)?.name || 'Member', '', true));
   } else if (r === 'team') {
-    out.push(c('Teams', 'data-a="go" data-r="teams"'));
-    out.push(c(team(u.params.id)?.name || 'Team', '', true));
+    out.push(c('Ekipler', 'data-a="go" data-r="teams"'));
+    out.push(c(team(u.params.id)?.name || 'Ekip', '', true));
   } else if (r === 'settings') {
     out.push(c('Settings', '', true));
   } else out.push(c(ROUTE_NAMES[r] || 'Not found', '', true));
@@ -204,7 +204,7 @@ export function renderTopbar() {
     <span class="sp"></span>
     <button class="btn btn-secondary btn-sm" data-a="installTaskApp" aria-label="OTOTR TASK uygulamasını yükle">${ic('download',14)}<span class="task-install-label">OTOTR TASK yükle</span></button>
     <button class="topsearch" data-a="openPalette" aria-label="Search and commands">${ic('search', 14)}<span class="lbltxt">Ara veya git…</span><span class="kbd">${MOD}K</span></button>
-    <button class="ibtn" data-a="go" data-r="notifications" data-tip="Notifications" aria-label="Notifications">${ic('bell', 16)}${D().notifs.some(n => !n.read) ? '<span style="position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)"></span>' : ''}</button>
+    <button class="ibtn" data-a="go" data-r="notifications" data-tip="Bildirimler" aria-label="Bildirimler">${ic('bell', 16)}${D().notifs.some(n => !n.read) ? '<span style="position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)"></span>' : ''}</button>
     <button class="btn btn-secondary btn-sm" data-a="pop" data-pop="create" aria-haspopup="menu" aria-label="Create new">${ic('plus', 14)}<span class="hide-m">New</span>${ic('chevron-down', 12, 'hide-m')}</button>
     <button class="ibtn hide-m" data-a="pop" data-pop="user" aria-label="Account menu" style="width:auto;padding:0 2px">${av(D().me, 'md', false)}</button>
   </header>`;
@@ -215,7 +215,7 @@ export function renderBottomNav() {
   const b = (route, label, icon, extra = '') =>
     `<button class="${r === route ? 'on' : ''}" data-a="go" data-r="${route}">${ic(icon, 19)}<span>${label}</span>${extra}</button>`;
   return `<nav class="bottomnav" aria-label="Primary">
-    ${b('home', 'Home', 'house')}${b('mytasks', 'My Tasks', 'circle-check')}${b('projects', 'Projects', 'folder-kanban')}${b('inbox', 'Inbox', 'inbox', unread ? '<span class="bdot"></span>' : '')}
+    ${b('home', 'Ana Sayfa', 'house')}${b('mytasks', 'Görevlerim', 'circle-check')}${b('projects', 'Projeler', 'folder-kanban')}${b('inbox', 'Gelen Kutusu', 'inbox', unread ? '<span class="bdot"></span>' : '')}
     <button data-a="openMnav">${ic('ellipsis', 19)}<span>More</span></button>
   </nav>`;
 }

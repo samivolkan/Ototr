@@ -74,7 +74,7 @@ A.submitTeam = () => {
         if (x.team === t.id && !f.members.includes(x.id)) x.team = '';
       });
     } else {
-      t = { id: uid('tm'), name: f.name, desc: f.desc || 'No description yet.', icon: f.icon, c: PCOLORS[f.color] };
+      t = { id: uid('tm'), name: f.name, desc: f.desc || 'Henüz açıklama yok.', icon: f.icon, c: PCOLORS[f.color] };
       teamsList().push(t);
     }
     f.members.forEach(id => {
@@ -86,7 +86,7 @@ A.submitTeam = () => {
   S.ui.modals.pop();
   if (m.edit) {
     render();
-    toast(`Saved ${t.name}`);
+    toast(`${t.name} kaydedildi`);
   } else {
     go('team', { id: t.id });
     toast(`Created ${t.name}`);
@@ -98,9 +98,9 @@ A.delTeam = el => {
   const np = D().projects.filter(p => p.team === t.id).length;
   S.ui.modals.pop();
   confirmDlg({
-    title: `Delete ${t.name}?`,
+    title: `${t.name} silinsin mi?`,
     body: `${n ? `<b>${n} member${n > 1 ? 's' : ''}</b> will have no team` : 'The team has no members'}${np ? ` and <b>${np} project${np > 1 ? 's' : ''}</b> will need a new team` : ''}. People and projects are not deleted.`,
-    ok: 'Delete team',
+    ok: 'Ekibi sil',
     danger: true,
     icon: 'users',
     run: () => {
@@ -117,7 +117,7 @@ A.delTeam = el => {
         })
       ) {
         if (S.ui.route === 'team') go('teams');
-        toast(`Deleted ${t.name}`, { action: 'Undo', onAction: () => restore(snap) });
+        toast(`${t.name} silindi`, { action: 'Geri al', onAction: () => restore(snap) });
       }
     },
   });
