@@ -31,14 +31,34 @@ export function translateText(value) {
   return result;
 }
 
+// Vite injects styles after startup. Never translate CSS, executable text or opted-out UI.
+const skipTranslation = 'style, script, [translate="no"]';
+
+function translateNode(node) {
+  if (!node.nodeValue.trim() || node.parentElement?.closest(skipTranslation)) return;
+  node.nodeValue = translateText(node.nodeValue);
+}
+
 export function translateTree(root) {
-  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-  let node; while((node=walker.nextNode())) { if(node.nodeValue.trim()) node.nodeValue=translateText(node.nodeValue); }
-  root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>{
-    for(const attr of ['placeholder','title','aria-label']) if(el.hasAttribute(attr)) el.setAttribute(attr,translateText(el.getAttribute(attr)));
+  if (root.closest?.(skipTranslation)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) translateNode(node);
+  root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el => {
+    if (el.closest(skipTranslation)) return;
+    for (const attr of ['placeholder', 'title', 'aria-label']) {
+      if (el.hasAttribute(attr)) el.setAttribute(attr, translateText(el.getAttribute(attr)));
+    }
   });
 }
 
-const observer=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){n.nodeValue=translateText(n.nodeValue)}else if(n.nodeType===Node.ELEMENT_NODE)translateTree(n)})));
+const observer = new MutationObserver(records => {
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      if (node.nodeType === Node.TEXT_NODE) translateNode(node);
+      else if (node.nodeType === Node.ELEMENT_NODE) translateTree(node);
+    }
+  }
+});
 observer.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',()=>translateTree(document.body),{once:true});

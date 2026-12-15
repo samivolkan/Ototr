@@ -9,6 +9,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const {db,call,workspace}=await fixture();
 await installOrg(db);
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261211012839_task2_agent_intake.sql',import.meta.url),'utf8'));
+await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261215203000_task2_org_distribution.sql',import.meta.url),'utf8'));
 await seedDemoUnits(db);
 await call('worker','POST','isler',null,{...sample(),due:new Date().toISOString().slice(0,10),title:'Yerel kontrol işi'});
 const port=43824,origin='http://127.0.0.1:'+port;

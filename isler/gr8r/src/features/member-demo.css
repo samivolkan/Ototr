@@ -6,7 +6,17 @@
 .demo-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
 .demo-filters input { width:min(100%, 240px); }
 .demo-roster .perm-t :is(th,td) { padding:10px 12px; text-align:left; vertical-align:middle; }
-.demo-user { gap:9px; text-align:left; }
+.member-identity { min-width:0; flex:1; justify-content:space-between; }
+.member-identity .member-card-trigger { min-width:0; gap:9px; text-align:left; border-radius:var(--r-sm); }
+.member-card-trigger > [aria-hidden] { display:flex; }
+.member-card-trigger .col { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+.member-card-trigger b { font-weight:600; }
+.member-card-trigger small { font-size:var(--fs-xs); }
+.member-card-trigger:is(:hover,:focus-visible) b { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+.member-identity .member-profile-link { min-width:30px; min-height:30px; }
+@media (pointer:coarse) {
+  .member-identity .member-profile-link { min-width:40px; min-height:40px; }
+}
 .demo-user small { display:block; color:var(--text-2); }
 .demo-links .badge { white-space:normal; height:auto; padding-block:4px; text-align:left; }
 .demo-links .badge:hover { border-color:var(--text-2); }

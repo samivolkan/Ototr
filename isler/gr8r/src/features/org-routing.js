@@ -1,6 +1,8 @@
 import { esc } from '../core/utils.js';
-import { orgTaskAction } from '../erp-bridge.js';
+import { ic } from '../core/icons.js';
+import { orgTaskAction as erpAction } from '../erp-bridge.js';
 import './org-routing.css';
+import './org-dispatch.css';
 
 export const statuses = {
   pending: 'Kabul bekliyor', accepted: 'İşlemde', declined: 'Reddedildi',
@@ -26,15 +28,19 @@ const date = value => value ? new Intl.DateTimeFormat('tr-TR', {
 const button = (label, action, id = '') => `<button type="button" class="btn btn-secondary" data-org-action="${action}" data-id="${esc(id)}">${label}</button>`;
 const unitOptions = units => units.map(u => `<option value="${esc(u.id)}">${esc(u.path)} · ${esc(unitKinds[u.kind])}</option>`).join('');
 
-export async function openOrgRouting(initialId) {
+export async function openOrgRouting(initialId, options = {}) {
+  const demo = options.demo;
+  const orgTaskAction = demo ? (await import('./org-demo-dispatch.js')).demoDispatch(demo.id, demo.name) : erpAction;
   if (document.querySelector('#org-routing')) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'org-routing';
+  dialog.setAttribute('translate','no');
   dialog.className = 'org-routing';
   dialog.setAttribute('aria-labelledby', 'org-routing-title');
   dialog.innerHTML = `
-    <header><h2 id="org-routing-title">Birimler arası işler</h2>${button('Kapat', 'dismiss')}</header>
-    <p class="org-error" role="alert" hidden></p>
+    <header><h2 id="org-routing-title">${options.branch ? 'Şube görevleri' : 'Birimler arası işler'}</h2>${button('Kapat', 'dismiss')}</header>
+    ${demo ? '<div class="dispatch-training">Demo · Bu dağıtımda üç örnek şube var. Merkez ve şube adımlarını aynı oturumda deneyebilirsiniz.</div>' : ''}
+    <p class="org-error"  role="alert" hidden></p>
     <section class="org-body" aria-live="polite"><p>Görevler yükleniyor…</p></section>`;
   document.body.append(dialog);
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
@@ -50,6 +56,64 @@ export async function openOrgRouting(initialId) {
   let cursor = {};
   let selected;
   let pending = false;
+  let lastBatch = [];
+  let currentBatchId = null;
+  const canDispatch = () => directory.some(source => source.targets.some(u => u.kind === 'branch'));
+  const newDispatch = () => canDispatch() ? `<button type="button" class="btn btn-primary" data-org-action="dispatch">${ic('plus',15)}Şubelere görev ata</button>` : '';
+  function batchLink(job) {
+    return job.batch_id || lastBatch.some(t=>t.id === job.id)
+      ? button('Teslimleri izle','batch',job.id) : '';
+  }
+
+  async function track(id) {
+    // Old deployments do not return a batch id. Limit the fallback to the exact
+    // job ids returned by this dialog's create_batch call. Never group by title.
+    const fallback = lastBatch.some(t=>t.id === id && !t.batch_id);
+    const jobs = fallback ? await Promise.all(lastBatch.map(t => orgTaskAction('read',{id:t.id}))) : await orgTaskAction('batch',{id});
+    showBatch(jobs);
+  }
+  function showBatch(jobs) {
+    if (!jobs.length) throw Error('Bu dağıtımda erişebildiğiniz iş yok.');
+    lastBatch = jobs;
+    currentBatchId = jobs[0].id;
+    const total = jobs.length;
+    const closed = jobs.filter(t=>t.status==='closed').length;
+    const awaiting = jobs.filter(t=>t.status==='submitted').length;
+    const problems = jobs.filter(t=>['returned','declined','cancelled'].includes(t.status)).length;
+    const outstanding = total-closed-awaiting-problems;
+    const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
+    const branchOnly = jobs.every(t => t.target_kind === 'branch' || demo);
+    body.innerHTML = `<div class="dispatch-toolbar">
+       ${button('Tüm işler','refresh')}${button('Yenile','batch',currentBatchId)}${newDispatch()}</div>
+       <div class="dispatch-title">
+        <div class="dispatch-kicker">${ic('network',14)}${esc(jobs[0].source_name)} · ${total} ${branchOnly?'şube':'birim'}</div>
+        <h3>${esc(jobs[0].title)}</h3>
+        <p>${ic('calendar',14)} Son tarih ${date(jobs[0].due_on)} · ${esc(priorities[jobs[0].priority])}</p>
+        <div class="dispatch-progress"><span>Onaylanıp kapanan</span><b>${closed} / ${total}</b></div>
+        <progress max="${total}" value="${closed}" aria-label="Kapanan işler"></progress>
+       </div>
+       <div class="dispatch-counts">
+        ${[[outstanding,'Teslim bekliyor'],[awaiting,'Onay bekliyor'],[closed,'Kapandı'],[problems,'Düzeltme / ret / iptal']].map(([n,label])=>`<div><b>${n}</b>${label}</div>`).join('')}
+       </div>
+       <section class="dispatch-rows" aria-label="Teslim takibi">
+       ${jobs.map(t=>{
+         const note = [...(t.events || [])].reverse().find(e=>e.note && ['submit','return','cancel','decline'].includes(e.action));
+         const late = !['closed','declined','cancelled'].includes(t.status) && t.due_on < today;
+         const hint = {pending:'Kabul et',accepted:'Sonucu teslim et',returned:'Düzelterek teslim et',submitted:'Teslimi incele'}[t.status];
+         const actionable = (t.actions || []).some(a=>['accept','submit','close','return'].includes(a));
+         return `<button type="button" data-org-action="detail" data-id="${esc(t.id)}" class="dispatch-row">
+           <span class="dispatch-icon">${ic(branchOnly?'map-pin':'building-2',18)}</span>
+           <span class="dispatch-copy"><strong>${esc(t.target_name || t.target_path)}</strong>
+           <small>${esc(t.owner_name || 'Sorumlu bekleniyor')}${late?' · Termin geçti':''}</small>
+           ${note?`<small class="dispatch-proof">${esc(historyActions[note.action])} · ${esc(note.note)}</small>`:''}</span>
+           <span class="dispatch-state"><b class="ds-${esc(t.status)}">${esc(statuses[t.status])}</b>
+           <small>${esc(actionable && hint || 'Ayrıntılar')}</small></span>${ic('chevron-right',15)}
+           </button>`;
+       }).join('')}</section>
+       <div class="dispatch-tip">${ic('info',14)}Yalnızca erişebildiğiniz işler gösterilir. Bir hedefin teslimi veya onayı diğerlerini kapatmaz.</div>
+       ${!jobs[0].batch_id ? '<div class="dispatch-tip">Sunucu bu dağıtıma grup kimliği vermedi. Birlikte izleme bu pencere açıkken kullanılabilir.</div>':''}`;
+  }
+
 
   async function run(operation) {
     if (pending) return;
@@ -65,16 +129,20 @@ export async function openOrgRouting(initialId) {
       pending = false;
       body.inert = false;
       body.removeAttribute('aria-busy');
+      if (errorBox.hidden) dialog.scrollTop = 0;
+      else errorBox.scrollIntoView({block:'nearest'});
     }
   }
 
   async function list(next = {}, announcement = '') {
+    currentBatchId = null;
     const rows = await orgTaskAction('list', { direction, filter, search, ...next });
     cursor = rows.length === 30
       ? { before_at: rows.at(-1).updated_at, before_id: rows.at(-1).id }
       : {};
     body.innerHTML = `
       ${announcement ? `<p role="status">${esc(announcement)}</p>` : ''}
+      ${options.branch ? `<div class="dispatch-toolbar"><strong>Birimler arası işler</strong>${newDispatch()}</div>` : ''}
       <form class="org-tools" data-kind="search">
         <label>Görev yönü
           <select name="direction">
@@ -91,8 +159,10 @@ export async function openOrgRouting(initialId) {
         <label>Görev ara<input name="search" value="${esc(search)}" maxlength="160" type="search"></label>
         <button class="btn btn-secondary">Ara</button>
         ${button('Yenile', 'refresh')}
-        ${directory.some(u => u.targets.length) ? button('Yeni iş ata', 'new') : ''}
+        ${!options.branch && directory.some(u => u.targets.length) ? button('Yeni iş ata', 'new') : ''}
+        ${!options.branch ? newDispatch() : ''}
       </form>
+      ${options.branch && !canDispatch() ? '<p>Şu anda görev gönderebileceğiniz bir şube yok. Yetkili olduğunuz işler aşağıda listelenir.</p>' : ''}
       ${directory.length === 0 ? '<p>ERP hesabınıza henüz bir görev birimi tanımlanmadı.</p>' : ''}
       ${configAllowed ? button('Birimleri ve yetkileri yönet', 'settings') : ''}
       ${directory.some(unit => unit.permission === 'manage') ? button('Birim iş yükü', 'report') : ''}
@@ -102,7 +172,7 @@ export async function openOrgRouting(initialId) {
           <strong>${esc(row.title)}</strong>
           <span>${esc(row.source_name)} → ${esc(row.target_name)}</span>
           <span>${esc(statuses[row.status])} · ${esc(priorities[row.priority])} · ${date(row.due_on)}${row.overdue ? ' · Termin geçti' : ''}</span>
-        </button></li>`).join('')}</ul>
+        </button>${batchLink(row)}</li>`).join('')}</ul>
       ${next.before_at ? button('İlk sayfa', 'refresh') : ''}
       ${cursor.before_at ? button('Sonraki 30 görev', 'next') : ''}`;
   }
@@ -187,7 +257,7 @@ export async function openOrgRouting(initialId) {
   function detail(job) {
     selected = job;
     body.innerHTML = `
-      ${button('Listeye dön', 'refresh')}
+      <div class="dispatch-toolbar">${button('Listeye dön', 'refresh')}${batchLink(job)}</div>
       <h3>${esc(job.title)}</h3>
       <p>${esc(job.source_path)} → ${esc(job.target_path)}</p>
       <p>${esc(statuses[job.status])} · ${esc(priorities[job.priority])} · Termin ${date(job.due_on)}</p>
@@ -207,30 +277,57 @@ export async function openOrgRouting(initialId) {
           ${event.note ? `<p class="org-text">${esc(event.note)}</p>` : ''}</li>`).join('')}</ol>`;
   }
 
-  function creation(parent) {
-    const sources = directory.filter(unit => unit.targets.length && (!parent || parent.target_id === unit.id));
+  function creation(parent, branches = false) {
+    const candidates = branches ? directory.map(u=>({...u,targets:u.targets.filter(t=>t.kind==='branch')})) : directory;
+    const sources = candidates.filter(unit => unit.targets.length && (!parent || parent.target_id === unit.id));
     body.innerHTML = `
-      ${button('Geri', parent ? 'current' : 'refresh')}
-      <h3>${parent ? 'Alt iş ata' : 'Birimler arası iş ata'}</h3>
-      <form class="org-form" data-kind="create">
+      ${button('Geri', parent ? 'current' : currentBatchId ? 'batch' : 'refresh', currentBatchId || '')}
+      <h3>${parent ? 'Alt iş ata' : branches ? 'Şubelere görev ata' : 'Birimler arası iş ata'}</h3>
+      <form class="org-form ${branches?'dispatch-form':''}" data-kind="create">
         <label>Gönderen birim<select name="source_id" required>${unitOptions(sources)}</select></label>
-        <fieldset class="org-targets"><legend>Alıcı birimler</legend><div data-targets></div></fieldset>
+        <fieldset class="org-targets"><legend>${branches?'Şubeler':'Alıcı birimler'}</legend>
+        ${branches?`<div class="dispatch-toolbar"><button class="btn btn-secondary" type="button" data-select-all>Tümünü seç</button>
+          <span role="status" data-selected></span></div>`:''}
+        <div data-targets></div></fieldset>
         <label>Görev başlığı<input name="title" maxlength="160" required></label>
         <label>Beklenen sonuç ve açıklama<textarea name="description" rows="3" maxlength="5000"></textarea></label>
-        <label>Termin<input name="due_on" type="date" required ${parent ? `max="${esc(parent.due_on)}"` : ''}></label>
-        <label>Öncelik<select name="priority">${Object.entries(priorities).map(([k,v]) =>
+        <label class="term-field">Termin<input name="due_on" type="date" required ${parent ? `max="${esc(parent.due_on)}"` : ''}></label>
+        <label class="priority-field">Öncelik<select name="priority">${Object.entries(priorities).map(([k,v]) =>
           `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-        <label class="org-check"><input name="restricted" type="checkbox" value="true" ${parent?.restricted ? 'checked disabled' : ''}>
+        <label class="org-check" ${demo?'hidden style="display:none"':''}><input name="restricted" type="checkbox" value="true" ${parent?.restricted ? 'checked disabled' : ''}>
           <span>Erişimi gönderen, sorumlu ve ilgili birim yöneticileriyle sınırla</span></label>
         ${parent ? `<input type="hidden" name="parent_id" value="${esc(parent.id)}">` : ''}
-        <button class="btn btn-primary" ${sources.length ? '' : 'disabled'}>Görevi ata</button>
+        ${branches ? '<div class="dispatch-tip">Her şube için ayrı kabul, teslim, düzeltme ve onay kaydı açılır.</div>' : ''}
+        <button class="btn btn-primary" type="submit" ${sources.length ? '' : 'disabled'}>Görevi ata</button>
       </form>`;
     const form = body.querySelector('form');
+    const controls = () => [...form.querySelectorAll('input[name=target]')];
+    function updateCount() {
+      if (!branches) return;
+      const boxes = controls();
+      const n = boxes.filter(b=>b.checked).length;
+      form.querySelector('[data-selected]').textContent = `${n} / ${boxes.length} şube seçildi · En fazla 20`;
+      form.querySelector('[data-select-all]').textContent = n===boxes.length || n===20 ? 'Seçimi temizle' : boxes.length>20?'İlk 20 şubeyi seç':'Tümünü seç';
+      for(const box of boxes) box.disabled = !box.checked && n>=20;
+      const submit = form.querySelector('button[type=submit]');
+      submit.disabled = !n;
+      submit.textContent = n ? `${n} şubeye ata` : 'Şube seçin';
+    }
+    if (branches) {
+      form.querySelector('[data-select-all]').addEventListener('click',()=>{
+        const boxes = controls();
+        const select = boxes.some(b=>!b.checked) && boxes.filter(b=>b.checked).length!==20;
+        boxes.forEach((b,i)=>{b.checked=select && i<20;});
+        updateCount();
+      });
+      form.addEventListener('change', updateCount);
+    }
     const updateTargets = () => {
       const units = sources.find(unit => unit.id === form.elements.source_id.value)?.targets ?? [];
       form.querySelector('[data-targets]').innerHTML = units.map(unit =>
         `<label><input type="checkbox" name="target" value="${esc(unit.id)}" data-request="${crypto.randomUUID()}">
           <span>${esc(unit.path)} · ${esc(unitKinds[unit.kind])}</span></label>`).join('');
+      updateCount();
     };
     form.elements.source_id.addEventListener('change', updateTargets);
     updateTargets();
@@ -241,7 +338,7 @@ export async function openOrgRouting(initialId) {
     body.innerHTML = `
       ${button('Geri', 'current')}
       <h3>${esc(actions[action])}</h3>
-      <p>${esc(selected.title)}</p>
+      <p>${esc(selected.title)} · ${esc(selected.target_name)}</p>
       <form class="org-form" data-kind="${esc(action)}">
         ${['accept', 'reassign'].includes(action) ? `<label>Sorumlu<select name="owner_id" ${action === 'reassign' ? 'required' : ''}>
           <option value="">${action === 'accept' ? 'Kendim' : 'Sorumluyu seçin'}</option>
@@ -269,6 +366,8 @@ export async function openOrgRouting(initialId) {
       if (orgAction === 'next') await list(cursor);
       if (orgAction === 'detail') detail(await orgTaskAction('read', { id }));
       if (orgAction === 'new') creation();
+      if (orgAction === 'dispatch') creation(null,true);
+      if (orgAction === 'batch') await track(id);
       if (orgAction === 'delegate') creation(selected);
       if (orgAction === 'current') detail(await orgTaskAction('read', { id: selected.id }));
       if (orgAction === 'transition') transition(id);
@@ -307,13 +406,8 @@ export async function openOrgRouting(initialId) {
         if (targets.length < 1 || targets.length > 20) throw Error('Bir defada 1–20 farklı birim seçin.');
         delete payload.target;
         const jobs = await orgTaskAction('create_batch', { ...payload, targets });
-        if (jobs.length === 1) detail(jobs[0]);
-        else {
-          direction = 'outgoing';
-          filter = 'all';
-          search = '';
-          await list({}, `${jobs.length} birime görev atandı.`);
-        }
+        if (options.branch || jobs.length>1) showBatch(jobs);
+        else detail(jobs[0]);
         return;
       }
       detail(await orgTaskAction(kind, { id: selected.id, version: selected.version, ...payload }));
@@ -323,7 +417,11 @@ export async function openOrgRouting(initialId) {
   await run(async () => {
     await loadDirectory();
     if (initialId) detail(await orgTaskAction('read', { id: initialId }));
-    else await list();
+    else if (options.branch && demo) {
+      const jobs = await orgTaskAction('list',{direction:'outgoing',filter:'all',search:''});
+      if (jobs.length) await track(jobs[0].id);
+      else creation(null,true);
+    } else await list();
   });
   if (!errorBox.hidden) body.innerHTML = button('Tekrar dene', 'refresh');
 }

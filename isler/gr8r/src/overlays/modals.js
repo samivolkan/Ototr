@@ -1,3 +1,5 @@
+import { withTaskTime } from '../core/task-time.js';
+import {employeeCardHtml} from '../features/employee-card.js';
 /* ---------------- MODALS ---------------- */
 import { $$, MOD, ago, esc, fmtDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
@@ -8,6 +10,7 @@ import { focusKey, render } from '../shell/render.js';
 import { teamModal } from '../features/teams.js';
 import { demoMemberModal, demoProjectMembersModal } from '../features/member-demo.js';
 import { demoWorkflowsModal } from '../features/demo-workflows.js';
+import '../features/task-form.css';
 
 export function openModal(m) {
   S.ui.modalOpeners = S.ui.modalOpeners || [];
@@ -32,6 +35,7 @@ export function modalHtml(m) {
     `<div class="modal-h"><div><h2 id="mt-${m.type}">${title}</h2>${sub ? `<div class="muted" style="font-size:12.5px;margin-top:2px">${sub}</div>` : ''}</div><button class="ibtn ibtn-sm" data-a="closeModal" aria-label="Close">${ic('x', 16)}</button></div>`;
   const wrap = (cls, inner) => `<div class="modal ${cls}" role="dialog" aria-modal="true" aria-labelledby="mt-${m.type}">${inner}</div>`;
   switch (m.type) {
+    case 'employee': return wrap('ep-modal',employeeCardHtml(m));
     case 'installTaskApp':
       return wrap('sm', `${H('OTOTR TASK yükle')}<div class="modal-b">
         <p><strong>Android ve bilgisayar</strong> · Chrome veya Edge menüsünde Uygulamayı yükle ya da Ana ekrana ekle seçeneğini kullanın.</p>
@@ -80,28 +84,51 @@ export function taskModal(m, H) {
   const f = S.ui.form;
   const p = proj(f.project);
   const err = S.ui.errors.title;
-  return `${H(m.edit ? 'Edit task' : 'New task', m.edit ? `<span class="mono">${task(m.edit)?.key}</span>` : '')}
-  <form class="modal-b" data-submit="submitTask" style="gap:12px">
-    <div class="field"><label class="sr" for="f-title">Task name</label><input class="input input-lg ${err ? 'is-error' : ''}" id="f-title" data-in="form" data-f="title" value="${esc(f.title)}" placeholder="Task name" autofocus aria-invalid="${!!err}" aria-describedby="f-title-err" style="font-size:15px;font-weight:500">${err ? `<span class="err" id="f-title-err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
-    <div class="field"><label class="sr" for="f-desc">Description</label><textarea class="textarea" id="f-desc" data-in="form" data-f="desc" placeholder="Add a description… (optional)" rows="3">${esc(f.desc)}</textarea></div>
-    <div class="row" style="flex-wrap:wrap;gap:6px">
-      ${formChip('project', `<span class="pdot" style="--c:${pColor(p)}"></span>${esc(p?.name || 'Project')}`, 'Project')}
-      ${formChip('status', stPill(f.status), 'Status')}
-      ${formChip('assignee', `${av(f.assignee, 'sm', false)}${esc(mem(f.assignee)?.name || 'Assignee')}`, 'Assignee')}
-      ${formChip('priority', prPill(f.priority), 'Priority')}
-      ${formChip('date', `${ic('calendar', 13)}${f.due ? 'Due ' + fmtDate(f.due) : 'Due date'}`, 'due')}
-      ${formChip('date', `${ic('calendar-arrow-up', 13)}${f.start ? 'Starts ' + fmtDate(f.start) : 'Start date'}`, 'start')}
-      ${formChip('labels', f.labels.length ? f.labels.map(lbl).join('') : `${ic('tag', 13)}Labels`, 'Labels')}
-      ${formChip('recur', `${ic('repeat', 13)}${f.recur || 'Repeat'}`, 'Repeat')}
+  const current = m.edit ? task(m.edit) : null;
+  const creator = m.edit ? current?.creator : D().me;
+  const byline = `<span class="task-form-creator" translate="no">
+    ${current?.key ? `<span class="mono">${esc(current.key)}</span>` : ''}
+    <span>Oluşturan</span>${av(creator, 'sm', false)}
+    <span class="trunc">${esc(mem(creator)?.name || 'Belirtilmedi')}</span>
+  </span>`;
+  const picker = (pop, label, icon, value, field = '') => `<div class="field">
+    <span class="label">${label}</span>
+    <button type="button" class="pillbtn bordered" data-a="pop" data-pop="${pop}" data-id="__form" ${field ? `data-field="${field}"` : ''}
+      aria-label="${label}, ${esc(value)}" title="${esc(value)}">
+      ${icon}<span class="trunc">${esc(value)}</span>${ic('chevron-down', 13, 'task-form-caret')}
+    </button>
+  </div>`;
+  return `${H(m.edit ? 'Görevi düzenle' : 'Yeni görev', byline)}
+  <form class="modal-b task-form" data-submit="submitTask">
+    <div class="field">
+      <label class="label" for="f-title">Görev adı</label>
+      <input class="input input-lg ${err ? 'is-error' : ''}" id="f-title" data-in="form" data-f="title" value="${esc(f.title)}" placeholder="Görev adı" autofocus aria-required="true" aria-invalid="${!!err}" ${err ? 'aria-describedby="f-title-err"' : ''}>
+      ${err ? `<span class="err" id="f-title-err">${ic('circle-alert', 12)}${err === 'Give the task a name' ? 'Görev adını girin.' : esc(err)}</span>` : ''}
     </div>
-    <div class="field"><span class="label">Subtasks</span>
+    <div class="task-form-main" translate="no">
+      ${picker('assignee', 'Sorumlu', av(f.assignee, 'sm', false), mem(f.assignee)?.name || 'Atanmamış')}
+      ${picker('project', 'Proje', `<span class="pdot" style="--c:${pColor(p)}"></span>`, p?.name || 'Proje seç')}
+      ${picker('date', 'Bitiş tarihi', ic('calendar', 14), f.due ? withTaskTime(f, fmtDate(f.due)) : 'Tarih seç', 'due')}
+    </div>
+    <div class="field">
+      <label class="label" for="f-desc">Açıklama</label>
+      <textarea class="textarea" id="f-desc" data-in="form" data-f="desc" placeholder="Açıklama ekle veya beklenen sonucu yaz" rows="2">${esc(f.desc)}</textarea>
+    </div>
+    <div class="row task-form-extra">
+      ${formChip('status', stPill(f.status), 'Status')}
+      ${formChip('priority', prPill(f.priority), 'Priority')}
+      <button type="button" class="pillbtn bordered" data-a="pop" data-pop="date" data-field="start" data-id="__form" aria-label="Başlangıç tarihi">${ic('calendar-arrow-up', 13)}${f.start ? 'Başlangıç ' + fmtDate(f.start) : 'Başlangıç'}</button>
+      ${formChip('labels', f.labels.length ? f.labels.map(lbl).join('') : `${ic('tag', 13)}Labels`, 'Labels')}
+      ${formChip('recur', `${ic('repeat', 13)}${esc(f.recur || 'Repeat')}`, 'Repeat')}
+    </div>
+    <div class="field"><label class="label" for="f-sub">Kontrol listesi · Alt görevler</label>
       ${f.subtasks.map((s, i) => `<div class="subt" style="padding:0 4px">${ic('circle', 13)}<span class="s">${esc(s.title)}</span><button type="button" class="ibtn ibtn-xs x" style="opacity:1" data-a="formRmSub" data-i="${i}" aria-label="Remove">${ic('x', 12)}</button></div>`).join('')}
       <div class="inwrap">${ic('plus', 14)}<input class="input" id="f-sub" data-key-enter="formAddSub" placeholder="Add a subtask and press Enter"></div></div>
     <div class="field"><span class="label">Attachments</span>
       ${f.files.length ? `<div class="col" style="gap:4px">${f.files.map((x, i) => `<div class="upl" style="padding:6px 10px"><span class="ftype" style="--c:${FT[x.type].c};width:22px;height:22px">${ic(FT[x.type].i, 12)}</span><span class="grow trunc">${esc(x.name)}</span><span class="faint" style="font-size:11.5px">${x.size}</span><button type="button" class="ibtn ibtn-xs" data-a="formRmFile" data-i="${i}" aria-label="Remove">${ic('x', 12)}</button></div>`).join('')}</div>` : ''}
-      <label class="dropzone" style="padding:10px">${ic('paperclip', 14)}<span>Attach files</span><input type="file" multiple hidden data-in="formFiles"></label></div>
+      <label class="dropzone">${ic('paperclip', 14)}<span>Attach files</span><input type="file" multiple hidden data-in="formFiles"></label></div>
   </form>
-  <div class="modal-f">${m.edit ? '' : `<label class="row" style="gap:8px;font-size:12.5px;color:var(--text-2);cursor:pointer"><input type="checkbox" class="toggle" id="f-more" data-in="formMore" ${f.more ? 'checked' : ''}>Create more</label>`}<span class="sp"></span>
+  <div class="modal-f task-form-actions">${m.edit ? '' : `<label class="row"><input type="checkbox" class="toggle" id="f-more" data-in="formMore" ${f.more ? 'checked' : ''}>Bir görev daha oluştur</label>`}<span class="sp"></span>
     <span class="faint hide-m" style="font-size:11.5px"><kbd>${MOD}</kbd> <kbd>↵</kbd></span>
     <button class="btn btn-secondary" data-a="closeModal">Cancel</button><button class="btn btn-primary" data-a="submitTask" id="f-submit">${m.edit ? 'Save changes' : 'Create task'}</button></div>`;
 }

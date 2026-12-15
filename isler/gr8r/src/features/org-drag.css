@@ -1,0 +1,366 @@
+.og-board .og-card .og-handle {
+  position: absolute;
+  top: 7px;
+  left: 5px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 9px;
+  color: #7a8da1;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.og-board .og-handle svg {
+  pointer-events: none;
+}
+.og-board .og-card .og-handle:is(:hover, :focus-visible) {
+  background: #e5f7ff;
+  color: #037ea7;
+}
+.og-board .og-card:has(.og-handle) .og-name {
+  padding-left: 28px;
+}
+.og-board .og-card:has(.og-handle) .og-name > svg {
+  display: none;
+}
+.og-vertical .og-card .og-handle {
+  top: 1px;
+  left: 2px;
+  height: 38px;
+}
+.og-board.og-dragging,
+.og-board.og-dragging * {
+  cursor: grabbing !important;
+}
+.og-dragging .og-card {
+  --og-line-px: 3px;
+}
+.og-dragging .og-insert {
+  visibility: hidden;
+}
+.og-dragging .og-drag-source {
+  opacity: 0.48;
+  border: 2px dashed #008bbb;
+  box-shadow: none;
+}
+.og-dragging .og-card[data-og-drop] {
+  z-index: 4;
+  --og-drop-color: #007eb2;
+  border-color: var(--og-drop-color);
+  box-shadow: 0 0 0 5px #46b7ee42;
+}
+.og-dragging .og-card:is([data-og-drop='parent'], [data-og-drop='transfer']) {
+  --og-drop-color: #008872;
+  box-shadow: 0 0 0 6px #20c6a84d;
+  background: #eafff9;
+}
+.og-dragging .og-card[data-og-drop='blocked'] {
+  --og-drop-color: #bc4b46;
+  box-shadow: 0 0 0 4px #f3a19c42;
+}
+.og-card:is([data-og-drop='before'], [data-og-drop='after'])::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  width: var(--og-line-px);
+  height: 100%;
+  top: 0;
+  left: -13px;
+  border-radius: 4px;
+  background: var(--og-drop-color);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #31a7e333;
+}
+.og-card[data-og-drop='after']::after {
+  left: auto;
+  right: -13px;
+}
+.og-vertical .og-card:is([data-og-drop='before'], [data-og-drop='after'])::after {
+  height: var(--og-line-px);
+  width: 100%;
+  left: 0;
+  top: -11px;
+}
+.og-vertical .og-card[data-og-drop='after']::after {
+  top: auto;
+  bottom: -11px;
+}
+.og-drag-hint,
+.og-drag-ghost,
+.og-drag-ghost * {
+  pointer-events: none !important;
+}
+.og-drag-hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  padding: 7px 13px;
+  max-width: min(350px, calc(100% - 12px));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 16px;
+  background: #036d9b;
+  color: white;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 3px 16px #13324e26;
+}
+.og-drag-hint:is([data-mode='parent'], [data-mode='transfer']) {
+  background: #006e60;
+}
+.og-drag-hint[data-mode='blocked'] {
+  background: #9d423c;
+}
+/* The experiment marks the card edge, leaving its title, lead and counts clear. */
+.og-drop-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 5px;
+  z-index: 7;
+  display: grid;
+  grid-template-columns: 22fr 56fr 22fr;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #173d5126);
+}
+.og-vertical .og-drop-rail {
+  grid-template: 22fr 56fr 22fr / 1fr;
+  width: 5px;
+}
+.og-drop-rail > i {
+  --zone-ink: #067fc6;
+  display: grid;
+  place-items: center;
+  margin-inline: 2px;
+  background: #91cdf7;
+  box-shadow: 0 0 0 1.5px white;
+  border-radius: 6px;
+}
+.og-vertical .og-drop-rail > i {
+  margin: 2px 0;
+}
+.og-drop-rail > i:nth-child(2) {
+  --zone-ink: #008568;
+  background: #72d9bd;
+}
+.og-drop-rail[data-zone='before'] > i:first-child,
+.og-drop-rail[data-zone='parent'] > i:nth-child(2),
+.og-drop-rail[data-zone='after'] > i:last-child {
+  background: var(--zone-ink);
+  position: relative;
+}
+.og-drop-rail > i::after {
+  /* A positioned marker adds no space to the grid tracks. */
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--zone-ink);
+  box-shadow: 0 0 0 2px white;
+}
+.og-drop-rail[data-zone='before'] > i:first-child::after,
+.og-drop-rail[data-zone='parent'] > i:nth-child(2)::after,
+.og-drop-rail[data-zone='after'] > i:last-child::after {
+  content: '';
+}
+.og-drop-rail.og-no-change > i:not(:nth-child(2)) {
+  --zone-ink: #b5584f;
+}
+.og-drag-hint.og-zone-hint:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  box-shadow:
+    0 0 0 2px white,
+    0 3px 9px #13324e26;
+}
+.og-zone-hint > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.og-vertical .og-drag-hint.og-zone-hint:not([hidden]) {
+  font-size: 11.5px;
+  line-height: 16px;
+  padding: 0 10px;
+  box-shadow: 0 0 0 1px white;
+}
+.og-drop-rail[hidden],
+.og-trial-ghost[hidden],
+.og-trial-ghost.og-unit-ghost .og-lead,
+.og-trial-ghost.og-unit-ghost .og-meta {
+  display: none;
+}
+.og-drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 999;
+  width: min(216px, calc(100vw - 20px));
+  padding: 13px 15px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid #49b4df;
+  box-shadow:
+    0 10px 30px #0e42682e,
+    0 1px 6px #13648f22;
+  backdrop-filter: blur(5px);
+  color: #24384d;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  will-change: transform;
+  user-select: none;
+}
+.og-drag-ghost .og-drag-icon {
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #008dc6;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+.og-drag-ghost > b {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.og-drag-ghost .og-lead {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  color: #49647c;
+}
+.og-drag-ghost .og-avatar {
+  overflow: hidden;
+}
+.og-drag-ghost .og-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.og-drag-ghost .og-copy b {
+  font-size: 12px;
+}
+.og-drag-ghost .og-copy small {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 680px) {
+  .og-drag-ghost {
+    width: min(180px, calc(100vw - 18px));
+    padding: 9px 12px;
+  }
+  .og-drag-ghost .og-lead {
+    display: none;
+  }
+}
+
+.og-staff-tip,
+.og-staff-grip,
+.og-drag-tip {
+  display: none;
+}
+@media (min-width: 901px) {
+  .org-page [data-og-staff] {
+    cursor: grab;
+    user-select: none;
+  }
+  .org-page [data-og-staff].og-drag-source {
+    background: #e1f6fe;
+    opacity: 0.68;
+  }
+  .og-staff-tip,
+  .og-staff-grip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #6e859a;
+    font-size: 11px;
+  }
+  .og-staff-tip {
+    padding-top: 9px;
+  }
+  .og-staff-grip {
+    margin-left: -6px;
+    touch-action: none;
+  }
+}
+@media (min-width: 1020px) and (min-height: 810px) {
+  .og-drag-tip {
+    position: absolute;
+    bottom: 50%;
+    left: 50%;
+    transform: translate(-50%, 50%);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    color: var(--text-3);
+  }
+}
+
+.og-drag-ghost > .og-avatar {
+  width: 25px;
+  height: 25px;
+}
+@media (min-width: 900px) and (pointer: fine) {
+  .og-unit-ghost {
+    width: 252px;
+    transform-origin: center;
+    gap: 12px 8px;
+    background: #fff;
+  }
+  .og-unit-ghost .og-copy small {
+    display: block;
+    font-size: 12px;
+    color: #65788a;
+  }
+  .og-unit-ghost .og-copy b {
+    font-size: 13.5px;
+  }
+  .og-unit-ghost .og-meta {
+    display: flex;
+    grid-column: 1/-1;
+    gap: 5px;
+    font-size: 11.5px;
+  }
+  .og-unit-ghost .og-meta span {
+    display: flex;
+    align-items: center;
+  }
+}
+@media (max-width: 899px), (pointer: coarse) {
+  .og-unit-ghost .og-meta {
+    display: none;
+  }
+}
+.og-drag-ghost.og-trial-ghost {
+  width: fit-content;
+  max-width: min(230px, calc(100vw - 16px));
+  padding: 7px 12px 7px 7px;
+  gap: 7px;
+  border-radius: 13px;
+}
+
+/* Keep the gap above each mobile target clear for the drop label. */
+.org-page .og-vertical.og-dragging .og-card .op-badge {
+  visibility: hidden;
+}

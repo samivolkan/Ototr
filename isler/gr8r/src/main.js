@@ -58,11 +58,14 @@ import './actions/subtasks.js';
 import './actions/archive.js';
 import { startWorkspace, renderErpLogin, leaveWorkspace, markWorkspaceClean } from './erp-bridge.js';
 import { toast } from './ui/toast.js';
-import { S, D } from './core/store.js';
+import { S, D, canManageDemo, me } from './core/store.js';
 import { A } from './actions/actions.js';
 import { ROUTE_NAMES, render, go } from './shell/render.js';
-import { demoOwner, isMemberDemo } from './data/member-demo.js';
+import { demoOwner, isMemberDemo, isHostedDemo } from './data/member-demo.js';
 import { startMemberDemo } from './features/member-demo.js';
+import { registerOrganization } from './pages/organization.js';
+import { registerTaskRowTools } from './features/task-row-tools.js';
+import { registerTaskHub } from './features/task-hub.js';
 import { registerTaskApp } from './features/task-app.js';
 
 let workspace;
@@ -77,7 +80,18 @@ if (isMemberDemo && !workspace) {
 } else if (!workspace?.authenticated && !workspace?.demo) renderErpLogin();
 else {
   registerTaskApp();
+  registerTaskRowTools();
+  registerTaskHub();
+  registerOrganization();
   A.signOut = isMemberDemo ? A.demoReturn : leaveWorkspace;
+  A.branchDispatch = async () => {
+    if (workspace.demo && !(isHostedDemo && canManageDemo())) return;
+    try {
+      const { openOrgRouting } = await import('./features/org-routing.js');
+      if (workspace.demo && !canManageDemo()) return;
+      await openOrgRouting(null, { branch:true, demo:workspace.demo ? {id:D().me,name:me().name} : null });
+    } catch (error) { toast(error.message || 'Şube görevleri açılamadı.', {kind:'err'}); }
+  };
   if (!workspace.demo) A.orgRouting = async () => {
     try { await (await import('./features/org-routing.js')).openOrgRouting(); }
     catch (error) { toast(error.message || 'Birimler arası işler açılamadı.', { kind: 'err' }); }
@@ -103,6 +117,7 @@ else {
   else if (h && ROUTE_NAMES[h]) S.ui.route = h;
   else S.ui.route = S.prefs.home || 'home';
   render();
+  if (isHostedDemo && S.ui.route === 'organization' && new URLSearchParams(location.search).get('panel') === 'branches') void A.branchDispatch();
   if (!workspace.demo) markWorkspaceClean();
   const agentCase = new URLSearchParams(location.search).get('agent_case');
   if (!workspace.demo && agentCase && /^[0-9a-f-]{36}$/i.test(agentCase)) void A.agentIntake(agentCase);

@@ -1,3 +1,4 @@
+import { taskDueTime } from '../core/task-time.js';
 import { readTaskHandoff, advanceTaskHandoff } from '../erp-bridge.js';
 import { readTaskDelivery, advanceTaskDelivery, readAssignmentReceipt, acceptAssignment } from '../erp-bridge.js';
 /* =====================================================================
@@ -6,13 +7,15 @@ import { readTaskDelivery, advanceTaskDelivery, readAssignmentReceipt, acceptAss
 import { $, $$, TODAY, addD, dOff, esc, fmtDate, iso, parse, sanitizeHtml, uid } from '../core/utils.js';
 import { PR, PSTAT, ST } from '../core/constants.js';
 import { seed } from '../data/seed.js';
-import { isMemberDemo } from '../data/member-demo.js';
+import { isHostedDemo, isMemberDemo } from '../data/member-demo.js';
 import { D, DEFAULT_PREFS, S, allTasks, canSee, commentsOf, logAct, me, mem, proj, save, task, tasksOf, visibleProjects } from '../core/store.js';
 import { fileType, fsize } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
 import { mutate, toast } from '../ui/toast.js';
 import { autosize, focusKey, fxSet, go, render } from '../shell/render.js';
-import { viewOf } from '../shell/view-engine.js';
+import { defaultHiddenColumns, viewOf } from '../shell/view-engine.js';
+import { columnPreview, projectFromKey } from '../features/column-scope.js';
+export { colTasks, projectFromKey } from '../features/column-scope.js';
 import { TEMPLATES, closeModal, openModal } from '../overlays/modals.js';
 import { closePop, openPop, tgt } from '../overlays/popovers.js';
 import { strengthMeter } from '../pages/settings.js';
@@ -39,6 +42,8 @@ export function createTask(f) {
       status: 'todo',
       assignee: null,
       helpers: [],
+      participants: [],
+      observers: [],
       priority: 'none',
       due: null,
       start: null,
@@ -65,7 +70,16 @@ export function createTask(f) {
   return t;
 }
 export const RECUR_DAYS = { Daily: 1, Weekly: 7, 'Every 2 weeks': 14, Monthly: 30 };
+export function workflowBlocksStatus(t, status) {
+  if (!t?.demoSla || !status || t.status === status) return false;
+  toast('Bu görevin durumunu Modül iş akışları ekranından değiştirin.', {
+    kind: 'info',
+    ...(A.demoWorkflows && { action: 'İş akışları', onAction: A.demoWorkflows }),
+  });
+  return true;
+}
 export function applyPatch(t, patch) {
+  if (workflowBlocksStatus(t, patch.status)) return [];
   const msgs = [];
   for (const k of Object.keys(patch)) {
     const old = t[k],
@@ -98,12 +112,14 @@ export function applyPatch(t, patch) {
     } else if (k === 'assignee') logAct('assigned', t, nv ? `to ${mem(nv)?.name}` : '(unassigned)');
     else if (k === 'priority') logAct('changed priority of', t, `to ${PR[nv].name}`);
     else if (k === 'due') logAct('changed due date of', t, nv ? `to ${fmtDate(nv)}` : '(cleared)');
+    else if (k === 'dueTime' && t.due) logAct(nv ? 'Bitiş saatini değiştirdi' : 'Bitiş saatini kaldırdı', t, nv || '');
     else if (k === 'start') logAct('changed start date of', t, nv ? `to ${fmtDate(nv)}` : '(cleared)');
     else if (k === 'project') {
       const p = proj(nv);
       t.key = nextKey(p);
       logAct('moved', t, `to ${p.name}`);
     } else if (k === 'labels') logAct('updated labels on', t);
+    else if (k === 'participants' || k === 'observers') logAct('updated', t, k === 'participants' ? 'katılımcıları' : 'gözlemcileri');
     else if (k === 'title') logAct('renamed', t, `to “${nv}”`);
     else if (k === 'recur') logAct('set repeat on', t, nv ? nv.toLowerCase() : 'off');
     else if (k === 'estimate') logAct('estimated', t, nv || 'none');
@@ -119,14 +135,21 @@ export function updateTask(id, patch) {
     return;
   }
   const t = task(id);
-  if (!t) return;
+  if (!t) return false;
+  if (workflowBlocksStatus(t, patch.status)) {
+    render();
+    return false;
+  }
   let msgs = [];
   if (
     mutate(() => {
       msgs = applyPatch(t, patch);
     })
-  )
+  ) {
     msgs.forEach(m => toast(m, { kind: 'info' }));
+    return true;
+  }
+  return false;
 }
 export function confirmDlg(o) {
   S.ui.confirmText = '';
@@ -160,13 +183,6 @@ export function curProjectId() {
   if (S.ui.route === 'project') return S.ui.params.id;
   return null;
 }
-export function projectFromKey(key) {
-  if (!key) return null;
-  if (key.startsWith('p:')) return key.slice(2);
-  if (key.startsWith('sv:')) return D().savedViews.find(v => v.id === key.slice(3))?.project;
-  return null;
-}
-
 /* ---------- navigation ---------- */
 A.go = el => {
   const r = el.dataset.r;
@@ -216,6 +232,8 @@ A.goTasks = el => {
   const f = el.dataset.f;
   const v = viewOf('tasks');
   v.mode = 'list';
+  delete v.hub;
+  v.q = '';
   v.filters =
     f === 'open'
       ? [{ f: 'status', op: 'not', v: ['done'] }]
@@ -276,6 +294,23 @@ A.ctxBtn = el => {
   S.ui.pop = { type: 'ctx', ctx: d.ctx, id: d.id, key: d.key, vid: d.vid, x: r.left, y: r.bottom + 4, top: r.top, w: r.width };
   render();
 };
+IN.dueClock = el => {
+  const p = S.ui.pop;
+  if (isHostedDemo && p?.type === 'date' && p.field === 'due') p.dueTime = el.value;
+};
+A.applyDueClock = KEY.applyDueClock = () => {
+  const p = S.ui.pop;
+  if (!isHostedDemo || p?.type !== 'date' || p.field !== 'due') return;
+  const date = tgt(p)?.due;
+  if (!date) return $('.task-date-presets button')?.focus();
+  A.popPick({ dataset: { v: date } });
+};
+A.clearDueClock = () => {
+  const input = $('#task-due-time');
+  if (!input) return;
+  input.value = '';
+  A.applyDueClock();
+};
 A.popPick = el => {
   const p = S.ui.pop;
   let v = el.dataset.v;
@@ -332,8 +367,14 @@ A.popPick = el => {
   if (field === 'assignee' && !v) v = null;
   if (field === 'recur' && v === 'Does not repeat') v = null;
   if ((field === 'estimate' || field === 'due' || field === 'start') && !v) v = null;
-  S.ui.pop = null;
   const patch = { [field]: v };
+  if (isHostedDemo && field === 'due') {
+    const input = $('#task-due-time');
+    if (v && input && !input.reportValidity()) return;
+    const dueTime = taskDueTime({ due: v, dueTime: input?.value ?? p.dueTime ?? taskDueTime(tgt(p)) });
+    if (dueTime || tgt(p)?.dueTime) patch.dueTime = dueTime || null;
+  }
+  S.ui.pop = null;
   if (field === 'due' && v && p.id !== '__form') {
     const t = task(p.id);
     if (t.start && t.start > v) patch.start = v;
@@ -438,13 +479,33 @@ A.toggleDrawerAdvanced = el => {
   S.ui.drawerAdvanced[id] = !S.ui.drawerAdvanced[id];
   render();
 };
+A.taskAudience = el => {
+  const t = task(el.dataset.id);
+  const kind = el.dataset.kind === 'observers' ? 'observers' : 'participants';
+  if (!t) return;
+  const current = Array.isArray(t[kind]) ? t[kind] : [];
+  const id = el.dataset.member;
+  if (!id || id === t.assignee || id === t.creator) return;
+  t[kind] = current.includes(id) ? current.filter(x => x !== id) : [...current, id];
+  t.updated = Date.now();
+  logAct(current.includes(id) ? 'removed from' : 'added to', t, (kind === 'observers' ? 'gözlemci: ' : 'katılımcı: ') + (mem(id)?.name || id));
+  S.ui.audienceTask = null;
+  S.ui.audienceKind = null;
+  save();
+  render();
+};
+A.taskAudienceMenu = el => {
+  S.ui.audienceTask = el.dataset.id;
+  S.ui.audienceKind = el.dataset.kind;
+  render();
+};
 A.toggleDone = el => {
   const t = task(el.dataset.id);
   if (!t) return;
   const wasDone = t.status === 'done';
   S.ui.pop = null;
-  updateTask(t.id, { status: wasDone ? (t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo') : 'done' });
-  if (!wasDone && !S.ui.offline) toast(`Completed “${t.title}”`, { action: 'Undo', onAction: () => updateTask(t.id, { status: t.prevStatus || 'todo' }) });
+  const changed = updateTask(t.id, { status: wasDone ? (t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo') : 'done' });
+  if (!wasDone && changed) toast(`Completed “${t.title}”`, { action: 'Undo', onAction: () => updateTask(t.id, { status: t.prevStatus || 'todo' }) });
 };
 A.toggleFavTask = el => {
   const t = task(el.dataset.id);
@@ -547,6 +608,7 @@ A.editTask = el => {
     assignee: t.assignee,
     priority: t.priority,
     due: t.due,
+    ...(isHostedDemo && { dueTime: taskDueTime(t) || null }),
     start: t.start,
     labels: [...t.labels],
     subtasks: t.subtasks.map(s => ({ ...s })),
@@ -642,6 +704,7 @@ A.submitTask = () => {
     assignee: f.assignee,
     priority: f.priority,
     due: f.due,
+    ...(isHostedDemo && (f.dueTime || task(m.edit)?.dueTime) && { dueTime: taskDueTime(f) || null }),
     start: f.start && f.due && f.start > f.due ? f.due : f.start,
     labels: f.labels,
     recur: f.recur,
@@ -649,6 +712,7 @@ A.submitTask = () => {
   };
   if (m.edit) {
     const t = task(m.edit);
+    if (workflowBlocksStatus(t, base.status)) return;
     if (
       !mutate(() => {
         applyPatch(t, base);
@@ -983,10 +1047,14 @@ A.clearSel = () => {
 };
 A.bulkSet = el => {
   const f = el.dataset.f;
-  let v = el.dataset.v || null;
-  const ids = [...S.ui.sel];
+  const v = el.dataset.v || null;
+  const selected = [...S.ui.sel].map(task).filter(Boolean);
   S.ui.pop = null;
-  if (mutate(() => ids.forEach(id => applyPatch(task(id), { [f]: v })))) toast(`Updated ${ids.length} task${ids.length > 1 ? 's' : ''}`);
+  if (f === 'status' && selected.some(t => workflowBlocksStatus(t, v))) {
+    render();
+    return;
+  }
+  if (mutate(() => selected.forEach(t => applyPatch(t, { [f]: v })))) toast(`Updated ${selected.length} task${selected.length > 1 ? 's' : ''}`);
 };
 A.bulkDelete = () => {
   const ids = [...S.ui.sel];
@@ -1046,6 +1114,21 @@ A.toggleCol2 = el => {
   save();
   render();
 };
+A.operationCols = el => {
+  const view = viewOf(el.dataset.key);
+  if (view.previousColumns) {
+    view.hidden = view.previousColumns.hidden;
+    view.colW = view.previousColumns.colW;
+    delete view.previousColumns;
+  } else {
+    view.previousColumns = {hidden:[...view.hidden], colW:{...view.colW}};
+    view.hidden = defaultHiddenColumns();
+    view.colW = {};
+  }
+  S.ui.pop = null;
+  save();
+  render();
+};
 A.resetCols = el => {
   viewOf(el.dataset.key).colW = {};
   S.ui.pop = null;
@@ -1090,6 +1173,7 @@ A.rmFilter = el => {
 A.clearFilters = el => {
   const v = viewOf(el.dataset.key);
   v.filters = [];
+  if(v.hub) Object.assign(v.hub,{role:el.dataset.key==='mytasks'?'assignee':'all',project:'',status:'all'});
   v.q = '';
   S.ui.pop = null;
   save();
@@ -1165,24 +1249,27 @@ A.colAdd = el => {
   S.ui.pop = null;
   A.startComposer({ dataset: { ctx: key, group: el.dataset.id, gb: JSON.stringify({ status: el.dataset.id, ...(pid ? { project: pid } : {}) }) } });
 };
-export function colTasks(key, st) {
-  const pid = projectFromKey(key);
-  return (pid ? tasksOf(pid) : allTasks()).filter(t => t.status === st);
+function takeColumnSelection(el) {
+  const menu = S.ui.pop;
+  S.ui.pop = null;
+  const tasks = menu?.ctx === 'column' && menu.id === el.dataset.id && menu.columnIds && columnPreview(menu);
+  if (!tasks?.length || S.ui.offline) {
+    render();
+    toast(S.ui.offline ? 'Çevrimiçiyken tekrar deneyin.' : 'Görevler değişti. Sütun menüsünü yeniden açın.', { kind: 'info' });
+    return [];
+  }
+  return tasks;
 }
 A.colDoneAll = el => {
-  const ts = colTasks(S.ui.pop.key, el.dataset.id);
-  S.ui.pop = null;
-  if (!ts.length) {
-    render();
-    return;
-  }
+  const ts = takeColumnSelection(el);
+  if (!ts.length || el.dataset.id === 'done') return;
   const snap = snapshot();
   if (mutate(() => ts.forEach(t => applyPatch(t, { status: 'done' }))))
-    toast(`Marked ${ts.length} tasks as done`, { action: 'Undo', onAction: () => restore(snap) });
+    toast(`${ts.length} görev tamamlandı.`, { action: 'Undo', onAction: () => restore(snap) });
 };
-A.colArchive = () => {
-  const ts = colTasks(S.ui.pop.key, 'done');
-  S.ui.pop = null;
+A.colArchive = el => {
+  const ts = takeColumnSelection(el);
+  if (!ts.length || el.dataset.id !== 'done') return;
   const snap = snapshot();
   if (
     mutate(() =>
@@ -1192,12 +1279,12 @@ A.colArchive = () => {
       }),
     )
   )
-    toast(`Archived ${ts.length} completed tasks`, { action: 'Undo', onAction: () => restore(snap) });
+    toast(`${ts.length} görev arşivlendi.`, { action: 'Undo', onAction: () => restore(snap) });
 };
 A.colSortPrio = el => {
-  const ts = colTasks(S.ui.pop.key, el.dataset.id).sort((a, b) => PR[b.priority].w - PR[a.priority].w);
+  const ts = takeColumnSelection(el).sort((a, b) => PR[b.priority].w - PR[a.priority].w);
+  if (!ts.length) return;
   const base = Math.min(...ts.map(t => t.order));
-  S.ui.pop = null;
   mutate(() => ts.forEach((t, i) => (t.order = base + i * 0.001)));
 };
 

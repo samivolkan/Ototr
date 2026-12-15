@@ -1,8 +1,9 @@
+import { withTaskTime } from '../core/task-time.js';
 /* ---------- small render helpers ---------- */
 import { TODAY, diffD, esc, parse, relDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { LB, PR, PSTAT, ST } from '../core/constants.js';
-import { D, mem, pColor } from '../core/store.js';
+import { D, isOver, mem, pColor } from '../core/store.js';
 
 export function av(id, cls = '', tip = true) {
   const m = mem(id);
@@ -49,8 +50,8 @@ export const pStatus = s => `<span class="pstatus" style="--c:${PSTAT[s].c}"><i>
 export function dueHtml(t, withIcon = true) {
   if (!t.due) return '';
   const n = diffD(parse(t.due), TODAY);
-  const cls = t.status === 'done' ? '' : n < 0 ? 'over' : n <= 1 ? 'soon' : '';
-  return `<span class="due ${cls}">${withIcon ? ic('calendar', 12) : ''}${relDate(t.due)}</span>`;
+  const cls = t.status === 'done' ? '' : isOver(t) ? 'over' : n <= 1 ? 'soon' : '';
+  return `<span class="due ${cls}">${withIcon ? ic('calendar', 12) : ''}${withTaskTime(t, relDate(t.due))}</span>`;
 }
 export function progBar(v, cls = '') {
   return `<span class="prog ${cls}" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><i style="--p:${v / 100}"></i></span>`;

@@ -1,5 +1,5 @@
 {
   "name":"ototr-kokpit-tests","private":true,"type":"module",
-  "scripts":{"test":"node --test integration.test.mjs selection.test.mjs org-routing.test.mjs agent-intake.test.mjs source-bridge.test.mjs","serve":"node local-server.mjs","browser":"node task2-browser.mjs","browser:org":"node org-routing-browser.mjs"},
+  "scripts":{"test":"node --test integration.test.mjs selection.test.mjs org-routing.test.mjs agent-intake.test.mjs source-bridge.test.mjs org-data.test.mjs org-model.test.mjs org-batch.test.mjs org-demo-dispatch.test.mjs ops-erp.test.mjs ops-metrics.test.mjs employee-fields.test.mjs","test:task-ui":"node --test --test-concurrency=1 column-scope.test.mjs date-picker.test.mjs org-page.test.mjs org-drag.test.mjs employee-entry.test.mjs org-subdepartment.test.mjs org-subdepartment-touch.test.mjs org-add-child.test.mjs task-time.test.mjs task-efficiency.test.mjs task-hub.test.mjs","serve":"node local-server.mjs","browser":"node task2-browser.mjs","browser:org":"node org-routing-browser.mjs","browser:org-access":"node org-access-browser.mjs"},
   "devDependencies":{"@electric-sql/pglite":"0.3.14","playwright":"1.56.1"}
 }

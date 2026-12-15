@@ -1,14 +1,18 @@
+import { taskDueTime } from '../core/task-time.js';
 /* ---------------- POPOVERS ---------------- */
-import { $, MOD, MONL, TODAY, WD, addD, dOff, diffD, esc, fmtDate, iso, parse } from '../core/utils.js';
+import { $, MOD, MONL, TODAY, addD, esc, fmtDate, iso, parse } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
 import { LABELS, PRIOS, PSTAT, STATUSES } from '../core/constants.js';
 import { D, S, allTasks, canSee, me, mem, pColor, proj, task, visibleProjects } from '../core/store.js';
 import { av, avStack, prIcon, stIcon } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
-import { FIELDS, viewOf } from '../shell/view-engine.js';
+import { hubMenuHtml } from '../features/task-hub.js';
+import { FIELDS, applyView, viewOf } from '../shell/view-engine.js';
 import { TCOLS } from '../views/table.js';
 import { startOfWeek } from '../views/calendar.js';
 import { ctxMenu } from './context-menu.js';
+import { isHostedDemo } from '../data/member-demo.js';
+import '../features/task-date.css';
 
 export function openPop(el, extra = {}) {
   const r = el.getBoundingClientRect();
@@ -101,23 +105,66 @@ function assigneeList(pop, selected) {
     empty: emptyBranch ? 'Bu şubede atanabilir kişi yok.' : 'Aramanıza uyan kişi yok.',
   });
 }
+const weekNames = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const dateLabel = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'full' });
+const shortDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
+
+function datePresets(p, val) {
+  const weekday = TODAY.getDay();
+  const choices = [
+    ['Bugün', TODAY],
+    ['Yarın', addD(TODAY, 1)],
+    [weekday === 0 || weekday === 6 ? 'Gelecek cuma' : 'Bu cuma', addD(TODAY, (5 - weekday + 7) % 7)],
+    ['Gelecek pazartesi', addD(TODAY, 7 - ((weekday + 6) % 7))],
+    ['Bir hafta sonra', addD(TODAY, 7)],
+    ['İki hafta sonra', addD(TODAY, 14)],
+    ['Ay sonu', new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0)],
+  ];
+  const title = p.field === 'start' ? 'Başlangıç tarihi' : p.field === 'subdue' ? 'Alt görev bitişi' : 'Bitiş tarihi';
+  return `<div class="task-date-presets">
+    <b>${title}</b>
+    ${choices.map(([label, date]) => `<button type="button" data-a="popPick" data-v="${iso(date)}" class="${iso(date)===val?'is-selected':''}" title="${dateLabel.format(date)}">
+      <span>${label}</span><span class="num">${shortDate.format(date)}</span>
+    </button>`).join('')}
+    ${val ? `<button type="button" class="task-date-clear" data-a="popPick" data-v="">${ic('calendar-x', 14)}Tarihi kaldır</button>` : ''}
+  </div>`;
+}
+
+function deadlineClock(p, val) {
+  if (!isHostedDemo || p.field !== 'due') return '';
+  const current = taskDueTime(tgt(p));
+  const time = p.dueTime ?? current;
+  return `<div class="task-clock">
+    <label for="task-due-time">${ic('clock-3', 15)} Saat</label>
+    <input type="time" lang="tr" class="input" id="task-due-time" aria-label="Bitiş saati" data-in="dueClock" data-key-enter="applyDueClock" value="${esc(time)}">
+    ${current ? `<button type="button" class="ibtn" data-a="clearDueClock" aria-label="Saati kaldır" title="Saati kaldır">${ic('x', 14)}</button>` : ''}
+    ${val ? '<button type="button" class="btn btn-sm btn-secondary" data-a="applyDueClock">Uygula</button>' : '<span>Gün seçin</span>'}
+  </div>`;
+}
+
 export function miniCal(p, val) {
   const m = parse(p.m);
   const first = new Date(m.getFullYear(), m.getMonth(), 1);
   const start = startOfWeek(first);
   const cells = Array.from({ length: 42 }, (_, i) => addD(start, i));
-  const wdn = Array.from({ length: 7 }, (_, i) => WD[(i + S.prefs.weekStart) % 7].slice(0, 2));
-  return `<div style="padding:6px 6px 2px;width:252px">
-    <div class="row" style="margin-bottom:6px"><b style="font-weight:600;font-size:13px;padding-left:4px">${MONL[m.getMonth()]} ${m.getFullYear()}</b><span class="sp"></span><button class="ibtn ibtn-xs" data-a="popMonth" data-d="-1" aria-label="Previous month">${ic('chevron-left', 14)}</button><button class="ibtn ibtn-xs" data-a="popMonth" data-d="1" aria-label="Next month">${ic('chevron-right', 14)}</button></div>
-    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:11px">${wdn.map(d => `<span class="faint" style="padding:3px 0">${d}</span>`).join('')}
-    ${cells
-      .map(d => {
+  const today = iso(TODAY);
+  return `<div class="task-date-calendar">
+    <div class="row">
+      <b aria-live="polite">${MONL[m.getMonth()]} ${m.getFullYear()}</b>
+      <span class="sp"></span>
+      <button type="button" class="ibtn" data-a="popMonth" data-d="-1" data-k="previous" aria-label="Önceki ay">${ic('chevron-left', 16)}</button>
+      <button type="button" class="ibtn" data-a="popMonth" data-d="1" data-k="next" aria-label="Sonraki ay">${ic('chevron-right', 16)}</button>
+    </div>
+    <div class="task-date-grid">
+      ${cells.slice(0, 7).map(d => `<span>${weekNames[d.getDay()]}</span>`).join('')}
+      ${cells.map(d => {
         const ds = iso(d);
-        const on = ds === val;
-        const today = diffD(d, TODAY) === 0;
-        return `<button data-a="popPick" data-v="${ds}" style="height:30px;border-radius:6px;font-size:12px;${on ? 'background:var(--accent);color:var(--on-accent);font-weight:600' : today ? 'color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent-line)' : d.getMonth() !== m.getMonth() ? 'color:var(--text-3)' : ''}" onmouseover="if(!this.style.background)this.style.background='var(--surface-2)'" onmouseout="if(this.style.background==='var(--surface-2)')this.style.background=''" aria-label="${fmtDate(ds, true)}" class="num">${d.getDate()}</button>`;
-      })
-      .join('')}</div></div>`;
+        return `<button type="button" class="num${[0,6].includes(d.getDay()) ? ' weekend' : ''}${d.getMonth() !== m.getMonth() ? ' other-month' : ''}" data-a="popPick" data-v="${ds}"
+          aria-label="${dateLabel.format(d)}" aria-pressed="${ds === val}" ${ds === today ? 'aria-current="date"' : ''}>${d.getDate()}</button>`;
+      }).join('')}
+    </div>
+    ${deadlineClock(p, val)}
+  </div>`;
 }
 export function popHtml(p) {
   let inner = '',
@@ -125,6 +172,10 @@ export function popHtml(p) {
     style = '';
   const t = ['status', 'priority', 'assignee', 'labels', 'date', 'project', 'deps', 'recur', 'estimate'].includes(p.type) ? tgt(p) : null;
   switch (p.type) {
+    case 'hub':
+      cls='task-hub-pop';
+      inner=hubMenuHtml(p);
+      break;
     case 'create':
       inner = `<div class="mh">Create</div><button class="mi" data-a="newTask">${ic('circle-check', 15)}Task<span class="r"><kbd>N</kbd></span></button><button class="mi" data-a="newProject">${ic('folder-plus', 15)}Project<span class="r"><kbd>P</kbd></span></button><button class="mi" data-a="newTeam">${ic('users', 15)}Team</button><div class="msep"></div><button class="mi" data-a="invite">${ic('user-plus', 15)}Invite member</button>`;
       style = 'width:220px';
@@ -171,7 +222,7 @@ export function popHtml(p) {
         visibleProjects()
           .filter(q => canSee(q) && q.status !== 'complete')
           .map(q => ({ id: q.id, name: q.name, html: `<span class="pdot" style="--c:${pColor(q)}"></span>`, on: t?.project === q.id })),
-        { search: 'Move to project…' },
+        { search: 'Proje ara', searchKey: assigneeSearchKey, empty: 'Proje bulunamadı' },
       );
       break;
     case 'recur':
@@ -201,14 +252,8 @@ export function popHtml(p) {
     }
     case 'date': {
       const val = p.field === 'subdue' ? t?.subtasks[p.i]?.due : t?.[p.field];
-      const q = [
-        ['Today', 0],
-        ['Tomorrow', 1],
-        ['Next week', 7 - ((TODAY.getDay() + 6) % 7)],
-        ['In 2 weeks', 14],
-      ];
-      inner = `<div class="row" style="gap:4px;padding:4px;flex-wrap:wrap">${q.map(([n, d]) => `<button class="badge" data-a="popPick" data-v="${dOff(d)}" style="cursor:pointer">${n}</button>`).join('')}${val ? `<button class="badge" data-a="popPick" data-v="" style="cursor:pointer;color:var(--red)">Clear</button>` : ''}</div><div class="msep"></div>${miniCal(p, val)}`;
-      style = 'min-width:0';
+      cls = 'task-date-pop';
+      inner = datePresets(p, val) + miniCal(p, val);
       break;
     }
     case 'pstatus': {
@@ -271,38 +316,39 @@ export function popHtml(p) {
     case 'sort': {
       const v = viewOf(p.key);
       inner =
-        `<div class="mh">Sort by</div>` +
+        `<div class="mh">Sıralama</div>` +
         [
           ['manual', 'Manual'],
           ['priority', 'Priority'],
-          ['due', 'Due date'],
+          ['due', 'Son tarih'],
           ['start', 'Start date'],
           ['title', 'Title'],
           ['status', 'Status'],
-          ['assignee', 'Assignee'],
+          ['assignee', 'Sorumlu'],
+          ['creator', 'Oluşturan'],
           ['created', 'Created'],
-          ['updated', 'Last updated'],
+          ['updated', 'Etkinlik'],
         ]
           .map(
             ([k, n]) =>
               `<button class="mi" data-a="setSort" data-key="${p.key}" data-v="${k}">${n}${v.sort.f === k ? `<span class="ck">${ic('check', 14)}</span>` : ''}</button>`,
           )
           .join('') +
-        `<div class="msep"></div><div style="padding:4px 6px"><div class="seg" style="width:100%"><button class="${v.sort.dir > 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${p.key}" data-v="1">${ic('arrow-up', 12)}Ascending</button><button class="${v.sort.dir < 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${p.key}" data-v="-1">${ic('arrow-down', 12)}Descending</button></div></div>`;
+        `<div class="msep"></div><div style="padding:4px 6px"><div class="seg" style="width:100%"><button class="${v.sort.dir > 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${p.key}" data-v="1">${ic('arrow-up', 12)}${['created', 'updated'].includes(v.sort.f) ? 'Yeni önce' : 'Artan'}</button><button class="${v.sort.dir < 0 ? 'on' : ''}" style="flex:1;justify-content:center" data-a="setSortDir" data-key="${p.key}" data-v="-1">${ic('arrow-down', 12)}${['created', 'updated'].includes(v.sort.f) ? 'Eski önce' : 'Azalan'}</button></div></div>`;
       style = 'width:240px';
       break;
     }
     case 'group': {
       const v = viewOf(p.key);
       inner =
-        `<div class="mh">Group by</div>` +
+        `<div class="mh">Gruplama</div>` +
         [
           ['status', 'Status', 'circle-dot'],
           ['priority', 'Priority', 'signal-high'],
           ['assignee', 'Assignee', 'user'],
           ['project', 'Project', 'folder'],
-          ['due', 'Due date', 'calendar'],
-          ['none', 'No grouping', 'minus'],
+          ['due', 'Son tarih', 'calendar'],
+          ['none', 'Gruplama yok', 'minus'],
         ]
           .map(
             ([k, n, i]) =>
@@ -314,14 +360,15 @@ export function popHtml(p) {
     case 'cols': {
       const v = viewOf(p.key);
       inner =
-        `<div class="mh">Visible columns</div>` +
+        `<button class="mi" data-a="operationCols" data-key="${esc(p.key)}">${ic(v.previousColumns?'undo-2':'columns-3',14)}${v.previousColumns?'Önceki sütunlara dön':'Operasyon görünümü'}</button>
+        <div class="msep"></div><div class="mh">Görünür sütunlar</div>` +
         TCOLS.filter(c => c[0] !== 'title')
           .map(
             c =>
               `<label class="mi" style="cursor:pointer"><input type="checkbox" class="check" data-a="toggleCol2" data-key="${p.key}" data-v="${c[0]}" ${v.hidden.includes(c[0]) ? '' : 'checked'}>${c[1]}</label>`,
           )
           .join('') +
-        `<div class="msep"></div><button class="mi" data-a="resetCols" data-key="${p.key}">${ic('rotate-ccw', 14)}Reset widths</button>`;
+        `<div class="msep"></div><button class="mi" data-a="resetCols" data-key="${p.key}">${ic('rotate-ccw', 14)}Genişlikleri sıfırla</button>`;
       break;
     }
     case 'filter':
@@ -346,8 +393,9 @@ export function popHtml(p) {
     }
     case 'daylist': {
       const ds = p.date;
-      const evs = D().events.filter(e => e.date === ds);
-      const ts = allTasks().filter(x => x.due === ds);
+      const hub = ['tasks','mytasks'].includes(p.key);
+      const evs = hub ? [] : D().events.filter(e => e.date === ds);
+      const ts = (hub ? applyView(allTasks(),viewOf(p.key)) : allTasks()).filter(x => x.due === ds);
       inner =
         `<div class="mh">${fmtDate(ds, true)}</div>` +
         evs
@@ -392,7 +440,8 @@ export function popHtml(p) {
       break;
   }
   if (!inner) return '';
-  return `<div class="pop floating ${cls} ${S.ui.fx.pop ? 'enter' : ''}" role="menu" style="left:${p.x}px;top:${p.y}px;${style}" data-pop-root>${inner}</div>`;
+  const role = p.type === 'date' ? 'role="dialog" aria-label="Tarih seç" translate="no"' : 'role="menu"';
+  return `<div class="pop floating ${cls} ${S.ui.fx.pop ? 'enter' : ''}" ${role} style="left:${p.x}px;top:${p.y}px;${style}" data-pop-root>${inner}</div>`;
 }
 export function filterBuilder(p) {
   const v = viewOf(p.key);
