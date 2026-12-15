@@ -23,12 +23,12 @@ export function pageSearch() {
   const r = searchAll(q);
   const cat = S.ui.searchCat;
   const cats = [
-    ['all', 'All'],
-    ['tasks', 'Tasks'],
-    ['projects', 'Projects'],
-    ['people', 'People'],
-    ['files', 'Files'],
-    ['comments', 'Comments'],
+    ['all', 'Tümü'],
+    ['tasks', 'Görevler'],
+    ['projects', 'Projeler'],
+    ['people', 'Kişiler'],
+    ['files', 'Dosyalar'],
+    ['comments', 'Yorumlar'],
   ];
   const total = Object.values(r).reduce((a, b) => a + b.length, 0);
   const sec = (k, title, html) =>
@@ -36,11 +36,11 @@ export function pageSearch() {
       ? `<section style="margin-bottom:22px"><div class="eyebrow" style="margin-bottom:6px">${title} · ${r[k].length}</div><div class="panel" style="overflow:hidden">${html}</div></section>`
       : '';
   return `<div class="page" style="max-width:860px">
-    <div class="inwrap" style="margin-bottom:14px">${ic('search', 16)}<input class="input input-lg" id="search-page-q" data-in="searchQ" placeholder="Search tasks, projects, people, files, and comments" value="${esc(q)}" style="padding-left:34px;font-size:15px" aria-label="Search"></div>
+    <div class="inwrap" style="margin-bottom:14px">${ic('search', 16)}<input class="input input-lg" id="search-page-q" data-in="searchQ" placeholder="Görev, proje, kişi, dosya veya yorum ara" value="${esc(q)}" style="padding-left:34px;font-size:15px" aria-label="Ara"></div>
     <div class="tabs" style="margin-bottom:18px">${cats.map(([k, n]) => `<button class="tab ${cat === k ? 'on' : ''}" data-a="set" data-k="searchCat" data-v="${k}">${n}<span class="cnt">${k === 'all' ? total : r[k].length}</span></button>`).join('')}</div>
     ${
       !q
-        ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="faint" style="font-size:12.5px">Recent:</span>${D()
+        ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="faint" style="font-size:12.5px">Son aramalar:</span>${D()
             .recentSearches.map(s => `<button class="badge" data-a="setSearch" data-q="${esc(s)}">${ic('history', 11)}${esc(s)}</button>`)
             .join('')}</div>`
         : total

@@ -36,7 +36,7 @@ export function renderShell() {
     <main class="main" id="main">
       ${renderTopbar()}
       ${isMemberDemo ? demoBanner() : ''}
-      ${u.offline ? `<div class="offline-bar" role="alert">${ic('wifi-off', 15)}<span><b>You're offline.</b> Changes won't be saved until your connection is back.</span><span class="sp"></span><button class="btn btn-sm btn-secondary" data-a="retryOnline">Try again</button></div>` : ''}
+      ${u.offline ? `<div class="offline-bar" role="alert">${ic('wifi-off', 15)}<span><b>Çevrim dışısınız.</b> Bağlantı gelene kadar değişiklikler kaydedilmeyecek.</span><span class="sp"></span><button class="btn btn-sm btn-secondary" data-a="retryOnline">Tekrar dene</button></div>` : ''}
       <div class="content ${u.fx.route ? 'fx-route' : ''}" id="main-content" tabindex="-1" data-keep="c:${u.route}:${u.params.id || ''}:${u.params.tab || ''}:${u.params.sec || ''}">${u.loading ? skeleton() : renderPage()}</div>
     </main>
     ${renderBottomNav()}
@@ -102,15 +102,15 @@ export function renderSidebar() {
     </div>
     <div class="side-scroll" data-keep="side">
       ${u.collapsed ? `<button class="sitem" data-a="toggleSide" data-tip="Expand sidebar" data-tip-pos="right" aria-label="Expand sidebar">${ic('panel-left', 16)}</button>` : ''}
-      ${sItem('home', 'Home', 'house')}
-      ${sItem('inbox', 'Inbox', 'inbox', { ct: unreadInbox || '', dot: true })}
-      ${sItem('mytasks', 'My Tasks', 'circle-check', { ct: myOpen || '' })}
-      ${sItem('favorites', 'Favorites', 'star')}
-      ${sItem('notifications', 'Notifications', 'bell', { ct: unreadAll || '' })}
+      ${sItem('home', 'Ana Sayfa', 'house')}
+      ${sItem('inbox', 'Gelen Kutusu', 'inbox', { ct: unreadInbox || '', dot: true })}
+      ${sItem('mytasks', 'Görevlerim', 'circle-check', { ct: myOpen || '' })}
+      ${sItem('favorites', 'Favoriler', 'star')}
+      ${sItem('notifications', 'Bildirimler', 'bell', { ct: unreadAll || '' })}
       <div class="sgroup">
-        <div class="sgroup-h">Workspace</div>
-        ${sItem('overview', 'Overview', 'layout-dashboard')}
-        ${sItem('projects', 'Projects', 'folder-kanban')}
+        <div class="sgroup-h">Çalışma alanı</div>
+        ${sItem('overview', 'Genel Bakış', 'layout-dashboard')}
+        ${sItem('projects', 'Projeler', 'folder-kanban')}
         ${sItem('tasks', 'Tasks', 'list-checks')}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('org-routing', 'Birimler arası işler', 'users', { act: 'orgRouting' })}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('agent-intake', 'Ajan ve koordinatör', 'inbox', { act: 'agentIntake' })}
@@ -118,7 +118,7 @@ export function renderSidebar() {
         ${sItem('timeline', 'Zaman çizelgesi', 'chart-gantt')}
         ${sItem('organization', 'Organizasyon', 'network')}
         ${sItem('members', 'Yetkiler', 'users')}
-        ${sItem('activity', 'Activity', 'activity')}
+        ${sItem('activity', 'Etkinlik', 'activity')}
       </div>
       <div class="sgroup" id="side-projects">
         <div class="sgroup-h"><span>Projects</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newProject" data-tip="New project  P" aria-label="New project">${ic('plus', 14)}</button></div>
