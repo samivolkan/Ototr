@@ -219,6 +219,7 @@ export function renderErpLogin() {
     <label>Parola<input name="password" type="password" autocomplete="current-password" required></label>
     <p role="alert" hidden></p>
     <button class="btn btn-primary" type="submit">Giriş yap</button>
+    <a class="btn btn-secondary" href="?demo=task">OTOTR TASK demosunu aç</a>
   </form></main>`;
   const form = app.querySelector('form');
   const submit = form.querySelector('button');

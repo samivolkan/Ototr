@@ -1,3 +1,4 @@
+body:has(#layer .modal) .task-assignment-toast { visibility: hidden; }
 @media (max-width: 730px) {
   .task-install-label { display: none; }
   .demo-persona-controls .btn { min-height: 38px; }

@@ -2,10 +2,10 @@
 import { TODAY, diffD, iso, parse, uid } from './utils.js';
 import { PCOLORS, TEAMS_SEED } from './constants.js';
 import { seed } from '../data/seed.js';
-import { isMemberDemo } from '../data/member-demo.js';
+import { isHostedDemo, isMemberDemo } from '../data/member-demo.js';
 
 export const STORE_KEY = 'gr8r.v2';
-const activeStoreKey = isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
+const activeStoreKey = isHostedDemo ? 'ototr.isler.public-task-demo.v1' : isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
 export const DEFAULT_PREFS = {
   theme: 'system',
   accent: 'indigo',

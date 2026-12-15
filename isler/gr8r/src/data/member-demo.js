@@ -1,8 +1,25 @@
 import { dOff } from '../core/utils.js';
 import { PSTAT } from '../core/constants.js';
 
-export const isMemberDemo = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
-  new URLSearchParams(location.search).get('demo') === 'uyelik';
+const demoMode = new URLSearchParams(location.search).get('demo');
+export const isHostedDemo = demoMode === 'task';
+export const isMemberDemo = isHostedDemo || (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && demoMode === 'uyelik');
+export const hostedDemoSnapshot = {
+  date: 'Örnek veri',
+  teams: [
+    ['hq','Genel Merkez','headquarters'], ['branch','Örnek Şube','branch'],
+    ['franchise','Franchise','department'], ['finance','Finans','department'], ['hr','İK','department'],
+    ['reviews','Yorum Yönetimi','department'], ['complaints','Müşteri Şikâyetleri','department'],
+  ].map(([id,name,kind])=>({id,name,kind})),
+  branches: [{id:'hq',name:'Genel Merkez'},{id:'branch',name:'Örnek Şube'}],
+  people: [
+    ['coord','Demo Koordinatörü','Admin','hq'], ['franchise','Demo Franchise Sorumlusu','Member','franchise'],
+    ['finance','Demo Finans Sorumlusu','Member','finance'], ['hr','Demo İK Sorumlusu','Member','hr'],
+    ['reviews','Demo Yorum Sorumlusu','Member','reviews'], ['complaints','Demo Şikâyet Sorumlusu','Member','complaints'],
+    ['worker','Demo Şube Çalışanı','Member','branch'], ['viewer','Demo İzleyici','Guest','branch'],
+  ].map(([id,name,role,team])=>({id:'demo-'+id,name,role,teams:[team],branchId:team==='branch'?'branch':'hq'})),
+  projects: [],
+};
 export const demoOwner = 'demo-yonetici';
 export const personTeams = person => (isMemberDemo && person.demoTeams) || (person.team ? [person.team] : []);
 

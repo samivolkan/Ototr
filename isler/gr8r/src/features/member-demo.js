@@ -1,6 +1,6 @@
 import { D, S, canManageDemo, canSee, me, mem, proj, save, teamsList, visibleProjects } from '../core/store.js';
 import { esc, uid } from '../core/utils.js';
-import { demoOwner, memberDemoData, personTeams } from '../data/member-demo.js';
+import { demoOwner, hostedDemoSnapshot, isHostedDemo, memberDemoData, personTeams } from '../data/member-demo.js';
 import { seed } from '../data/seed.js';
 import { A, IN, confirmDlg } from '../actions/actions.js';
 import { closeModal, openModal } from '../overlays/modals.js';
@@ -17,7 +17,7 @@ const editableRoles = ['Admin', 'Member', 'Guest'];
 export function demoBanner() {
   const users = D().members.filter(m => m.status === 'active');
   return `<aside class="demo-persona" aria-label="Demo oturumu">
-    <div><strong>Yönetim demosu</strong><span>Değişiklikler bu tarayıcıya kaydedilir.</span></div>
+    <div><strong>Yönetim demosu</strong><span>${isHostedDemo ? 'Örnek çalışan ve görevler · ' : ''}Değişiklikler bu tarayıcıya kaydedilir.</span></div>
     <div class="demo-persona-controls"><label for="demo-persona">Kullanıcı olarak dene</label>
       <select class="input" id="demo-persona" data-in="demoPersona">${users.map(m =>
         `<option value="${esc(m.id)}" ${m.id === D().me ? 'selected' : ''}>${esc(m.name)} · ${demoRole(m.role)}</option>`).join('')}</select>
@@ -39,6 +39,7 @@ function openPersona(id) {
 }
 
 async function loadSnapshot() {
+  if (isHostedDemo) return hostedDemoSnapshot;
   const res = await fetch('./uyelik-verisi.json', { cache: 'no-store' });
   if (!res.ok) throw Error('Yerel ekip ve proje kopyası yüklenemedi.');
   const snapshot = await res.json();
@@ -118,7 +119,7 @@ export function demoRoster() {
     (!S.ui.demoTeam || personTeams(m).includes(S.ui.demoTeam)) &&
     (!S.ui.demoProject || projectList.find(p => p.id === S.ui.demoProject)?.members.includes(m.id)));
   return `<div class="page wide demo-roster"><div class="ph"><div><h1>Üyeler</h1>
-    <p>${date} tarihli ERP kopyası · ${people} aktif üye · ${units} birim · ${projects} kayıtlı proje</p></div>
+    <p>${isHostedDemo ? 'Örnek kadro' : date + ' tarihli ERP kopyası'} · ${people} aktif üye · ${units} birim${projects ? ' · ' + projects + ' kayıtlı proje' : ''}</p></div>
     <div class="acts"><button class="btn btn-secondary" data-a="go" data-r="teams">${ic('users', 14)}Ekipler</button>
     <button class="btn btn-secondary" data-a="go" data-r="projects">${ic('folder-kanban', 14)}Projeler</button>
     ${canManageDemo() ? `<button class="btn btn-primary" data-a="invite">${ic('user-plus', 14)}Üye ekle</button>` : ''}</div></div>

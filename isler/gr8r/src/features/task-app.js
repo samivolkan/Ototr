@@ -1,18 +1,18 @@
 import { A } from '../actions/actions.js';
 import { D, S, allTasks } from '../core/store.js';
-import { isMemberDemo } from '../data/member-demo.js';
+import { isHostedDemo, isMemberDemo } from '../data/member-demo.js';
 import { openModal } from '../overlays/modals.js';
 import { toast } from '../ui/toast.js';
 import './task-app.css';
 
 let installPrompt;
 const seen = new Set();
-const seenKey = 'ototr-task-assignment-popups-v1';
+const seenKey = isHostedDemo ? 'ototr-task-demo-assignment-popups-v1' : 'ototr-task-assignment-popups-v1';
 try {
   for (const id of JSON.parse(localStorage.getItem(seenKey) || '[]')) seen.add(id);
 } catch { /* Storage can be disabled. */ }
 
-if (isMemberDemo) document.querySelector('link[rel="manifest"]').href = './demo-task.webmanifest';
+if (isMemberDemo) document.querySelector('link[rel="manifest"]').href = isHostedDemo ? './public-task-demo.webmanifest' : './demo-task.webmanifest';
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
@@ -42,7 +42,7 @@ export function notifyAssignedTasks() {
   const task = fresh.at(-1);
   const recipient = D().me;
   toast(fresh.length === 1 ? 'Yeni görev atandı · ' + task.title : fresh.length + ' yeni görev atandı', {
-    action:'Göster', ms:12000, onAction:() => {
+    action:'Göster', className:'task-assignment-toast', ms:12000, onAction:() => {
       if (D().me !== recipient) return;
       if (fresh.length === 1) A.openTask({dataset:{id:task.id}});
       else A.go({dataset:{r:'mytasks'}});
