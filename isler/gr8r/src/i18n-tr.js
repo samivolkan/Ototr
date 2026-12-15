@@ -18,6 +18,7 @@ for (const [en, tr] of Object.entries({ Task: 'Görev', Manual: 'Elle', 'Sort:':
 
 const replacements = [...words].sort((a,b)=>b[0].length-a[0].length);
 export function translateText(value) {
+  if (value.includes('OTOTR TASK')) return value;
   const text=value.trim();
   const across=text.match(/^Every task across (\d+) Projects?\.?$/i);
   if(across) return value.replace(text,`${across[1]} projedeki tüm görevler.`);

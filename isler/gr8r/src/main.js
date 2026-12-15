@@ -63,6 +63,7 @@ import { A } from './actions/actions.js';
 import { ROUTE_NAMES, render, go } from './shell/render.js';
 import { demoOwner, isMemberDemo } from './data/member-demo.js';
 import { startMemberDemo } from './features/member-demo.js';
+import { registerTaskApp } from './features/task-app.js';
 
 let workspace;
 try {
@@ -75,6 +76,7 @@ if (isMemberDemo && !workspace) {
   document.querySelector('#app').textContent = 'Yerel ekip ve proje kopyası açılamadı. Demo açılış bağlantısını kontrol edin.';
 } else if (!workspace?.authenticated && !workspace?.demo) renderErpLogin();
 else {
+  registerTaskApp();
   A.signOut = isMemberDemo ? A.demoReturn : leaveWorkspace;
   if (!workspace.demo) A.orgRouting = async () => {
     try { await (await import('./features/org-routing.js')).openOrgRouting(); }

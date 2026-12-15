@@ -9,6 +9,7 @@ import { toast } from '../ui/toast.js';
 import { av } from '../ui/helpers.js';
 import { ic } from '../core/icons.js';
 import './member-demo.css';
+import { registerDemoWorkflows } from './demo-workflows.js';
 
 export const demoRole = value => ({ Owner: 'Demo yöneticisi', Admin: 'Yönetici', Member: 'Çalışan', Guest: 'İzleyici' })[value] || 'İzleyici';
 const editableRoles = ['Admin', 'Member', 'Guest'];
@@ -20,6 +21,7 @@ export function demoBanner() {
     <div class="demo-persona-controls"><label for="demo-persona">Kullanıcı olarak dene</label>
       <select class="input" id="demo-persona" data-in="demoPersona">${users.map(m =>
         `<option value="${esc(m.id)}" ${m.id === D().me ? 'selected' : ''}>${esc(m.name)} · ${demoRole(m.role)}</option>`).join('')}</select>
+      <button class="btn btn-secondary btn-sm" data-a="demoWorkflows">Modül iş akışları</button>
       ${D().me === demoOwner ? '' : '<button class="btn btn-secondary btn-sm" data-a="demoReturn">Yöneticiye dön</button>'}
     </div></aside>`;
 }
@@ -53,6 +55,7 @@ function setDemoBranches(snapshot) {
 }
 
 export async function startMemberDemo() {
+  registerDemoWorkflows();
   try {
     const snapshot = await loadSnapshot();
     if (!D().demoSnapshot) S.data = memberDemoData(seed(), snapshot);

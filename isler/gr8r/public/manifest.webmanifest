@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "OTOTR Görev ve Proje Merkezi",
-  "short_name": "OTOTR Görevler",
+  "name": "OTOTR TASK",
+  "short_name": "OTOTR TASK",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

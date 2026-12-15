@@ -123,6 +123,8 @@ export function makeFocusable() {
     if (!el.hasAttribute('role')) el.setAttribute('role', el.dataset.a === 'go' ? 'link' : 'button');
   }
 }
+import { notifyAssignedTasks } from '../features/task-app.js';
+
 export function render() {
   applyPrefs();
   const prevOv = render._ov || {};
@@ -155,6 +157,7 @@ export function render() {
   $('#layer').innerHTML = renderLayer();
   translateTree($('#app'));
   translateTree($('#layer'));
+  notifyAssignedTasks();
   makeFocusable();
   keep.forEach(([k, t, l]) => {
     const el = document.querySelector(`[data-keep="${CSS.escape(k)}"]`);

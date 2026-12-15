@@ -1916,10 +1916,7 @@ A.wsColor = el => {
 };
 A.saveWorkspace = () => {
   const n = $('#ws-name').value.trim();
-  const u = $('#ws-url')
-    .value.trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-');
+  const u = D().ws.url;
   if (!n) {
     toast("Workspace name can't be empty", { kind: 'err' });
     return;

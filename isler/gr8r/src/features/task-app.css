@@ -1,0 +1,10 @@
+@media (max-width: 730px) {
+  .task-install-label { display: none; }
+  .demo-persona-controls .btn { min-height: 38px; }
+  .demo-persona-controls select { min-height: 38px; }
+  .demo-membership-modal :is(select, input, textarea) { font-size: 16px; }
+  .demo-membership-modal .panel-b { padding: 12px; }
+  .demo-membership-modal .btn { min-height: 40px; max-width: 100%; height: auto; white-space: normal; }
+  #toasts { left: 12px; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #toasts .toast { width: 100%; min-width: 0; }
+}

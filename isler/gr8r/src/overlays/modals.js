@@ -7,6 +7,7 @@ import { FT, av, filePrev, lbl, prPill, stPill } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
 import { teamModal } from '../features/teams.js';
 import { demoMemberModal, demoProjectMembersModal } from '../features/member-demo.js';
+import { demoWorkflowsModal } from '../features/demo-workflows.js';
 
 export function openModal(m) {
   S.ui.modalOpeners = S.ui.modalOpeners || [];
@@ -31,6 +32,14 @@ export function modalHtml(m) {
     `<div class="modal-h"><div><h2 id="mt-${m.type}">${title}</h2>${sub ? `<div class="muted" style="font-size:12.5px;margin-top:2px">${sub}</div>` : ''}</div><button class="ibtn ibtn-sm" data-a="closeModal" aria-label="Close">${ic('x', 16)}</button></div>`;
   const wrap = (cls, inner) => `<div class="modal ${cls}" role="dialog" aria-modal="true" aria-labelledby="mt-${m.type}">${inner}</div>`;
   switch (m.type) {
+    case 'installTaskApp':
+      return wrap('sm', `${H('OTOTR TASK yükle')}<div class="modal-b">
+        <p><strong>Android ve bilgisayar</strong> · Chrome veya Edge menüsünde Uygulamayı yükle ya da Ana ekrana ekle seçeneğini kullanın.</p>
+        <p><strong>iPhone</strong> · Safari’de Paylaş → Ana Ekrana Ekle seçeneğini kullanın.</p>
+        <p>OTOTR TASK ana ekrandan ayrı bir pencere olarak açılır.</p>
+      </div>`);
+    case 'demoWorkflows':
+      return wrap('demo-membership-modal', demoWorkflowsModal(H));
     case 'demoMember':
       return wrap('demo-membership-modal', demoMemberModal(m, H));
     case 'demoProjectMembers':

@@ -144,7 +144,7 @@ try {
   await erp.goto('http://127.0.0.1:43824/isler/');
   await erp.getByRole('button',{name:'Ana Sayfa'}).first().waitFor({timeout:10000});
   const pwa=await erp.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;const link=document.querySelector('link[rel="manifest"]').href;const manifest=await (await fetch(link)).json();return {scope:reg.scope,shortName:manifest.short_name,iconOk:(await fetch(new URL(manifest.icons[0].src,link))).ok}});
-  assert.match(pwa.scope,/\/isler\//);assert.equal(pwa.shortName,'OTOTR Görevler');assert.equal(pwa.iconOk,true);
+  assert.match(pwa.scope,/\/isler\//);assert.equal(pwa.shortName,'OTOTR TASK');assert.equal(pwa.iconOk,true);
   const cachePaths=await erp.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>(await (await caches.open(key)).keys()).map(request=>new URL(request.url).pathname))).then(groups=>groups.flat()));
   assert.equal(cachePaths.some(path=>path.includes('/api/')),false,'API yanıtları önbelleğe alınmamalı');
   assert.doesNotMatch(await erp.locator('body').innerText(),/Website Redesign|Tanjim Islam|Sarah Chen/,'Demo üyeleri ve demo projeleri ERP oturumunda görünmemeli');
