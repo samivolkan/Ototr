@@ -1,0 +1,64 @@
+.org-routing {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(720px, calc(100% - 24px));
+  max-height: min(85dvh, 900px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+}
+.org-routing::backdrop { background: var(--overlay); }
+.org-routing header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.org-routing h2 { font-size: 1.25rem; }
+.org-routing h3 { margin: 12px 0 2px; font-size: 1.1rem; }
+.org-body { display: grid; gap: 12px; margin-top: 16px; }
+.org-body > .btn { justify-self: start; }
+.org-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.org-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.org-list button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.org-list span { color: var(--text-2); }
+.org-report { display: grid; gap: 8px; padding: 0; list-style: none; }
+.org-report li { display: grid; gap: 4px; padding: 9px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.org-report span { color: var(--text-2); }
+.org-routing label { display: grid; gap: 4px; font-weight: 600; }
+.org-routing input, .org-routing select, .org-routing textarea {
+  min-height: 38px;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 7px 9px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.org-form { display: grid; gap: 12px; }
+.org-form .btn { justify-self: start; }
+.org-targets { min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+.org-targets legend { padding-inline: 4px; }
+.org-targets > div { max-height: 11rem; overflow: auto; }
+.org-targets label, .org-routing label.org-check { display: flex; align-items: center; gap: 8px; padding-inline: 4px; font-weight: 400; overflow-wrap: anywhere; }
+.org-targets input { flex: none; }
+.org-error { color: var(--red); margin-top: 12px; }
+.org-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.org-history { padding-left: 22px; color: var(--text-2); }
+.org-history li { margin: 8px 0; }
+.org-routing details { border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.org-routing summary { cursor: pointer; font-weight: 600; }
+.org-routing details .org-form { margin-block: 12px; }
+.org-routing details li { margin-inline-start: 22px; overflow-wrap: anywhere; }
+.org-routing :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

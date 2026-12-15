@@ -1,0 +1,199 @@
+.pop.task-date-pop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 198px;
+  width: min(490px, calc(100vw - 16px));
+  max-width: none;
+  min-width: 0;
+  max-height: calc(100dvh - 16px);
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.task-date-presets {
+  background: var(--surface-2);
+  padding: 8px;
+  border-left: 1px solid var(--border);
+  grid-column: 2;
+  grid-row: 1;
+}
+.task-date-presets b,
+.task-date-calendar b {
+  display: block;
+  font-weight: 600;
+}
+.task-date-presets b {
+  padding: 6px 8px 8px;
+}
+.task-date-presets button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 33px;
+  background: var(--surface);
+  margin-bottom: 3px;
+  border: 1px solid var(--border);
+  padding: 4px 8px;
+  font-size: var(--fs-sm);
+  text-align: left;
+  border-radius: var(--r-sm);
+}
+.task-date-presets .num {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+.task-date-presets .task-date-clear {
+  color: var(--red);
+  justify-content: flex-start;
+}
+.task-date-calendar {
+  align-self: center;
+  padding: 10px 12px;
+}
+.task-date-calendar .row {
+  padding-left: 6px;
+  gap: 4px;
+}
+.task-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 6px;
+  text-align: center;
+}
+.task-date-grid > span {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  padding-block: 4px;
+}
+.task-date-grid button {
+  min-height: 34px;
+  font-size: var(--fs-sm);
+  border-radius: var(--r-sm);
+}
+.task-date-grid .other-month {
+  color: var(--text-3);
+}
+.task-date-presets button:hover,
+.task-date-grid button:hover {
+  background: var(--accent-soft);
+}
+.task-date-presets button.is-selected,
+.task-date-presets button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+.task-date-grid button.weekend:not([aria-pressed='true'], [aria-current='date'], .other-month) {
+  color: var(--red);
+}
+.task-date-grid button.num {
+  border-radius: 50%;
+}
+.task-date-grid [aria-current='date'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.task-date-grid button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+@media (max-width: 490px) {
+  .pop.task-date-pop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .task-date-presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1;
+    border-left: 0;
+    border-bottom: 1px solid var(--border);
+    gap: 2px 6px;
+  }
+  .task-date-presets b {
+    grid-column: 1 / -1;
+    padding: 3px 5px;
+  }
+  .task-date-presets button {
+    min-height: 38px;
+    padding: 4px 5px;
+    background: var(--surface);
+  }
+  .task-date-calendar .ibtn {
+    width: 36px;
+    height: 36px;
+  }
+  .task-date-grid button {
+    min-height: 36px;
+  }
+}
+.task-clock {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 9px 1px 0;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.task-clock label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.task-clock label svg {
+  color: var(--accent);
+}
+.task-clock input {
+  width: auto;
+  min-width: 0;
+  flex: 1;
+  padding-inline: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.task-clock > span {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.task-clock .ibtn {
+  flex-shrink: 0;
+}
+.task-clock .btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+.task-clock .btn:hover {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+@media (max-width: 490px) {
+  .task-clock :is(button, input) {
+    min-height: 36px;
+  }
+}
+
+/* The compact list column is only 104 px wide. Keep a timed deadline on two lines. */
+.pillbtn[data-field='due'] time {
+  margin-inline-start: 5px;
+  font-weight: 500;
+}
+.c-due .pillbtn:has(time) {
+  height: auto;
+  text-align: left;
+  padding-inline: 2px;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+}
+.c-due .pillbtn:has(time) svg {
+  display: none;
+}
+.c-due .pillbtn time {
+  display: block;
+  margin-inline-start: 0;
+}

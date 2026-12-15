@@ -1,0 +1,548 @@
+:root {
+  --task-header-bg: linear-gradient(111deg, #102e53, #144674 70%, #155781);
+}
+/* Keep the project toolbar and its navigation in one row whenever there is room. */
+.task-hub {
+  container: taskspace / inline-size;
+  min-width: 0;
+}
+.page.flush > .ph.th-head {
+  --glass: #ffffff16;
+  --rim: #ffffff38;
+  flex: none;
+  display: block;
+  background: var(--task-header-bg);
+  color: white;
+  padding: 18px clamp(14px, 1.45vw, 27px) 12px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.th-head
+  :where(
+    .th-top,
+    .th-bottom,
+    .th-create,
+    .th-query,
+    .th-links,
+    .th-search,
+    .th-state,
+    .th-views,
+    .th-shortcuts,
+    .th-tools,
+    button
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.th-head :where(button) {
+  border-radius: 7px;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 10px;
+  font-weight: 500;
+  flex: none;
+}
+.th-head :where(button:hover, button[aria-expanded='true']) {
+  background: #ffffff20;
+}
+.th-head :where(button, input):focus-visible {
+  outline: 2px solid #71e0ff;
+  outline-offset: 1px;
+}
+.th-top {
+  gap: 13px;
+}
+.th-head h1 {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  letter-spacing: -0.5px;
+  margin-right: 4px;
+}
+.th-create {
+  gap: 0;
+  background: #108558;
+  color: white;
+  border-radius: 9px;
+  box-shadow: 0 2px 6px #04203936;
+}
+.th-create button {
+  height: 37px;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  padding-inline: 13px;
+}
+.th-create .th-menu {
+  padding: 0 8px;
+  border-radius: 0 9px 9px 0;
+  border-left: 1px solid #ffffff52;
+}
+.th-query {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  margin-right: auto;
+  max-width: 870px;
+}
+.th-menu.th-role,
+.th-menu.th-project,
+.th-search,
+.th-links button,
+.th-head .te-trigger {
+  height: 37px;
+  border-radius: 9px;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  color: white;
+}
+.th-head :is(.th-menu.th-role, .th-menu.th-project, .th-links button, .te-trigger):is(:hover, [aria-expanded='true']) {
+  background: #ffffff2e;
+}
+.th-head .te-trigger b,
+.th-head .te-trigger .te-ring {
+  color: #9af3d1;
+}
+.th-head .te-trigger .te-ring {
+  --blue: #9af3d1;
+}
+.th-role b,
+.th-quick b,
+.th-tool b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1;
+  color: #113e66;
+  background: #d9f2ff;
+  font-variant-numeric: tabular-nums;
+}
+.th-role b {
+  color: white;
+  background: #d54237;
+}
+.th-project {
+  min-width: 0;
+  max-width: 155px;
+}
+.th-project.active {
+  background: #e1f6ff !important;
+  color: #084475 !important;
+}
+.th-search {
+  flex: 1;
+  min-width: 0;
+  gap: 7px;
+  background: #06193442;
+  padding: 3px 10px 3px 4px;
+}
+.th-search:focus-within {
+  border-color: #85d8ff;
+  box-shadow: 0 0 0 2px #83d1ff38;
+}
+.th-search input[type='search'] {
+  color: white;
+  outline: none;
+  padding: 1px 0;
+  min-width: 32px;
+  flex: 1;
+  width: 0;
+  font-size: 13px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  appearance: auto;
+}
+.th-search input::placeholder {
+  color: #c1d5e8;
+}
+.th-search input[type='search']::-webkit-search-cancel-button {
+  filter: brightness(0) invert(1);
+  cursor: pointer;
+}
+.th-search > svg {
+  color: #b6d9ed;
+  flex: none;
+}
+.th-state {
+  gap: 0;
+  border-radius: 6px;
+  background: #ffffff1b;
+  max-width: 68%;
+  overflow: hidden;
+}
+.th-state button {
+  min-height: 27px;
+  gap: 4px;
+  font-size: 12.5px;
+  padding-inline: 8px;
+}
+.th-state.active {
+  background: #d9efff;
+  color: #094573;
+}
+.th-state.active button:first-child {
+  padding-right: 3px;
+}
+.th-state.active button:last-child {
+  padding: 0 6px;
+  border-left: 1px solid #10599525;
+  border-radius: 0;
+}
+.th-state.active button:hover {
+  background: #b6e0fa;
+}
+.th-links {
+  gap: 5px;
+}
+.th-bottom {
+  margin-top: 14px;
+  gap: 10px;
+}
+.th-views {
+  border-radius: 8px;
+  background: #061e3b54;
+  gap: 0;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.th-views button {
+  gap: 6px;
+  color: #deecfa;
+  min-height: 30px;
+  padding-inline: 10px;
+}
+.th-views button[aria-pressed='true'] {
+  background: white;
+  color: #103f6c;
+  box-shadow: 0 1px 4px #0d284645;
+  font-weight: 600;
+}
+.th-views button[aria-pressed='true'] svg {
+  color: #1479ba;
+}
+.th-tools {
+  gap: 2px;
+  margin-left: auto;
+}
+.th-tools button,
+.th-shortcuts button {
+  gap: 6px;
+  color: #f1f8ff;
+  padding: 0 8px;
+  min-height: 32px;
+}
+.th-shortcuts {
+  gap: 2px;
+}
+.th-quick[aria-pressed='true'] {
+  background: #ffffff2e;
+}
+.th-quick.th-late b {
+  background: #ffe2de;
+  color: #aa291b;
+}
+.th-comments b {
+  background: #c6f3db;
+  color: #066441;
+}
+.pop.task-hub-pop {
+  width: min(283px, calc(100vw - 16px));
+  max-height: min(438px, 68dvh);
+  overflow: auto;
+  padding: 7px;
+  border-radius: 13px;
+}
+.task-hub-pop .mi {
+  min-height: 36px;
+  gap: 9px;
+  align-items: center;
+  font-size: 13px;
+}
+.task-hub-pop .mi[aria-checked='true'] {
+  background: var(--accent-soft, #e9f5ff);
+  color: var(--accent);
+}
+.task-hub-pop .mi .r {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.task-hub-pop .mi .pdot {
+  margin-inline: 4px;
+}
+.task-hub .th-gantt {
+  height: auto;
+  flex-wrap: wrap;
+  padding-block: 5px;
+  min-height: 40px;
+}
+.task-hub .tbl-wrap {
+  background: var(--surface);
+}
+.task-hub .tbl thead th {
+  color: var(--text-2);
+}
+.task-hub .tbl tbody tr[data-id] td {
+  height: 54px;
+}
+.main:has(.task-hub, .org-page, .op-desk) .demo-persona {
+  padding-block: 6px;
+}
+@container taskspace (max-width:1320px) {
+  .th-head .th-links button {
+    width: 35px;
+    padding: 0;
+  }
+  .th-links button span {
+    display: none;
+  }
+  .th-head .th-top {
+    gap: 9px;
+  }
+  .th-head .th-tools button span {
+    display: none;
+  }
+  .th-tools button {
+    width: 33px;
+    padding: 0;
+  }
+  .th-project {
+    max-width: 125px;
+  }
+}
+@container taskspace (max-width:1060px) {
+  .th-views button svg {
+    display: none;
+  }
+  .th-top {
+    flex-wrap: wrap;
+  }
+  .th-head .th-query {
+    order: 5;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .th-top .te-trigger {
+    margin-left: auto;
+  }
+  .th-head .th-links button {
+    width: auto;
+    padding-inline: 10px;
+  }
+  .th-links button span {
+    display: block;
+  }
+  .th-bottom {
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .th-views button {
+    padding-inline: 8px;
+  }
+  .th-head .th-shortcuts .th-comments {
+    display: none;
+  }
+}
+@container taskspace (max-width:765px) {
+  .th-head .th-links button {
+    width: 33px;
+    padding: 0;
+  }
+  .th-links button span {
+    display: none;
+  }
+  .th-head .th-top {
+    gap: 6px;
+  }
+  .th-head h1 {
+    font-size: 19px;
+  }
+  .th-head .th-views {
+    overflow: auto;
+    scrollbar-width: none;
+    flex: 1;
+    justify-content: space-between;
+  }
+  .th-head .th-shortcuts {
+    display: none;
+  }
+  .th-tools button {
+    padding: 0;
+    width: 30px;
+  }
+  .th-create button {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  .th-views button {
+    font-size: 12px;
+    min-height: 33px;
+  }
+}
+@container taskspace (max-width:570px) {
+  .task-hub.page.flush > .ph.th-head {
+    padding: 10px 12px 9px;
+  }
+  .th-top .th-links {
+    display: none;
+  }
+  .th-head .th-create button {
+    height: 34px;
+  }
+  .th-top .te-trigger {
+    min-height: 34px;
+    height: 34px;
+    font-size: 12px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .th-query {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+  }
+  .th-query .th-menu.th-project {
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+  .th-query .th-menu.th-project > svg:last-child {
+    margin-left: auto;
+  }
+  .th-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .th-bottom {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .th-head .th-views {
+    flex-basis: 100%;
+  }
+  .th-views button {
+    padding-inline: 7px;
+  }
+  .th-head .th-shortcuts {
+    display: flex;
+  }
+  .th-head .th-shortcuts button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .th-head .th-shortcuts .th-comments {
+    display: flex;
+    font-size: 0;
+    gap: 3px;
+  }
+  .th-head .th-tools button {
+    width: 34px;
+  }
+  .task-hub .th-gantt small {
+    display: none;
+  }
+}
+@container taskspace (max-width:371px) {
+  .th-head h1 {
+    font-size: 16px;
+    margin: 0;
+  }
+  .th-create button > svg {
+    display: none;
+  }
+  .th-create .th-menu > svg {
+    display: block;
+  }
+  .th-head .th-role,
+  .th-head .th-project {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .th-head .te-trigger .te-ring {
+    display: none;
+  }
+  .th-head .th-shortcuts .th-comments {
+    display: none;
+  }
+  .th-views button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .main:has(.task-hub, .org-page, .op-desk) .demo-persona {
+    gap: 0;
+    padding: 5px 12px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .main:has(.task-hub, .org-page, .op-desk) .demo-persona-controls {
+    justify-content: end;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .main:has(.task-hub, .org-page, .op-desk) .demo-persona-controls label,
+  .main:has(.task-hub, .org-page, .op-desk) .demo-persona > div > span {
+    display: none;
+  }
+  .main:has(.task-hub, .org-page, .op-desk) .demo-persona strong {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .main:has(.task-hub, .org-page, .op-desk) .demo-persona-controls select {
+    flex: 0 1 174px;
+    font-size: 11px;
+    height: 29px;
+  }
+  .main:has(.task-hub, .org-page, .op-desk) .demo-persona-controls button {
+    display: none;
+  }
+  .task-hub .chipsbar {
+    flex: none;
+    max-height: 85px;
+    overflow: auto;
+  }
+}
+@media (max-height: 615px) {
+  .task-hub.page.flush {
+    height: auto;
+    min-height: 100%;
+  }
+  .task-hub .task-mobile-table,
+  .task-hub .tbl-wrap,
+  .task-hub .list-wrap {
+    min-height: 340px;
+  }
+}
+.th-activity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.th-activity > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  border-radius: 20px;
+  background: #0d789e;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+}
+.th-activity > button:hover {
+  background: #064965;
+}
+.th-activity:has(button) .task-date .faint {
+  white-space: normal;
+  text-align: left;
+}
