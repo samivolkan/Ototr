@@ -1,10 +1,72 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { actors } from './fixture.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('playwright');
-const adminToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:'10000000-0000-0000-0000-000000000001',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
-const workerToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:'10000000-0000-0000-0000-000000000002',exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
+const adminToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:actors.admin,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
+const workerToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:actors.worker,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
 const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
 const errors=[];
+async function verifyTaskLifecycle(page, name) {
+  const task = page.locator('[data-a="openTask"]').filter({ hasText: name }).first();
+  const id = await task.getAttribute('data-id');
+  const dataFromServer = async () => {
+    const response = await page.request.get('http://127.0.0.1:43824/api/workspace', {
+      headers: { Authorization: 'Bearer ' + adminToken, 'X-Kokpit-Request': '1' },
+    });
+    assert.equal(response.status(), 200);
+    return (await response.json()).data.tasks.find(item => item.id === id);
+  };
+  const save = async action => {
+    const pending = page.waitForResponse(response => response.url().endsWith('/api/workspace') && response.request().method() === 'PUT');
+    await action();
+    const response = await pending;
+    assert.equal(response.status(), 200, response.ok() ? undefined : await response.text());
+  };
+  const openArchive = () => page.locator('.sitem[data-r="archive"]').click();
+  const archived = page.locator('.content .mini').filter({ hasText: name });
+  const drawer = page.locator('.drawer');
+  const choose = async (field, value) => {
+    await drawer.locator('[data-pop="' + field + '"]').click();
+    if (field === 'assignee') {
+      const branch = page.getByLabel('Şube', { exact: true });
+      await branch.selectOption({ label: 'Genel Merkez' });
+      await page.getByText('Bu şubede atanabilir kişi yok.', { exact: true }).waitFor();
+      await branch.selectOption({ label: 'Test Bursa Şubesi' });
+      await page.getByRole('textbox', { name: 'Kişi ara' }).fill('calisan');
+      assert.equal(await page.locator('[data-pop-root] [data-a="popPick"]').count(), 1);
+    }
+    await save(() => page.locator('[data-pop-root] [data-a="popPick"][data-v="' + value + '"]').click());
+  };
+  const archive = async () => {
+    await task.click();
+    await drawer.locator('[data-a="ctxBtn"][data-ctx="task"]').click();
+    await save(() => page.locator('[data-a="archiveTask"]').click());
+    assert.equal((await dataFromServer()).archived, true);
+    await openArchive();
+    await archived.waitFor();
+  };
+  await task.click();
+  await choose('assignee', actors.worker);
+  assert.equal((await dataFromServer()).assignee, actors.worker);
+  await choose('status', 'progress');
+  assert.equal((await dataFromServer()).status, 'progress');
+  await drawer.locator('#d-sub').fill('Arşiv testi için kontrol adımı');
+  await save(() => drawer.locator('#d-sub').press('Enter'));
+  assert.ok((await dataFromServer()).subtasks.some(item => item.title === 'Arşiv testi için kontrol adımı'));
+  await drawer.locator('[data-a="closeDrawer"]').click();
+  await archive();
+  await save(() => archived.locator('[data-a="restoreTask"]').click());
+  assert.equal((await dataFromServer()).archived, false);
+  await page.locator('.sitem[data-r="tasks"]').click();
+  await archive();
+  await archived.locator('[data-a="purgeTask"]').click();
+  await save(() => page.getByRole('dialog').locator('[data-a="confirmOk"]').click());
+  assert.equal(await dataFromServer(), undefined);
+  await archived.waitFor({ state: 'detached' });
+  await page.reload();
+  await openArchive();
+  assert.equal(await archived.count(), 0);
+}
 try {
   const demo=await browser.newPage({viewport:{width:1440,height:950}});
   demo.on('pageerror',e=>errors.push(e.message));
@@ -133,6 +195,12 @@ try {
   await worker.evaluate(()=>window.dispatchEvent(new Event('online')));
   await worker.waitForFunction(()=>document.body.innerText.includes('TASK2 ERP ortak kayıt'),undefined,{timeout:5000});
   await worker.close();
+  await erp.locator('.sitem[data-r="tasks"]').click();
+  await verifyTaskLifecycle(erp, 'TASK2 ERP ortak kayıt');
+  await erp.locator('.sitem[data-r="inbox"]').click();
+  await erp.getByText(/Otomatik bildirimler bu çalışma alanında etkin değil/).waitFor();
+  await erp.getByRole('button', { name: 'Görevlerim’i aç' }).click();
+  await erp.getByRole('heading', { name: 'Görevlerim', exact: true }).waitFor();
   assert.deepEqual(errors,[]);
-  console.log('PASS: Turkish workspace navigation, demo task create/reload, ERP session auto-entry, server workspace save/reload, no localStorage task records, no browser errors.');
+  console.log('PASS: Turkish workspace navigation, demo task create/reload, ERP session auto-entry, server workspace save/reload, task archive/restore/permanent deletion, no localStorage task records, no browser errors.');
 } finally { await browser.close(); }

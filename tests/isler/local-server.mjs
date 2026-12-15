@@ -21,6 +21,15 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/task-merkezi-v2/js/runtime-config.js'){
       res.setHeader('Content-Type','text/javascript');res.end(`window.OTOTR_SUPABASE_CONFIG={url:'${origin}',publishableKey:'local-public',islerApi:'${origin}/api'};`);return;
     }
+    if (url.pathname === '/rest/v1/branches' && req.method === 'GET') {
+      const actor = actorFor(req.headers.authorization || '');
+      const current = actor === 'other'
+        ? { id: '20000000-0000-0000-0000-000000000002', name: 'Test Ankara Şubesi' }
+        : { id: '20000000-0000-0000-0000-000000000001', name: 'Test Bursa Şubesi' };
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(actor && actor !== 'inactive' ? [current] : []));
+      return;
+    }
     if(url.pathname.startsWith('/auth/v1/')){
       const actor=(req.headers.authorization||'').slice(7);
       if(url.pathname.endsWith('/logout')){res.writeHead(204);res.end();return}

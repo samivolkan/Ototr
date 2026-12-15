@@ -5,6 +5,7 @@ import { D, S, commentsOf, mem, pColor, proj, task } from '../core/store.js';
 import { av, empty, fmtComment } from '../ui/helpers.js';
 import { cellAssignee, cellDue, cellPrio, cellStatus } from '../components/task-list.js';
 import { commentHtml } from '../overlays/drawer.js';
+import { isMemberDemo } from '../data/member-demo.js';
 
 export function pageInbox() {
   const cats = [
@@ -22,6 +23,11 @@ export function pageInbox() {
   ns = ns.filter(n => cat === 'all' || n.type === cat);
   if (S.ui.inboxUnread) ns = ns.filter(n => !n.read);
   const sel = D().notifs.find(n => n.id === S.ui.inboxSel) || null;
+  const task2Workspace = isMemberDemo || !new URLSearchParams(location.search).has('demo');
+  const emptyInbox = task2Workspace
+    ? empty('inbox', 'Gelen Kutusu boş', 'Otomatik bildirimler bu çalışma alanında etkin değil. Size atanan işleri Görevlerim’de izleyebilirsiniz.',
+      '<button class="btn btn-secondary btn-sm" data-a="go" data-r="mytasks">Görevlerim’i aç</button>', 'sm')
+    : empty('inbox', "You're all caught up.", S.ui.inboxUnread ? 'No unread notifications in this category.' : 'New mentions, assignments, and comments will show up here.', '', 'sm');
   return `<div class="page flush">
     <div style="display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);flex:1;min-height:0" class="inbox-grid">
       <style>@media(max-width:900px){.inbox-grid{grid-template-columns:minmax(0,1fr)!important}.inbox-prev{display:${sel ? 'flex' : 'none'}!important;position:fixed;inset:0;z-index:48;background:var(--surface)}}</style>
@@ -31,7 +37,7 @@ export function pageInbox() {
           <button class="ibtn ibtn-sm" data-a="markAllRead" data-tip="Mark all as read" aria-label="Mark all as read">${ic('check-check', 15)}</button></div>
         <div class="tabs inbox-tabs" role="tablist">${cats.map(([k, n]) => `<button role="tab" class="tab ${cat === k ? 'on' : ''}" data-a="set" data-k="inboxCat" data-v="${k}">${n}${count(k) ? `<span class="cnt">${count(k)}</span>` : ''}</button>`).join('')}</div>
         <div class="inbox-list" data-keep="inbox-list">
-          ${ns.length ? ns.map(n => inboxItem(n, sel && sel.id === n.id)).join('') : empty('inbox', "You're all caught up.", S.ui.inboxUnread ? 'No unread notifications in this category.' : 'New mentions, assignments, and comments will show up here.', '', 'sm')}
+          ${ns.length ? ns.map(n => inboxItem(n, sel && sel.id === n.id)).join('') : emptyInbox}
         </div>
       </div>
       <div class="inbox-prev" style="display:flex;flex-direction:column;min-height:0;overflow-y:auto">${sel ? inboxPreview(sel) : `<div class="fullstate"><div class="box"><div class="empty-state" style="padding:0"><div class="glyph">${ic('mail-open', 20)}</div><h2 class="es-h">Select a notification</h2><p>Read the conversation and reply without leaving your inbox.</p></div></div></div>`}</div>

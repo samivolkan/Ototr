@@ -503,6 +503,12 @@
   font-size: var(--fs);
   padding: 0 4px;
 }
+.pop.assignment-pop { width: min(300px, calc(100vw - 16px)); }
+.assignment-pop .pin { position: sticky; top: -4px; background: var(--surface); z-index: 1; }
+.assignment-pop #assignee-branch { margin: 4px 0 8px; height: 32px; }
+.assignee-branch-label { color: var(--text-2); font-size: 12px; }
+.assignment-pop .mi { height: auto; min-height: 32px; padding-block: 4px; }
+.assignee-branch-name { display: block; color: var(--text-2); font-size: 11px; }
 .mi {
   display: flex;
   align-items: center;

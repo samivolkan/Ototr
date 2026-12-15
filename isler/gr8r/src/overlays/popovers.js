@@ -66,11 +66,40 @@ export function closePop() {
 export function tgt(p) {
   return p.id === '__form' ? S.ui.form : task(p.id);
 }
+const assigneeSearchKey = value => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{Mn}/gu, '').replaceAll('ı', 'i');
+
 export function popList(items, opt = {}) {
-  const q = (S.ui.pop.q || '').toLowerCase();
-  const list = items.filter(it => !q || it.name.toLowerCase().includes(q));
-  return `${opt.search ? `<div class="pin"><input data-pop-q data-in="popQ" id="pop-q" placeholder="${opt.search}" value="${esc(S.ui.pop.q || '')}" aria-label="${opt.search}"></div>` : ''}
-    ${list.map(it => `<button class="mi" data-a="${it.act || 'popPick'}" data-v="${esc(it.id)}" role="menuitemradio" aria-checked="${!!it.on}">${it.html || ''}<span class="trunc">${esc(it.name)}</span>${it.kbd ? `<span class="r"><kbd>${it.kbd}</kbd></span>` : ''}${it.on ? `<span class="ck">${ic('check', 14)}</span>` : ''}</button>`).join('') || `<div class="mi faint" style="cursor:default">No matches</div>`}`;
+  const searchKey = opt.searchKey || (value => value.toLowerCase());
+  const q = searchKey(S.ui.pop.q || '');
+  const list = items.filter(it => !q || searchKey(it.name).includes(q));
+  return `${opt.search ? `<div class="pin">${opt.filter || ''}<input data-pop-q data-in="popQ" id="pop-q" placeholder="${opt.search}" value="${esc(S.ui.pop.q || '')}" aria-label="${opt.search}"></div>` : ''}
+    ${list.map(it => `<button class="mi" data-a="${it.act || 'popPick'}" data-v="${esc(it.id)}" role="menuitemradio" aria-checked="${!!it.on}">${it.html || ''}<span class="trunc">${esc(it.name)}${it.branch ? `<small class="trunc assignee-branch-name">${esc(it.branch)}</small>` : ''}</span>${it.kbd ? `<span class="r"><kbd>${it.kbd}</kbd></span>` : ''}${it.on ? `<span class="ck">${ic('check', 14)}</span>` : ''}</button>`).join('') || `<div class="mi faint" style="cursor:default">${opt.empty || 'No matches'}</div>`}`;
+}
+
+function assigneeList(pop, selected) {
+  const branches = new Map((S.ui.assigneeBranches || []).map(branch => [branch.id, branch.name]));
+  const unknown = '__unknown__';
+  const contacts = D().members.filter(person => person.status !== 'deactivated').map(person => ({
+    id: person.id,
+    name: person.name + (person.id === D().me ? ' (Siz)' : ''),
+    html: av(person.id, 'sm', false),
+    branchId: person.branchId || S.ui.assigneeScope || unknown,
+    on: selected === person.id,
+  }));
+  if (contacts.some(person => person.branchId === unknown)) branches.set(unknown, 'Şubesi belirtilmemiş');
+  const people = contacts.filter(person => !pop.branch || pop.branch === person.branchId)
+    .map(person => ({ ...person, branch: branches.get(person.branchId) }));
+  const filter = `<label for="assignee-branch" class="assignee-branch-label">Şube</label>
+    <select class="input" id="assignee-branch" data-in="assigneeBranch">
+      <option value="">Tüm şubeler</option>${Array.from(branches, ([id, name]) =>
+        `<option value="${esc(id)}" ${pop.branch === id ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+    </select>`;
+  const unassigned = { id: '', name: 'Atanmamış', html: av(null, 'sm', false), on: !selected };
+  const emptyBranch = pop.branch && people.length === 0;
+  return popList(emptyBranch ? [] : [unassigned, ...people], {
+    search: 'Kişi ara', filter, searchKey: assigneeSearchKey,
+    empty: emptyBranch ? 'Bu şubede atanabilir kişi yok.' : 'Aramanıza uyan kişi yok.',
+  });
 }
 export function miniCal(p, val) {
   const m = parse(p.m);
@@ -122,15 +151,8 @@ export function popHtml(p) {
       inner = popList(PRIOS.map(x => ({ id: x.id, name: x.name, html: prIcon(x.id), on: t?.priority === x.id })));
       break;
     case 'assignee':
-      inner = popList(
-        [
-          { id: '', name: 'Unassigned', html: av(null, 'sm', false), on: !t?.assignee },
-          ...D()
-            .members.filter(m => m.status !== 'deactivated')
-            .map(m => ({ id: m.id, name: m.name + (m.id === D().me ? ' (you)' : ''), html: av(m.id, 'sm', false), on: t?.assignee === m.id })),
-        ],
-        { search: 'Assign to…' },
-      );
+      inner = assigneeList(p, t?.assignee);
+      cls = 'assignment-pop';
       break;
     case 'labels':
       inner = popList(

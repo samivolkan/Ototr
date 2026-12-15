@@ -25,7 +25,7 @@ document.addEventListener('keydown', e => {
   }
   // Keep Tab inside whichever surface is modal right now.
   if (e.key === 'Tab') {
-    const box = pl ? $('.palette') : S.ui.modals.length ? $$('.modal').pop() : S.ui.drawer && S.ui.drawerFull ? $('.drawer') : null;
+    const box = pl ? $('.palette') : S.ui.pop?.type === 'assignee' ? $('.assignment-pop') : S.ui.modals.length ? $$('.modal').pop() : S.ui.drawer && S.ui.drawerFull ? $('.drawer') : null;
     if (box && !pl) {
       const f = [
         ...box.querySelectorAll(
@@ -48,7 +48,7 @@ document.addEventListener('keydown', e => {
     }
   }
   // Arrow keys move through open menus and pickers.
-  if (S.ui.pop && !pl && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) {
+  if (S.ui.pop && !pl && !t.matches?.('select') && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) {
     const items = $$('.pop.floating .mi:not(:disabled), .pop.floating .valbtn, .pop.floating [data-a="popPick"]').filter(x => x.offsetParent !== null);
     if (items.length) {
       e.preventDefault();

@@ -365,6 +365,12 @@ IN.popQ = el => {
     render();
   }
 };
+IN.assigneeBranch = el => {
+  if (S.ui.pop?.type !== 'assignee') return;
+  S.ui.pop.branch = el.value;
+  S.ui.pop.q = '';
+  render();
+};
 export const ctxTo = type => () => {
   S.ui.pop = { ...S.ui.pop, type, q: '' };
   if (type === 'date') S.ui.pop.m = iso(TODAY);

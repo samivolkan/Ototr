@@ -39,6 +39,7 @@ export function memberDemoData(base, snapshot) {
   const ws = { name: 'OTOTR Görev Takip', url: 'ototr-gorevler', c: '#1D1C1A', brand: true };
   return { ...base, ws, workspaces: [{ ...ws, id: 'w1', plan: 'Team' }], me: demoOwner, members, teams, projects,
     projOrder: projects.map(p => p.id), tasks, activity: [], comments: [], files: [], events: [], notifs: [], savedViews: [],
+    demoBranches: snapshot.branches || [],
     recentSearches: [], sessions: [], invoices: [], demoSnapshot: { date: snapshot.date, people: people.length, units: teams.length,
       projects: snapshot.projects.length } };
 }

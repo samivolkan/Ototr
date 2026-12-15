@@ -96,6 +96,7 @@ export async function startWorkspace() {
   if (demo) return { demo: true };
   const [workspace, userResult] = await Promise.all([request('GET'), request('GET', undefined, 'users')]);
   const identity = workspace.identity;
+  await loadAssigneeBranches(identity.scope);
   const users = Array.isArray(userResult) ? userResult : [{ id: identity.id, name: identity.name }];
   const hasWorkspace = Number(workspace.version || 0) > 0 && workspace.data?.tasks && workspace.data?.projects && workspace.data?.members;
   let stored = hasWorkspace ? workspace.data : freshWorkspace(identity, users);
@@ -129,26 +130,62 @@ export async function startWorkspace() {
   return { authenticated: true, identity };
 }
 
+async function loadAssigneeBranches(scope) {
+  const headquarters = { id: 'hq', name: 'Genel Merkez' };
+  const current = scope === 'hq' ? headquarters : { id: scope, name: 'Mevcut şube' };
+  S.ui.assigneeScope = scope;
+  S.ui.assigneeBranches = [current];
+  try {
+    const { data } = await client.from('branches').select('id,name').eq('is_active', true).order('name')
+      .abortSignal(AbortSignal.timeout(4000));
+    if (!data) return;
+    S.ui.assigneeBranches = [headquarters, ...data];
+    if (!S.ui.assigneeBranches.some(branch => branch.id === scope)) S.ui.assigneeBranches.push(current);
+  } catch {
+    // Kişi listesi kendi ERP kapsamıyla çalışmaya devam eder.
+  }
+}
+
 export function markWorkspaceClean() {
   lastSnapshot = currentSnapshot();
 }
 
+function applyWorkspaceSaveFields(data, saved) {
+  for (const [key, fields] of [['tasks', ['creator']], ['comments', ['by', 'at']], ['activity', ['by', 'at']]]) {
+    const records = new Map((saved[key] || []).map(record => [record.id, record]));
+    for (const record of data[key] || []) {
+      const stored = records.get(record.id);
+      if (stored) for (const field of fields) record[field] = stored[field];
+    }
+  }
+}
+
 function persist() {
   if (!session || new URLSearchParams(location.search).has('demo')) return;
-  const snapshot = currentSnapshot();
-  if (snapshot === lastSnapshot) return;
   dirty = true;
   chain = chain.then(async () => {
+    const snapshot = currentSnapshot();
+    if (snapshot === lastSnapshot) {
+      dirty = false;
+      return;
+    }
     saving = true;
-    const values = JSON.parse(snapshot);
-    values.data.tasks.forEach(task => { task.desc = sanitizeHtml(task.desc); });
-    values.data._task2 = { prefs: values.prefs, views: values.views, collapsed: values.collapsed };
-    const result = await request('PUT', { data: values.data, version });
-    version = Number(result.version);
-    lastSnapshot = snapshot;
-    if (currentSnapshot() === snapshot) dirty = false;
-    else persist();
-  }).catch(error => window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.message }))).finally(() => { saving = false; });
+    try {
+      const values = JSON.parse(snapshot);
+      const data = { ...values.data, tasks: values.data.tasks.map(task => ({ ...task, desc: sanitizeHtml(task.desc) })),
+        _task2: { prefs: values.prefs, views: values.views, collapsed: values.collapsed } };
+      const result = await request('PUT', { data, version });
+      version = Number(result.version);
+      // Keep server-stamped authors and times without replacing edits made during this request.
+      applyWorkspaceSaveFields(values.data, result.data);
+      applyWorkspaceSaveFields(S.data, result.data);
+      lastSnapshot = JSON.stringify(values);
+      if (currentSnapshot() === lastSnapshot) dirty = false;
+      else persist();
+    } finally {
+      saving = false;
+    }
+  }).catch(error => window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.message })));
 }
 
 async function refresh(force = false) {

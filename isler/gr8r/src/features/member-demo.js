@@ -40,11 +40,27 @@ async function loadSnapshot() {
   const res = await fetch('./uyelik-verisi.json', { cache: 'no-store' });
   if (!res.ok) throw Error('Yerel ekip ve proje kopyası yüklenemedi.');
   const snapshot = await res.json();
-  return memberDemoData(seed(), snapshot);
+  return snapshot;
+}
+
+function setDemoBranches(snapshot) {
+  S.ui.assigneeBranches = snapshot.branches || [];
+  D().demoBranches = S.ui.assigneeBranches;
+  const ids = new Map(snapshot.people.map(person => [person.id, person.branchId]));
+  for (const person of D().members) {
+    if (!Object.hasOwn(person, 'branchId')) person.branchId = ids.get(person.id) || (person.id === demoOwner ? 'hq' : '');
+  }
 }
 
 export async function startMemberDemo() {
-  if (!D().demoSnapshot) S.data = await loadSnapshot();
+  try {
+    const snapshot = await loadSnapshot();
+    if (!D().demoSnapshot) S.data = memberDemoData(seed(), snapshot);
+    setDemoBranches(snapshot);
+  } catch (error) {
+    if (!D().demoSnapshot) throw error;
+    S.ui.assigneeBranches = D().demoBranches || [];
+  }
   if (me()?.status !== 'active') D().me = demoOwner;
   IN.demoPersona = el => openPersona(el.value);
   IN.demoFilter = el => A.set({ dataset: { k: el.name, v: el.value } });
@@ -70,7 +86,12 @@ export async function startMemberDemo() {
     if (D().me !== demoOwner) return;
     confirmDlg({ title: 'Demo sıfırlansın mı?', body: 'Yerel değişiklikler silinir ve başlangıçtaki ekip ile proje listesi geri yüklenir.',
       ok: 'Demoyu sıfırla', danger: true, run: async () => {
-        try { S.data = await loadSnapshot(); openPersona(demoOwner); }
+        try {
+          const snapshot = await loadSnapshot();
+          S.data = memberDemoData(seed(), snapshot);
+          setDemoBranches(snapshot);
+          openPersona(demoOwner);
+        }
         catch { toast('Yerel ekip ve proje kopyası yüklenemedi.', { kind: 'err' }); }
       } });
   };
@@ -138,6 +159,7 @@ export function demoMemberModal(m, header) {
       <div class="field"><label class="label" for="demo-name">Ad soyad</label><input class="input" id="demo-name" name="name" value="${esc(person?.name || '')}" required maxlength="120" autofocus></div>
       <div class="field"><label class="label" for="demo-role">Rol</label><select class="input" id="demo-role" name="role">${editableRoles.map(role =>
         `<option value="${role}" ${(person?.role || 'Member') === role ? 'selected' : ''}>${demoRole(role)}</option>`).join('')}</select></div>
+      <div class="field"><label class="label" for="demo-branch">Şube</label><select class="input" id="demo-branch" name="branchId">${filterOptions(S.ui.assigneeBranches || [], person?.branchId, 'Şube belirtilmemiş')}</select></div>
       <fieldset class="demo-choices"><legend>Ekip üyelikleri</legend>${checks(teams, 'teams', person ? personTeams(person) : [])}</fieldset>
       <fieldset class="demo-choices"><legend>Proje üyelikleri</legend>${checks(projects.filter(p => p.lead !== m.id), 'projects', selectedProjects)}
         ${projects.filter(p => p.lead === m.id).map(p => `<span class="demo-check">${esc(p.name)} · Proje sorumlusu</span>`).join('')}</fieldset>
@@ -190,7 +212,8 @@ function savePerson(form) {
   const pids = new Set(f.getAll('projects'));
   const person = m.id ? mem(m.id) : { id: uid('demo-uye-'), email: '', status: 'active', last: null,
     c: '#4e68b6', title: 'Demo üyesi', tz: 'Europe/Istanbul' };
-  Object.assign(person, { name, role, demoTeams, team: demoTeams.includes(person.team) ? person.team : demoTeams[0] || '' });
+  const branchId = S.ui.assigneeBranches?.find(branch => branch.id === f.get('branchId'))?.id || '';
+  Object.assign(person, { name, role, branchId, demoTeams, team: demoTeams.includes(person.team) ? person.team : demoTeams[0] || '' });
   if (!m.id) D().members.push(person);
   for (const p of D().projects.filter(p => !p.archived)) setProjectAccess(p, person.id, p.lead === person.id || pids.has(p.id));
   save();
