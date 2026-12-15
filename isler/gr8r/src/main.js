@@ -61,7 +61,7 @@ import { toast } from './ui/toast.js';
 import { S, D, canManageDemo, me } from './core/store.js';
 import { A } from './actions/actions.js';
 import { ROUTE_NAMES, render, go } from './shell/render.js';
-import { demoOwner, isMemberDemo, isHostedDemo } from './data/member-demo.js';
+import { demoOwner, isMemberDemo, isHostedDemo, isTaskScenario } from './data/member-demo.js';
 import { startMemberDemo } from './features/member-demo.js';
 import { registerOrganization } from './pages/organization.js';
 import { registerTaskRowTools } from './features/task-row-tools.js';
@@ -112,7 +112,8 @@ else {
   }
   const h = (location.hash || '').slice(1);
   const authRoutes = ['login', 'signup', 'forgot', 'reset', 'verify', 'onboarding'];
-  if (isMemberDemo) S.ui.route = h && ROUTE_NAMES[h] ? h : D().me === demoOwner ? 'members' : 'mytasks';
+  if (isTaskScenario) S.ui.route = h && ROUTE_NAMES[h] ? h : 'tasks';
+  else if (isMemberDemo) S.ui.route = h && ROUTE_NAMES[h] ? h : D().me === demoOwner ? 'members' : 'mytasks';
   else if (authRoutes.includes(h)) S.ui.auth = workspace.demo ? h : null;
   else if (h && ROUTE_NAMES[h]) S.ui.route = h;
   else S.ui.route = S.prefs.home || 'home';
