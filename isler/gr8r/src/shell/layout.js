@@ -117,7 +117,7 @@ export function renderSidebar() {
         ${sItem('calendar', 'Takvim', 'calendar')}
         ${sItem('timeline', 'Zaman çizelgesi', 'chart-gantt')}
         ${sItem('organization', 'Organizasyon', 'network')}
-        ${sItem('members', 'Members', 'users')}
+        ${sItem('members', 'Yetkiler', 'users')}
         ${sItem('activity', 'Activity', 'activity')}
       </div>
       <div class="sgroup" id="side-projects">
@@ -186,7 +186,7 @@ export function crumbs() {
         ),
       );
   } else if (r === 'member') {
-    out.push(c('Members', 'data-a="go" data-r="members"'));
+    out.push(c('Yetkiler', 'data-a="go" data-r="members"'));
     out.push(c(mem(u.params.id)?.name || 'Member', '', true));
   } else if (r === 'team') {
     out.push(c('Teams', 'data-a="go" data-r="teams"'));

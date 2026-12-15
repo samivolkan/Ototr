@@ -26,7 +26,7 @@ export const ROUTE_NAMES = {
   calendar: 'Takvim',
   timeline: 'Zaman çizelgesi',
   organization: 'Organizasyon',
-  members: 'Members',
+  members: 'Yetkiler',
   member: 'Member',
   teams: 'Teams',
   team: 'Team',

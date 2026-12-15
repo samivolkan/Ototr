@@ -125,36 +125,38 @@ function filterOptions(items, value, label) {
 }
 
 export function demoRoster() {
-  const { date, people, units, projects } = D().demoSnapshot;
+  const { people, units, projects } = D().demoSnapshot;
   const q = (S.ui.memQ || '').trim().toLocaleLowerCase('tr');
   const teams = teamsList();
   const projectList = visibleProjects();
   const rows = D().members.filter(m => m.id !== demoOwner && (!q || m.name.toLocaleLowerCase('tr').includes(q)) &&
     (!S.ui.demoTeam || personTeams(m).includes(S.ui.demoTeam)) &&
     (!S.ui.demoProject || projectList.find(p => p.id === S.ui.demoProject)?.members.includes(m.id)));
-  return `<div class="page wide demo-roster"><div class="ph"><div><h1>Üyeler</h1>
-    <p>${isHostedDemo ? 'Örnek kadro' : date + ' tarihli ERP kopyası'} · ${people} aktif üye · ${units} birim${projects ? ' · ' + projects + ' kayıtlı proje' : ''}</p></div>
+  return `<div class="page wide demo-roster"><div class="ph"><div><h1>Erişim ve Yetkiler</h1>
+    <p>Organizasyon çalışanlarının sistem erişimleri · ${people} aktif üye · ${units} birim${projects ? ' · ' + projects + ' kayıtlı proje' : ''}</p></div>
     <div class="acts"><button class="btn btn-secondary" data-a="go" data-r="organization">${ic('network', 14)}Organizasyon</button><button class="btn btn-secondary" data-a="go" data-r="teams">${ic('users', 14)}Ekipler</button>
     <button class="btn btn-secondary" data-a="go" data-r="projects">${ic('folder-kanban', 14)}Projeler</button>
     ${canManageDemo() ? `<button class="btn btn-primary" data-a="invite">${ic('user-plus', 14)}Üye ekle</button>` : ''}</div></div>
-    <div class="demo-filters"><input class="input" id="mem-q" data-in="memQ" value="${esc(S.ui.memQ || '')}" placeholder="Üye ara" aria-label="Üye ara">
+    <div class="demo-filters"><input class="input" id="mem-q" data-in="memQ" value="${esc(S.ui.memQ || '')}" placeholder="Çalışan veya yetki ara" aria-label="Çalışan veya yetki ara">
     <select class="input" name="demoTeam" data-in="demoFilter" aria-label="Ekibe göre filtrele">${filterOptions(teams, S.ui.demoTeam, 'Tüm ekipler')}</select>
     <select class="input" name="demoProject" data-in="demoFilter" aria-label="Projeye göre filtrele">${filterOptions(projectList, S.ui.demoProject, 'Tüm projeler')}</select></div>
-    <div class="panel"><table class="perm-t demo-table"><thead><tr><th>Üye</th><th>Ekipler</th><th>Projeler</th>${canManageDemo() ? '<th>İşlemler</th>' : ''}</tr></thead>
+    <div class="panel"><table class="perm-t demo-table"><thead><tr><th>Çalışan</th><th>Sistem rolü</th><th>Ekip erişimi</th><th>Proje erişimi</th><th>Durum</th>${canManageDemo() ? '<th>İşlemler</th>' : ''}</tr></thead>
     <tbody>${rows.map(m => {
       const assignedTeams = teams.filter(t => personTeams(m).includes(t.id));
       const assignedProjects = projectList.filter(p => p.members.includes(m.id));
       const inactive = m.status === 'deactivated';
-      return `<tr><td data-label="Üye">${memberIdentity(m, demoRole(m.role) + (inactive ? ' · Pasif' : ''), { demo: true })}</td>
+      return `<tr><td data-label="Çalışan">${memberIdentity(m, '', { demo: true })}</td>
+        <td data-label="Sistem rolü">${esc(demoRole(m.role))}</td>
         <td data-label="Ekipler"><div class="demo-links">${assignedTeams.map(t =>
           `<button class="badge" data-a="go" data-r="team" data-id="${t.id}">${esc(t.name)}</button>`).join('') || '—'}</div></td>
-        <td data-label="Projeler"><div class="demo-links">${assignedProjects.map(p =>
+        <td data-label="Proje erişimi"><div class="demo-links">${assignedProjects.map(p =>
           `<button class="badge" data-a="go" data-r="project" data-id="${p.id}">${esc(p.name)}</button>`).join('') || '—'}</div></td>
+        <td data-label="Durum"><span class="badge ${inactive ? 'badge-muted' : 'badge-success'}">${inactive ? 'Pasif' : 'Aktif'}</span></td>
         ${canManageDemo() ? `<td data-label="İşlemler"><div class="demo-links">${editable(m.id) ?
           `<button class="btn btn-secondary btn-sm" data-a="demoEdit" data-id="${m.id}">Düzenle</button>
           <button class="btn btn-ghost btn-sm" data-a="demoToggleStatus" data-id="${m.id}">${inactive ? 'Etkinleştir' : 'Pasife al'}</button>
           <button class="btn btn-ghost btn-sm demo-delete" data-a="removeMember" data-id="${m.id}">Sil</button>` : 'Etkin kullanıcı'}</div></td>` : ''}</tr>`;
-    }).join('') || '<tr><td colspan="4">Filtrelere uyan üye bulunamadı.</td></tr>'}</tbody></table></div></div>`;
+    }).join('') || '<tr><td colspan="6">Filtrelere uyan çalışan bulunamadı.</td></tr>'}</tbody></table></div></div>`;
 }
 
 function checks(items, field, selected, locked = null) {
