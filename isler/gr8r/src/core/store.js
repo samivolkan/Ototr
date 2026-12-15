@@ -4,6 +4,7 @@ import { TODAY, diffD, iso, parse, uid } from './utils.js';
 import { PCOLORS, TEAMS_SEED } from './constants.js';
 import { seed } from '../data/seed.js';
 import { isHostedDemo, isMemberDemo, isTaskScenario } from '../data/member-demo.js';
+import { enrichTask } from '../features/agent-registry.js';
 
 export const STORE_KEY = 'gr8r.v2';
 const activeStoreKey = isTaskScenario ? 'ototr.isler.task-list-sample.v1' : isHostedDemo ? 'ototr.isler.public-task-demo.v1' : isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
@@ -89,6 +90,8 @@ export const S = {
     drafts: {},
   },
 };
+// Eski görev kayıtlarını da ortak çalışan/ajan sözleşmesine yükselt.
+S.data.tasks = (S.data.tasks || []).map(enrichTask);
 export let _saveT;
 export function save() {
   clearTimeout(_saveT);
