@@ -168,7 +168,7 @@ export async function copy(text, msg = 'Link copied') {
     await navigator.clipboard.writeText(text);
     toast(msg);
   } catch {
-    toast("Copy isn't available here — " + text, { kind: 'info', ms: 6000 });
+    toast("Kopyalama burada kullanılamıyor — " + text, { kind: 'info', ms: 6000 });
   }
 }
 export function loadingBtn(id, ms, fn) {
@@ -505,7 +505,7 @@ A.toggleDone = el => {
   const wasDone = t.status === 'done';
   S.ui.pop = null;
   const changed = updateTask(t.id, { status: wasDone ? (t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo') : 'done' });
-  if (!wasDone && changed) toast(`Completed “${t.title}”`, { action: 'Undo', onAction: () => updateTask(t.id, { status: t.prevStatus || 'todo' }) });
+  if (!wasDone && changed) toast(`“${t.title}” tamamlandı`, { action: 'Geri al', onAction: () => updateTask(t.id, { status: t.prevStatus || 'todo' }) });
 };
 A.toggleFavTask = el => {
   const t = task(el.dataset.id);
@@ -555,7 +555,7 @@ A.dupTask = el => {
     n = createTask({ ...JSON.parse(JSON.stringify(t)), id: uid('t'), key: undefined, title: t.title + ' (copy)', created: Date.now(), fav: false });
     n.key = nextKey(proj(n.project));
   });
-  toast('Task duplicated', { action: 'Open', onAction: () => A.openTask({ dataset: { id: n.id } }) });
+  toast('Görev çoğaltıldı', { action: 'Aç', onAction: () => A.openTask({ dataset: { id: n.id } }) });
 };
 A.archiveTask = el => {
   const t = task(el.dataset.id);
@@ -587,9 +587,9 @@ A.delTask = el => {
   };
   if (S.prefs.confirmDel === false && !el.dataset.demo) return run();
   confirmDlg({
-    title: 'Delete task?',
+    title: 'Görev silinsin mi?',
     body: `<b>${esc(t.title)}</b>${t.subtasks.length ? `, its ${t.subtasks.length} subtasks,` : ''} and ${commentsOf(t.id).length} comment${commentsOf(t.id).length === 1 ? '' : 's'} will be permanently deleted.`,
-    ok: 'Delete task',
+    ok: 'Görevi sil',
     danger: true,
     run,
   });
@@ -751,7 +751,7 @@ A.submitTask = () => {
   S.ui.modals.pop();
   fxSet({ added: t.id });
   render();
-  toast(`Created ${t.key} in ${proj(t.project).name}`, { action: 'Open', onAction: () => A.openTask({ dataset: { id: t.id } }) });
+  toast(`${t.key} ${proj(t.project).name} içinde oluşturuldu`, { action: 'Aç', onAction: () => A.openTask({ dataset: { id: t.id } }) });
 };
 
 /* inline composer */
@@ -889,7 +889,7 @@ A.previewFile = el => {
 export function handleFiles(files, ctx) {
   if (!files || !files.length) return;
   if (S.ui.offline) {
-    toast("Upload failed — you're offline.", { kind: 'err', action: 'Try again', onAction: () => {} });
+    toast('Yükleme başarısız — çevrimdışısınız.', { kind: 'err', action: 'Yeniden dene', onAction: () => {} });
     return;
   }
   S.ui.uploads = S.ui.uploads || [];
@@ -978,7 +978,7 @@ A.postComment = el => {
       S.ui.drawerTab = 'comments';
     })
   ) {
-    if (S.ui.route === 'inbox') toast('Reply posted');
+    if (S.ui.route === 'inbox') toast('Yanıt gönderildi');
   }
 };
 A.delComment = el => {

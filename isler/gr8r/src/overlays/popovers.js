@@ -177,7 +177,7 @@ export function popHtml(p) {
       inner=hubMenuHtml(p);
       break;
     case 'create':
-      inner = `<div class="mh">Create</div><button class="mi" data-a="newTask">${ic('circle-check', 15)}Task<span class="r"><kbd>N</kbd></span></button><button class="mi" data-a="newProject">${ic('folder-plus', 15)}Project<span class="r"><kbd>P</kbd></span></button><button class="mi" data-a="newTeam">${ic('users', 15)}Team</button><div class="msep"></div><button class="mi" data-a="invite">${ic('user-plus', 15)}Invite member</button>`;
+      inner = `<div class="mh">Oluştur</div><button class="mi" data-a="newTask">${ic('circle-check', 15)}Görev<span class="r"><kbd>N</kbd></span></button><button class="mi" data-a="newProject">${ic('folder-plus', 15)}Proje<span class="r"><kbd>P</kbd></span></button><button class="mi" data-a="newTeam">${ic('users', 15)}Ekip</button><div class="msep"></div><button class="mi" data-a="invite">${ic('user-plus', 15)}Üye davet et</button>`;
       style = 'width:220px';
       break;
     case 'subassignee': {
@@ -318,15 +318,15 @@ export function popHtml(p) {
       inner =
         `<div class="mh">Sıralama</div>` +
         [
-          ['manual', 'Manual'],
-          ['priority', 'Priority'],
+          ['manual', 'Manuel'],
+          ['priority', 'Öncelik'],
           ['due', 'Son tarih'],
-          ['start', 'Start date'],
-          ['title', 'Title'],
-          ['status', 'Status'],
+          ['start', 'Başlangıç tarihi'],
+          ['title', 'Başlık'],
+          ['status', 'Durum'],
           ['assignee', 'Sorumlu'],
           ['creator', 'Oluşturan'],
-          ['created', 'Created'],
+          ['created', 'Oluşturulma'],
           ['updated', 'Etkinlik'],
         ]
           .map(
@@ -343,10 +343,10 @@ export function popHtml(p) {
       inner =
         `<div class="mh">Gruplama</div>` +
         [
-          ['status', 'Status', 'circle-dot'],
-          ['priority', 'Priority', 'signal-high'],
-          ['assignee', 'Assignee', 'user'],
-          ['project', 'Project', 'folder'],
+          ['status', 'Durum', 'circle-dot'],
+          ['priority', 'Öncelik', 'signal-high'],
+          ['assignee', 'Sorumlu', 'user'],
+          ['project', 'Proje', 'folder'],
           ['due', 'Son tarih', 'calendar'],
           ['none', 'Gruplama yok', 'minus'],
         ]
@@ -461,8 +461,8 @@ export function filterBuilder(p) {
       ${open ? `<div style="margin-left:50px;border:1px solid var(--border);border-radius:var(--r);padding:4px;max-height:200px;overflow:auto">${opts.map(o => `<label class="mi" style="cursor:pointer;min-height:28px"><input type="checkbox" class="check" data-a="fToggleVal" data-key="${p.key}" data-i="${i}" data-v="${o.id}" ${f.v.includes(o.id) ? 'checked' : ''}>${o.html || ''}${esc(o.name)}</label>`).join('')}</div>` : ''}`;
     })
     .join('');
-  return `<div class="mh fb-h">Filter by${v.filters.length ? `<button class="btn btn-sm btn-ghost" data-a="clearFilters" data-key="${p.key}">Clear all</button>` : ''}</div>
-    ${rows ? `<div class="fb-rows">${rows}</div>` : '<p class="fb-empty">No filters applied. Combine filters to narrow the task list, e.g. Status is In Progress and Assignee is Sarah.</p>'}
+  return `<div class="mh fb-h">Filtrele${v.filters.length ? `<button class="btn btn-sm btn-ghost" data-a="clearFilters" data-key="${p.key}">Tümünü temizle</button>` : ''}</div>
+    ${rows ? `<div class="fb-rows">${rows}</div>` : '<p class="fb-empty">Henüz filtre uygulanmadı. Görev listesini daraltmak için durum ve sorumlu seçebilirsiniz.</p>'}
     <div class="msep"></div><div class="fb-add"><span class="faint">Add filter:</span>${Object.entries(FIELDS)
       .map(([k, x]) => `<button class="badge" style="cursor:pointer" data-a="addFilter" data-key="${p.key}" data-f="${k}">${ic(x.icon, 11)}${x.name}</button>`)
       .join('')}</div>`;

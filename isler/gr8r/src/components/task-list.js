@@ -12,15 +12,15 @@ import { taskAssignee } from './task-person.js';
 
 /* ---------- shared list renderer ---------- */
 export const LCOLS = {
-  status: ['Status', '126px'],
-  assignee: ['Assignee', '150px'],
-  priority: ['Priority', '108px'],
-  due: ['Due date', '104px'],
+  status: ['Durum', '126px'],
+  assignee: ['Sorumlu', '150px'],
+  priority: ['Öncelik', '108px'],
+  due: ['Son tarih', '104px'],
   labels: ['Labels', '168px'],
-  project: ['Project', '160px'],
+  project: ['Proje', '160px'],
 };
 export function cellStatus(t) {
-  return `<button class="pillbtn" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="Status: ${ST[t.status].name}">${stPill(t.status)}</button>`;
+  return `<button class="pillbtn" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="Durum: ${ST[t.status].name}">${stPill(t.status)}</button>`;
 }
 export function cellAssignee(t, surface = 'list') {
   return taskAssignee(t, surface);
@@ -32,15 +32,15 @@ export function cellDue(t) {
   const clock = taskDueTime(t);
   const label = t.due ? relDate(t.due) : 'Set date';
   const detail = clock ? `<time datetime="${esc(t.due)}T${clock}">${clock}</time>` : '';
-  const aria = t.due ? `Bitiş tarihi, ${label}${clock ? ', ' + clock : ''}` : 'Due date';
+  const aria = t.due ? `Bitiş tarihi, ${label}${clock ? ', ' + clock : ''}` : 'Son tarih';
   return `<button class="pillbtn ${t.due ? (isOver(t) ? 'over' : '') : 'empty'}" data-a="pop" data-pop="date" data-field="due" data-id="${esc(t.id)}" aria-label="${esc(aria)}">${ic('calendar', 13)}<span class="num">${esc(label)}${detail}</span></button>`;
 }
 export function cellLabels(t) {
-  return `<button class="pillbtn ${t.labels.length ? '' : 'empty'}" data-a="pop" data-pop="labels" data-id="${t.id}" aria-label="Labels" style="gap:4px;overflow:hidden">${t.labels.length ? t.labels.slice(0, 2).map(lbl).join('') + (t.labels.length > 2 ? `<span class="faint" style="font-size:11px">+${t.labels.length - 2}</span>` : '') : `${ic('tag', 13)}<span>Add</span>`}</button>`;
+  return `<button class="pillbtn ${t.labels.length ? '' : 'empty'}" data-a="pop" data-pop="labels" data-id="${t.id}" aria-label="Etiketler" style="gap:4px;overflow:hidden">${t.labels.length ? t.labels.slice(0, 2).map(lbl).join('') + (t.labels.length > 2 ? `<span class="faint" style="font-size:11px">+${t.labels.length - 2}</span>` : '') : `${ic('tag', 13)}<span>Ekle</span>`}</button>`;
 }
 export function cellProject(t) {
   const p = proj(t.project);
-  return `<button class="pillbtn" data-a="pop" data-pop="project" data-id="${t.id}" aria-label="Project"><span class="pdot" style="--c:${pColor(p)}"></span><span class="trunc">${esc(p?.name)}</span></button>`;
+  return `<button class="pillbtn" data-a="pop" data-pop="project" data-id="${t.id}" aria-label="Proje"><span class="pdot" style="--c:${pColor(p)}"></span><span class="trunc">${esc(p?.name)}</span></button>`;
 }
 export const CELL = { status: cellStatus, assignee: cellAssignee, priority: cellPrio, due: cellDue, labels: cellLabels, project: cellProject };
 
@@ -82,8 +82,8 @@ export function listHtml(groups, key, opt = {}) {
       empty(
         'list-checks',
         'No tasks here',
-        'Add a task to get things moving.',
-        `<button class="btn btn-primary btn-sm" data-a="newTask" ${opt.project ? `data-project="${opt.project}"` : ''}>${ic('plus', 14)}New task</button>`,
+        'İş akışını başlatmak için bir görev ekleyin.',
+        `<button class="btn btn-primary btn-sm" data-a="newTask" ${opt.project ? `data-project="${opt.project}"` : ''}>${ic('plus', 14)}Yeni görev</button>`,
       )
     );
   const v = S.views[key];
@@ -91,7 +91,7 @@ export function listHtml(groups, key, opt = {}) {
     <div class="thead" style="--cols:${tpl}" role="row">
       <div></div>
       <div>${opt.complete ? '' : `<input type="checkbox" class="check" data-a="selAll" data-key="${key}" ${nSel && nSel === total ? 'checked' : ''} ${nSel && nSel < total ? 'data-indet="1"' : ''} aria-label="Select all">`}</div>
-      <div data-a="sortBy" data-key="${key}" data-f="title" style="cursor:pointer">Task ${v?.sort.f === 'title' ? ic(v.sort.dir > 0 ? 'arrow-up' : 'arrow-down', 11) : ''}</div>
+      <div data-a="sortBy" data-key="${key}" data-f="title" style="cursor:pointer">Görev ${v?.sort.f === 'title' ? ic(v.sort.dir > 0 ? 'arrow-up' : 'arrow-down', 11) : ''}</div>
       ${cols.map(c => `<div data-a="sortBy" data-key="${key}" data-f="${c === 'labels' ? 'manual' : c}" style="cursor:pointer">${LCOLS[c][0]} ${v?.sort.f === c ? ic(v.sort.dir > 0 ? 'arrow-up' : 'arrow-down', 11) : ''}</div>`).join('')}
       <div></div>
     </div>
@@ -110,7 +110,7 @@ export function listHtml(groups, key, opt = {}) {
             : ''
         }
         ${coll ? '' : g.tasks.map(t => taskRow(t, cols, tpl, { group: g.key, drag: opt.drag, complete: opt.complete, key })).join('')}
-        ${coll || opt.noAdd ? '' : comp ? `<div class="addrow" style="background:var(--surface-2)">${ic('plus', 14)}<input class="inline-in" id="composer-in" data-key-enter="commitComposer" placeholder="Task name — press Enter to add, Esc to cancel" aria-label="New task name"></div>` : `<button class="addrow" data-a="startComposer" data-ctx="${key}" data-group="${g.key}" data-gb="${esc(JSON.stringify(g.set || {}))}">${ic('plus', 14)}Add task</button>`}`;
+        ${coll || opt.noAdd ? '' : comp ? `<div class="addrow" style="background:var(--surface-2)">${ic('plus', 14)}<input class="inline-in" id="composer-in" data-key-enter="commitComposer" placeholder="Görev adı — eklemek için Enter, iptal için Esc" aria-label="Yeni görev adı"></div>` : `<button class="addrow" data-a="startComposer" data-ctx="${key}" data-group="${g.key}" data-gb="${esc(JSON.stringify(g.set || {}))}">${ic('plus', 14)}Görev ekle</button>`}`;
       })
       .join('')}
   </div>${bulkBar(all)}`;
@@ -119,8 +119,8 @@ export function bulkBar(ids) {
   const n = ids.filter(id => S.ui.sel.has(id)).length;
   if (!n) return '';
   return `<div class="bulkbar${S.ui.fx.bulk ? ' enter' : ''}" role="toolbar" aria-label="Bulk actions"><b style="font-weight:600">${n} selected</b><span class="sep"></span>
-    <button class="btn btn-sm" data-a="pop" data-pop="bulk-status">${ic('circle-dot', 14)}Status</button>
-    <button class="btn btn-sm" data-a="pop" data-pop="bulk-assignee">${ic('user', 14)}Assignee</button>
+    <button class="btn btn-sm" data-a="pop" data-pop="bulk-status">${ic('circle-dot', 14)}Durum</button>
+    <button class="btn btn-sm" data-a="pop" data-pop="bulk-assignee">${ic('user', 14)}Sorumlu</button>
     <button class="btn btn-sm" data-a="pop" data-pop="bulk-priority">${ic('signal-high', 14)}Priority</button>
     <button class="btn btn-sm" data-a="bulkDelete">${ic('trash-2', 14)}Delete</button><span class="sep"></span>
     <button class="btn btn-sm" data-a="clearSel" aria-label="Clear selection">${ic('x', 14)}</button></div>`;
