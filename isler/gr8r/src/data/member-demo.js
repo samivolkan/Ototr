@@ -15,10 +15,10 @@ export const hostedDemoSnapshot = {
   ].map(([id,name,kind])=>({id,name,kind})),
   branches: [{id:'hq',name:'Genel Merkez'},{id:'branch',name:'Örnek Şube'}],
   people: [
-    ['coord','Demo Koordinatörü','Admin','hq'], ['franchise','Demo Franchise Sorumlusu','Member','franchise'],
-    ['finance','Demo Finans Sorumlusu','Member','finance'], ['hr','Demo İK Sorumlusu','Member','hr'],
-    ['reviews','Demo Yorum Sorumlusu','Member','reviews'], ['complaints','Demo Şikâyet Sorumlusu','Member','complaints'],
-    ['worker','Demo Şube Çalışanı','Member','branch'], ['viewer','Demo İzleyici','Guest','branch'],
+    ['coord','Kerem Erden','Admin','hq'], ['franchise','Baran Önder','Member','franchise'],
+    ['finance','Ece Alkan','Member','finance'], ['hr','Selin Uslu','Member','hr'],
+    ['reviews','Aylin Demiröz','Member','reviews'], ['complaints','Emre Bilge','Member','complaints'],
+    ['worker','Ozan Taner','Member','branch'], ['viewer','İpek Başar','Guest','branch'],
   ].map(([id,name,role,team])=>({id:'demo-'+id,name,role,teams:[team],managerId:id==='coord'?null:'demo-coord',branchId:team==='branch'?'branch':'hq'})),
   projects: [],
 };
@@ -29,7 +29,7 @@ export function memberDemoData(base, snapshot) {
   const makePerson = (id, name, role, teams, title) => ({ id, name, role, team: teams[0] || '', demoTeams: teams, title,
     email: '', status: 'active', last: null, c: '#4e68b6', tz: 'Europe/Istanbul' });
   const people = snapshot.people.map(p => makePerson(p.id, p.name, p.role, p.teams, 'ERP üyesi'));
-  const members = [makePerson(demoOwner, 'Demo Yöneticisi', 'Owner', [], 'Demo oturumu'), ...people];
+  const members = [makePerson(demoOwner, 'Deniz Soydan', 'Owner', [], 'Sistem yöneticisi'), ...people];
   const icons = { headquarters: 'building-2', branch: 'map-pin', department: 'briefcase', team: 'users' };
   const teams = snapshot.teams.map(t => ({ ...t, icon: icons[t.kind] || 'users', c: '#407c71',
     desc: { headquarters: 'Genel merkez', branch: 'Şube', department: 'Departman', team: 'Ekip' }[t.kind] || '' }));

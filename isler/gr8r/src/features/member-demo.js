@@ -12,7 +12,7 @@ import { ic } from '../core/icons.js';
 import './member-demo.css';
 import { registerDemoWorkflows } from './demo-workflows.js';
 
-export const demoRole = value => ({ Owner: 'Demo yöneticisi', Admin: 'Yönetici', Member: 'Çalışan', Guest: 'İzleyici' })[value] || 'İzleyici';
+export const demoRole = value => ({ Owner: 'Sistem yöneticisi', Admin: 'Yönetici', Member: 'Çalışan', Guest: 'İzleyici' })[value] || 'İzleyici';
 const editableRoles = ['Admin', 'Member', 'Guest'];
 
 export function demoBanner() {
@@ -67,6 +67,13 @@ export async function startMemberDemo() {
     if (!D().demoSnapshot) throw error;
     S.ui.assigneeBranches = D().demoBranches || [];
   }
+  const cleanNames = {
+    'Demo Yöneticisi': 'Deniz Soydan', 'Demo Koordinatörü': 'Kerem Erden',
+    'Demo Franchise Sorumlusu': 'Baran Önder', 'Demo Finans Sorumlusu': 'Ece Alkan',
+    'Demo İK Sorumlusu': 'Selin Uslu', 'Demo Yorum Sorumlusu': 'Aylin Demiröz',
+    'Demo Şikâyet Sorumlusu': 'Emre Bilge', 'Demo Şube Çalışanı': 'Ozan Taner', 'Demo İzleyici': 'İpek Başar',
+  };
+  D().members.forEach(person => { if (cleanNames[person.name]) person.name = cleanNames[person.name]; });
   if (me()?.status !== 'active') D().me = demoOwner;
   IN.demoPersona = el => openPersona(el.value);
   IN.demoFilter = el => A.set({ dataset: { k: el.name, v: el.value } });
