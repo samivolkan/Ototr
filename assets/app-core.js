@@ -1457,6 +1457,7 @@ const setHRActions = (list) => {
 };
 const ACADEMY_ROOMS = [
   {id:'overview',title:'Academy Kokpiti',slug:'overview',tab:'overview'},
+  {id:'management',title:'Yönetim Akademisi',slug:'yonetim-akademisi',tab:'management'},
   {id:'content',title:'Eğitim İçeriği',slug:'egitim-icerigi',tab:'courses'},
   {id:'certification',title:'Sertifika & Sınav',slug:'sertifika-sinav',tab:'certs'},
   {id:'onboarding',title:'Onboarding',slug:'onboarding',tab:'onboarding'},
