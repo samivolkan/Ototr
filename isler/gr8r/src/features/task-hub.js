@@ -10,6 +10,7 @@ import { toast } from '../ui/toast.js';
 import { efficiencyButton, openEfficiency } from './task-efficiency.js';
 import { roleOptions, stateOptions, foldedText, matchRole, matchState } from './task-scope.js';
 import { isHostedDemo } from '../data/member-demo.js';
+import { agentTaskSummary } from './agent-registry.js';
 import './task-hub.css';
 
 const keys = ['tasks', 'mytasks'];
@@ -191,6 +192,7 @@ export function hubHeader(key, v, ts) {
   const projectName = proj(project)?.name;
   const late = base.filter(isOver).length;
   const chats = base.filter((t) => commentsOf(t.id).length).length;
+  const agent = agentTaskSummary(base);
   const menu = (field, label, inside, cls = '') =>
     `<button type="button" class="th-menu ${cls}" data-a="hubMenu" data-pop="hub" data-k="${field}" data-id="${esc(v.hub[field] || '')}" data-key="${key}" aria-label="${esc(label)}" title="${esc(label)}" aria-haspopup="menu" aria-expanded="${S.ui.pop?.type === 'hub' && S.ui.pop?.field === field}">${inside}${ic('chevron-down', 14)}</button>`;
   const quick = (id, name, num, icon) =>
@@ -218,6 +220,7 @@ export function hubHeader(key, v, ts) {
  <div class="th-bottom">
  <div class="th-views" aria-label="Görev görünümü" data-keep="hub-views-${key}">${modes.map(([id, name, ico]) => `<button data-a="setViewMode" data-key="${key}" data-v="${id}" aria-pressed="${v.mode === id}">${ic(ico, 14)}${name}</button>`).join('')}</div>
  <div class="th-shortcuts">${quick('late', 'Geciken', late, 'clock-alert')}${quick('comments', 'Görev sohbetleri', chats, 'messages-square')}</div>
+ <div class="th-agent-summary" aria-label="Ajan görev özeti"><span>Ajan işleri</span><b>${agent.incoming}</b><span>Onay</span><b>${agent.review}</b><span>Devir</span><b>${agent.handoff}</b></div>
  <div class="th-tools">
  ${tool('filter', 'Filtrele', 'list-filter')}
  ${!['gantt', 'calendar'].includes(v.mode) ? tool('sort', 'Sırala', 'arrow-up-down') : ''}
