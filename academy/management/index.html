@@ -39,7 +39,7 @@
   <section class="page" id="practice"></section>
   <section class="page" id="report"></section>
   <section class="page" id="resources"></section>
-  <p class="footertext">Bu eğitimdeki işletme örnekleri varsayımsaldır. İlerleme yalnız bu tarayıcıda tutulur. Ortak cihazlarda kişisel veya şirket içi hassas veri girmeyin. </p><p class="footertext">OtoTR Yönetim Akademisi · Bağımsız eğitim programı. Uzman kaynakları referans amaçlıdır. Dersler ve OtoTR vaka çalışmaları bu program için hazırlanmıştır.</p>
+  <p class="footertext">Bu eğitimdeki işletme örnekleri varsayımsaldır. İlerleme bu tarayıcıda ERP hesabına göre ayrı saklanır. Merkezi sisteme gönderilmez. Ortak cihazlarda hassas veri girmeyin. </p><p class="footertext">OtoTR Yönetim Akademisi · Bağımsız eğitim programı. Uzman kaynakları referans amaçlıdır. Dersler ve OtoTR vaka çalışmaları bu program için hazırlanmıştır.</p>
 </main>
 <nav class="bottom" aria-label="Mobil menü">
   <button data-page="home"><span class="ico">⌂</span>Ana sayfa</button>
@@ -209,12 +209,12 @@ const TOOLS=[
 </script>
 <script>
 "use strict";
-const KEY="ototr-erp-management-academy-v1";
+let KEY=null;
+const KEY_PREFIX="ototr-erp-management-academy-v1:";
 const $=s=>document.querySelector(s);
 const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const blank=()=>({version:1,done:{},notes:{},quiz:{},diag:Array(7).fill(0),actions:{},lab:{},cards:{},planner:{start:"",minutes:60,focus:""},last:0});
-let state=blank(), storageOK=true;
-try{const parsed=JSON.parse(localStorage.getItem(KEY)||"null");if(parsed)state=validate(parsed);}catch(_){storageOK=false}
+let state=blank(), storageOK=false;
 let current="home",active=0,tab=0,quizDraft={},toastTimer;
 function validate(data){
   const out=blank();
@@ -231,7 +231,24 @@ function validate(data){
   if(Array.isArray(data.diag))out.diag=DIAGNOSTIC.map((_,j)=>Number.isInteger(+data.diag[j])&&+data.diag[j]>=1&&+data.diag[j]<=5?+data.diag[j]:0);
   out.last=Number.isInteger(+data.last)&&+data.last>=0&&+data.last<MODULES.length?+data.last:0;return out;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;try{if(parent!==window)parent.postMessage({type:"ototr-management-progress"},location.origin)}catch(_){} }catch(_){storageOK=false;toast("Tarayıcı kaydı kapalı. Karneden yedek alabilirsin.")}}
+function notifyERP(){try{if(parent!==window)parent.postMessage({type:"ototr-management-progress"},location.origin)}catch(_){}}
+function save(){if(!KEY){toast("ERP oturumu alınamadı. Bu ilerleme henüz kalıcı kaydedilmedi.");return;}try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;notifyERP()}catch(_){storageOK=false;toast("Tarayıcı kaydı kapalı. Karneden yedek alabilirsin.")}}
+let accountCheckPending=false;
+async function connectAcademyAccount(){
+  if(accountCheckPending)return;
+  accountCheckPending=true;
+  try{
+    for(let j=0;j<40&&!window.OTOTRGetERPAuthSession;j++)await new Promise(r=>setTimeout(r,125));
+    const session=await window.OTOTRGetERPAuthSession?.();
+    const id=session?.user?.id;
+    const nextKey=typeof id==="string"&&/^[a-zA-Z0-9-]{1,100}$/.test(id)?KEY_PREFIX+id:null;
+    if(nextKey!==KEY){KEY=nextKey;state=blank();storageOK=false;if(KEY){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)state=validate(v);storageOK=true}catch(_){}} active=next();quizDraft={};showPage(current,false);notifyERP();}
+  }catch(_){storageOK=false;KEY=null;state=blank();showPage("home",false);}
+  finally{accountCheckPending=false;}
+}
+document.addEventListener("DOMContentLoaded",connectAcademyAccount);
+window.addEventListener("pageshow",connectAcademyAccount);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")connectAcademyAccount()});
 function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("on"),2600)}
 function done(i){return state.done[i]||[false,false,false]}
 function passed(i){return (state.quiz[i]?.score??-1)>=2}
