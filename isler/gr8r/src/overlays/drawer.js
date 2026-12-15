@@ -81,13 +81,13 @@ export function drawerHtml(t) {
       ${handoffPanel(t.id, u.handoffStates?.[t.id], taskHandoffCurrent(t.id), u.handoffBusy?.[t.id], u.handoffDrafts?.[t.id], D().members)}
       <textarea class="ttl-edit" id="d-title" rows="1" data-autosize data-blur="commitDrawerTitle" data-key-enter="blur" data-id="${t.id}" aria-label="Task title">${esc(t.title)}</textarea>
       <dl class="kv" style="margin-top:12px;${u.drawerFull ? 'grid-template-columns:112px minmax(0,1fr) 112px minmax(0,1fr)' : ''}">
-        ${prop('circle-dot', 'Status', cellStatus(t))}
+        ${prop('circle-dot', 'Durum', cellStatus(t))}
         ${prop('signal-high', 'Priority', cellPrio(t))}
-        ${prop('user', 'Assignee', cellAssignee(t, 'drawer'))}
+        ${prop('user', 'Sorumlu', cellAssignee(t, 'drawer'))}
         ${prop('user-round', 'Oluşturan', taskPerson(t.creator, 'drawer:creator:' + t.id))}
-        ${prop('calendar', 'Due date', cellDue(t))}
+        ${prop('calendar', 'Son tarih', cellDue(t))}
         ${advancedOpen ? prop('calendar-arrow-up', 'Start date', `<button class="pillbtn ${t.start ? '' : 'empty'}" data-a="pop" data-pop="date" data-field="start" data-id="${t.id}">${ic('calendar', 13)}${t.start ? fmtDate(t.start) : 'Set date'}</button>`) : ''}
-        ${prop('folder', 'Project', cellProject(t))}
+        ${prop('folder', 'Proje', cellProject(t))}
         ${prop('tag', 'Labels', `<button class="pillbtn ${t.labels.length ? '' : 'empty'}" data-a="pop" data-pop="labels" data-id="${t.id}" style="flex-wrap:wrap;height:auto;min-height:26px;padding:3px 7px">${t.labels.length ? t.labels.map(lbl).join('') : ic('tag', 13) + 'Add labels'}</button>`)}
         ${advancedOpen ? prop('repeat', 'Repeat', `<button class="pillbtn ${t.recur ? '' : 'empty'}" data-a="pop" data-pop="recur" data-id="${t.id}">${ic('repeat', 13)}${t.recur || 'Does not repeat'}</button>`) : ''}
         ${advancedOpen ? prop('timer', 'Estimate', `<button class="pillbtn ${t.estimate ? '' : 'empty'}" data-a="pop" data-pop="estimate" data-id="${t.id}">${ic('timer', 13)}${t.estimate ? esc(t.estimate) : 'Add estimate'}</button>`) : ''}

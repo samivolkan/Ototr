@@ -69,7 +69,7 @@ export function calendarHtml(ts, opt = {}) {
               const p = proj(t.project);
               return `<button class="wcard${fxc('moved', t.id)}" style="--c:${pColor(p)}" draggable="true" data-drag-cal="${t.id}" data-a="openTask" data-id="${t.id}" data-ctx="task"><span class="t" style="${t.status === 'done' ? 'text-decoration:line-through;color:var(--text-3)' : ''}"><span class="pdot" style="--c:${pColor(p)}"></span>${esc(t.title)}</span><span class="m">${stIcon(t.status, 11)}${prIcon(t.priority, 11)}<span class="trunc grow">${esc(p.name)}</span>${av(t.assignee, 'sm', false)}</span></button>`;
             })
-            .join('') || '<span class="faint" style="font-size:12px;padding:4px">No tasks</span>'
+            .join('') || '<span class="faint" style="font-size:12px;padding:4px">Görev yok</span>'
         }</div></div>`;
       })
       .join('')}</div>`;
@@ -77,7 +77,7 @@ export function calendarHtml(ts, opt = {}) {
   const projs = [...new Set(ts.map(t => t.project))].map(proj).filter(Boolean);
   return `<div class="cal" style="min-height:640px">
     <div class="toolbar" style="gap:8px">
-      <button class="btn btn-secondary btn-sm" data-a="calNav" data-d="0">Today</button>
+      <button class="btn btn-secondary btn-sm" data-a="calNav" data-d="0">Bugün</button>
       <div class="row" style="gap:0"><button class="ibtn ibtn-sm" data-a="calNav" data-d="-1" aria-label="Previous">${ic('chevron-left', 16)}</button><button class="ibtn ibtn-sm" data-a="calNav" data-d="1" aria-label="Next">${ic('chevron-right', 16)}</button></div>
       <h2 style="font-size:15px;font-weight:600;margin:0 4px;letter-spacing:-.01em" aria-live="polite">${label}</h2>
       <span class="sp"></span>
@@ -90,8 +90,8 @@ export function calendarHtml(ts, opt = {}) {
           : ''
       }
       <div class="seg">${[
-        ['month', 'Month'],
-        ['week', 'Week'],
+        ['month', 'Ay'],
+        ['week', 'Hafta'],
       ]
         .map(([k, n]) => `<button class="${mode === k ? 'on' : ''}" data-a="set" data-k="calMode" data-v="${k}">${n}</button>`)
         .join('')}</div>
@@ -102,6 +102,6 @@ export function calendarHtml(ts, opt = {}) {
 export function pageWsCalendar() {
   const key = 'cal';
   const v = viewOf(key);
-  return `<div class="page flush"><div class="ph"><div><h1>Calendar</h1><p>Deadlines and events across every project.</p></div><div class="acts"><button class="btn btn-primary" data-a="newTask">${ic('plus', 14)}New task</button></div></div>
+  return `<div class="page flush"><div class="ph"><div><h1>Takvim</h1><p>Tüm projelerdeki son tarihleri ve etkinlikleri izleyin.</p></div><div class="acts"><button class="btn btn-primary" data-a="newTask">${ic('plus', 14)}Yeni görev</button></div></div>
   ${viewToolbar(key, { group: false })}${calendarHtml(applyView(allTasks(), v), { key, events: true })}</div>`;
 }

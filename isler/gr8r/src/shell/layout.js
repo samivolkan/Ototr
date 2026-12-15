@@ -114,8 +114,8 @@ export function renderSidebar() {
         ${sItem('tasks', 'Tasks', 'list-checks')}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('org-routing', 'Birimler arası işler', 'users', { act: 'orgRouting' })}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('agent-intake', 'Ajan ve koordinatör', 'inbox', { act: 'agentIntake' })}
-        ${sItem('calendar', 'Calendar', 'calendar')}
-        ${sItem('timeline', 'Timeline', 'chart-gantt')}
+        ${sItem('calendar', 'Takvim', 'calendar')}
+        ${sItem('timeline', 'Zaman çizelgesi', 'chart-gantt')}
         ${sItem('organization', 'Organizasyon', 'network')}
         ${sItem('members', 'Members', 'users')}
         ${sItem('activity', 'Activity', 'activity')}
@@ -139,7 +139,7 @@ export function renderSidebar() {
               ${[
                 ['board', 'Board', 'square-kanban'],
                 ['list', 'List', 'list'],
-                ['timeline', 'Timeline', 'chart-gantt'],
+                ['timeline', 'Zaman çizelgesi', 'chart-gantt'],
                 ['files', 'Files', 'paperclip'],
               ]
                 .map(
