@@ -18,7 +18,7 @@
   <link rel="icon" type="image/svg+xml" href="docs/ototr-favicon.svg">
   <link rel="stylesheet" href="assets/ototr-ai-assistant.css?v=2">
   <link rel="stylesheet" href="assets/erp-arge-center.css?v=20261113-3">
-  <link rel="preload" href="assets/app-core.js?v=kisa-film-20261214-seo6" as="script" fetchpriority="high">
+  <link rel="preload" href="assets/app-core.js?v=kisa-film-20261214-seo6-akademi1" as="script" fetchpriority="high">
   <style>
     .health-overview{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:center}.health-risk-ring{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) calc(var(--risk)*1%),#edf0f4 0);position:relative}.health-risk-ring:after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card,#fff)}.health-risk-ring div{position:relative;z-index:1;text-align:center}.health-risk-ring b{font-size:25px;display:block}.health-risk-ring span{font-size:10px;color:var(--muted)}.health-summary{display:grid;gap:7px}.health-summary strong{font-size:18px}.health-meta{font-size:11px;color:var(--muted);line-height:1.45}.health-reasons{display:grid;gap:7px;margin-top:12px}.health-reason{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px}.health-reason span,.health-reason small{font-size:10px;color:var(--muted)}.health-reason b{font-size:12px}.health-area-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}.health-area{padding:8px;border:1px solid var(--line);border-radius:9px}.health-area span{display:block;font-size:10px;color:var(--muted)}.health-area b{font-size:16px}.health-source{display:inline-flex;padding:4px 7px;border-radius:999px;font-size:9px;font-weight:800;background:#fff4d6;color:#8a5a00}.health-source.ml{background:#e6f6ed;color:#0f6b3e}@media(max-width:760px){.health-overview{grid-template-columns:1fr}.health-area-grid{grid-template-columns:repeat(2,1fr)}}
   </style>
@@ -1662,7 +1662,7 @@
   <script src="assets/looker-analytics.js?v=20261111-1"></script>
   <script src="assets/erp-arge-center.js?v=20261113-4"></script>
   <script src="assets/kisa-film-studyosu.js?v=1"></script>
-  <script src="assets/app-core.js?v=kisa-film-20261214-seo6"></script>
+  <script src="assets/app-core.js?v=kisa-film-20261214-seo6-akademi1"></script>
   <script src="gm-franchise/erp-nav-integration.js?v=20261123-4"></script>
   <script src="assets/google-review-nav-compat.js?v=erp-menu-20261209"></script>
   <script src="gm-ik/erp-nav-integration.js?v=20261123-4"></script>
@@ -2662,6 +2662,10 @@
   function syncAcademyRoomView(){
     const room=currentAcademyRoom(), tab=room.tab || 'overview';
     const page=document.getElementById('page-academy');
+    if(tab==='management'){
+      if(page&&!document.getElementById('managementAcademyPage'))page.innerHTML=pageHeader('academy')+managementAcademyPage()+deptPlan('academy');
+      return;
+    }
     if(tab==='go-live'){
       if(page && !document.getElementById('academyReadyChecklist') && typeof pageHeader==='function' && typeof deptPlan==='function'){
         page.innerHTML=pageHeader('academy')+academyGoLivePage()+deptPlan('academy');
@@ -2705,7 +2709,24 @@
       rerenderAcademyRoom();
     });
   }
+  function managementAcademyProgress(){
+    try{
+      const s=JSON.parse(localStorage.getItem('ototr-erp-management-academy-v1')||'{}');
+      let lessons=0,exams=0;
+      for(let w=0;w<13;w++){for(let j=0;j<3;j++){if(s.done?.[w]?.[j]===true) lessons++;}if(Array.isArray(s.quiz?.[w]?.answers)&&s.quiz[w].answers.length===3&&Number(s.quiz[w].score)>=2)exams++;}
+      return lessons+'/39 ders · '+exams+'/13 sınav';
+    }catch(_){return '0/39 ders · 0/13 sınav';}
+  }
+  function managementAcademyPage(){
+    return `<section id="managementAcademyPage" class="card" style="min-width:0"><div class="card-head" style="flex-wrap:wrap;gap:10px"><div><div class="card-title">OtoTR Yönetim Akademisi</div><div class="card-sub">90 günlük yönetim eğitimi · <span data-management-academy-progress>${managementAcademyProgress()}</span></div></div><div class="quick-actions" style="flex-wrap:wrap"><a class="btn" href="#academy" style="text-decoration:none">Academy Kokpiti</a><a class="btn" href="academy/management/index.html" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Tam ekran</a></div></div><p class="card-sub" style="margin:0 0 12px">Öğrenme ilerlemesi ve notlar bu tarayıcıda saklanır. Personel sertifikaları ve merkezi eğitim kayıtlarından ayrıdır.</p><iframe id="managementAcademyFrame" title="OtoTR Yönetim Akademisi – eğitim ekranı" src="academy/management/index.html" allow="clipboard-write" style="display:block;width:100%;height:clamp(540px,82dvh,1000px);min-width:0;border:1px solid #d8e0e8;border-radius:12px;background:#f5f6f8"></iframe></section>`;
+  }
+  window.addEventListener('message',function(event){
+    const frame=document.getElementById('managementAcademyFrame');
+    if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow||event.data?.type!=='ototr-management-progress')return;
+    document.querySelectorAll('[data-management-academy-progress]').forEach(el=>{el.textContent=managementAcademyProgress();});
+  });
   function academyPanePro(tab){
+    if(tab==='management') return managementAcademyPage();
     if(tab==='go-live') return academyGoLivePage();
     if(tab==='courses') return academyCourseGridPro();
     if(tab==='onboarding') return (typeof academyOnboarding==='function'?academyOnboarding():'') + `<div style="margin-top:14px">${academyAssignmentsPanel()}</div>`;
@@ -2763,8 +2784,9 @@
     const instructorAvg=Math.round(s.instructors.reduce((x,r)=>x+r.sla,0)/Math.max(1,s.instructors.length));
     const activeRoom=currentAcademyRoom();
     const activeTab=activeRoom.tab || 'overview';
+    if(activeTab==='management') return managementAcademyPage();
     if(activeTab==='go-live') return academyGoLivePage();
-    return `<div class="card" style="border-color:#ffc5ca;background:#fff7f8;margin-bottom:14px"><div class="card-head" style="margin-bottom:0"><div><div class="card-title">Academy SLA Uyarısı</div><div class="card-sub">${overdue} eğitim görevi SLA sınırını geçti veya yaklaştı. Bölge, şube ve eğitmen bazlı takip aktif.</div></div>${badge(overdue>3?'Kritik':'Takipte')}</div></div><div class="academy-kpis">${academyProKpi('Bölge SLA','%'+regionAvg,'Hedef: %90',regionAvg,slaClass(regionAvg))}${academyProKpi('Şube SLA','%'+branchAvg,'Hedef: %85',branchAvg,slaClass(branchAvg))}${academyProKpi('Eğitmen SLA','%'+instructorAvg,'Zamanında planlama',instructorAvg,slaClass(instructorAvg))}${academyProKpi('Hedef Gerçekleşme','%'+avg,'Tüm katılımcılar',avg,slaClass(avg))}${academyProKpi('Aktif Eğitim',d.courses.length,'Rol bazlı katalog',Math.min(100,d.courses.length*10),'blue')}${academyProKpi('Geciken Eğitim',overdue,'SLA dışı eğitim görevi',Math.max(8,100-overdue*15),overdue>3?'red':'amber')}${academyProKpi('Sertifika',certs,'Geçerli aktif sertifika',Math.min(100,certs*8),'green')}${academyProKpi('Atanan Plan',d.assignments.length,'Eğitmen tarafından atanan',Math.min(100,Math.max(5,d.assignments.length*12)),d.assignments.length?'blue':'amber')}</div><div class="academy-tabs"><button class="academy-tab active" data-academy-tab="overview">Akademi Kokpiti</button><button class="academy-tab" data-academy-tab="courses">Eğitim Kataloğu</button><button class="academy-tab" data-academy-tab="onboarding">İşe Başlama</button><button class="academy-tab" data-academy-tab="people">Kişi Takibi</button><button class="academy-tab" data-academy-tab="regions">Bölge / Şube SLA</button><button class="academy-tab" data-academy-tab="sla">SLA & KPI</button><button class="academy-tab" data-academy-tab="assignments">Eğitim Atama</button><button class="academy-tab" data-academy-tab="certs">Sertifikalar</button><button class="academy-tab" data-academy-tab="settings">Ayarlar</button></div><div class="academy-command"><div class="academy-main"><div class="card"><div class="card-head"><div><div class="card-title">Academy Kontrol Merkezi</div><div class="card-sub">İşe girişten sürekli eğitime kadar; bölge, şube, eğitmen ve kişi bazlı KPI/SLA takip ekranı</div></div><div class="quick-actions"><button class="btn primary" data-academy-open-course-create>${icon('book-plus')}Yeni Eğitim</button><button class="btn" data-academy-open-assign>${icon('plus')}Tekil Atama</button></div></div><div class="card" style="margin:12px 0;border-color:#d8e0e8"><div class="card-head" style="flex-wrap:wrap;gap:12px"><div><div class="card-title">OtoTR Yönetim Akademisi</div><div class="card-sub">13 haftalık yönetici gelişimi · Personel eğitimleri ve sertifikalardan bağımsız özel eğitim portalı.</div></div><a class="btn primary" href="https://ototr-yonetim-akademisi.samivolkan.chatgpt.site" target="_blank" rel="noopener noreferrer" style="text-decoration:none">${icon('book-plus')}Akademiyi Aç</a></div><div class="card-sub">Portalın kendi erişim izinleri geçerlidir; ilerleme kayıtları ERP ile senkronize edilmez.</div></div>${academyProToolbar()}<div id="academyMain">${academyPanePro('overview')}</div></div></div><div class="academy-rail">${academyRailPro()}</div></div>${academyAssignModalHtml()}${academyCourseCreateModalHtml()}${academyCourseDetailModalHtml()}${academyPackDetailModalHtml()}`;
+    return `<div class="card" style="border-color:#ffc5ca;background:#fff7f8;margin-bottom:14px"><div class="card-head" style="margin-bottom:0"><div><div class="card-title">Academy SLA Uyarısı</div><div class="card-sub">${overdue} eğitim görevi SLA sınırını geçti veya yaklaştı. Bölge, şube ve eğitmen bazlı takip aktif.</div></div>${badge(overdue>3?'Kritik':'Takipte')}</div></div><div class="academy-kpis">${academyProKpi('Bölge SLA','%'+regionAvg,'Hedef: %90',regionAvg,slaClass(regionAvg))}${academyProKpi('Şube SLA','%'+branchAvg,'Hedef: %85',branchAvg,slaClass(branchAvg))}${academyProKpi('Eğitmen SLA','%'+instructorAvg,'Zamanında planlama',instructorAvg,slaClass(instructorAvg))}${academyProKpi('Hedef Gerçekleşme','%'+avg,'Tüm katılımcılar',avg,slaClass(avg))}${academyProKpi('Aktif Eğitim',d.courses.length,'Rol bazlı katalog',Math.min(100,d.courses.length*10),'blue')}${academyProKpi('Geciken Eğitim',overdue,'SLA dışı eğitim görevi',Math.max(8,100-overdue*15),overdue>3?'red':'amber')}${academyProKpi('Sertifika',certs,'Geçerli aktif sertifika',Math.min(100,certs*8),'green')}${academyProKpi('Atanan Plan',d.assignments.length,'Eğitmen tarafından atanan',Math.min(100,Math.max(5,d.assignments.length*12)),d.assignments.length?'blue':'amber')}</div><div class="academy-tabs"><button class="academy-tab active" data-academy-tab="overview">Akademi Kokpiti</button><button class="academy-tab" data-academy-tab="management">Yönetim Akademisi</button><button class="academy-tab" data-academy-tab="courses">Eğitim Kataloğu</button><button class="academy-tab" data-academy-tab="onboarding">İşe Başlama</button><button class="academy-tab" data-academy-tab="people">Kişi Takibi</button><button class="academy-tab" data-academy-tab="regions">Bölge / Şube SLA</button><button class="academy-tab" data-academy-tab="sla">SLA & KPI</button><button class="academy-tab" data-academy-tab="assignments">Eğitim Atama</button><button class="academy-tab" data-academy-tab="certs">Sertifikalar</button><button class="academy-tab" data-academy-tab="settings">Ayarlar</button></div><div class="academy-command"><div class="academy-main"><div class="card"><div class="card-head"><div><div class="card-title">Academy Kontrol Merkezi</div><div class="card-sub">İşe girişten sürekli eğitime kadar; bölge, şube, eğitmen ve kişi bazlı KPI/SLA takip ekranı</div></div><div class="quick-actions"><button class="btn primary" data-academy-open-course-create>${icon('book-plus')}Yeni Eğitim</button><button class="btn" data-academy-open-assign>${icon('plus')}Tekil Atama</button></div></div><div class="card" style="margin:12px 0;border-color:#d8e0e8"><div class="card-head" style="flex-wrap:wrap;gap:12px"><div><div class="card-title">OtoTR Yönetim Akademisi</div><div class="card-sub">13 hafta · 39 ders · <span data-management-academy-progress>${managementAcademyProgress()}</span></div></div><a class="btn primary" href="#academy/yonetim-akademisi" style="text-decoration:none">${icon('book-plus')}Akademiyi Aç</a></div><div class="card-sub">Kişisel gelişim, vaka çalışmaları, sınavlar ve uygulama planı; ERP içinde açılır.</div></div>${academyProToolbar()}<div id="academyMain">${academyPanePro('overview')}</div></div></div><div class="academy-rail">${academyRailPro()}</div></div>${academyAssignModalHtml()}${academyCourseCreateModalHtml()}${academyCourseDetailModalHtml()}${academyPackDetailModalHtml()}`;
   };
   window.academyPane=academyPanePro;
   function academyAssignModalHtml(){
@@ -2860,6 +2882,7 @@
     document.querySelectorAll('[data-academy-tab]').forEach(b=>{
       b.onclick=()=>{
         const tab=b.dataset.academyTab || 'overview';
+        if(tab==='management'){route(academyRouteFor('management'));return;}
         if(typeof ACADEMY_ROOMS!=='undefined'){
           const room=ACADEMY_ROOMS.find(r=>r.tab===tab) || ACADEMY_ROOMS.find(r=>r.id==='overview');
           if(room && typeof ACADEMY_VIEW!=='undefined'){
