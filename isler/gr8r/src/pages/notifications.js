@@ -1,14 +1,13 @@
 /* ---------- NOTIFICATIONS ---------- */
 import { ago, dayBucket, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { D, S, proj, task } from '../core/store.js';
+import { S, proj, task, visibleNotifications } from '../core/store.js';
 import { empty, fmtComment } from '../ui/helpers.js';
 import { notifIcon, notifText } from './inbox.js';
 
 export function pageNotifications() {
   const f = S.ui.notifFilter;
-  let ns = D()
-    .notifs.slice()
+  let ns = visibleNotifications().slice()
     .sort((a, b) => b.at - a.at);
   const unread = ns.filter(n => !n.read).length;
   if (f === 'unread') ns = ns.filter(n => !n.read);

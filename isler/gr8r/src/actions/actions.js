@@ -1,4 +1,7 @@
 import { taskDueTime } from '../core/task-time.js';
+import { isFlowTask } from '../features/workflow-engine.mjs';
+import { enrichTask } from '../features/agent-registry.js';
+import { visibleNotifications } from '../core/store.js';
 import { readTaskHandoff, advanceTaskHandoff } from '../erp-bridge.js';
 import { readTaskDelivery, advanceTaskDelivery, readAssignmentReceipt, acceptAssignment } from '../erp-bridge.js';
 /* =====================================================================
@@ -64,6 +67,7 @@ export function createTask(f) {
   );
   t.id = f.id || uid('t');
   t.key = f.key || nextKey(p);
+  Object.assign(t, enrichTask(t));
   D().tasks.push(t);
   fxSet({ added: t.id });
   logAct('created', t);
@@ -71,6 +75,10 @@ export function createTask(f) {
 }
 export const RECUR_DAYS = { Daily: 1, Weekly: 7, 'Every 2 weeks': 14, Monthly: 30 };
 export function workflowBlocksStatus(t, status) {
+  if (isFlowTask(t) && status && t.status !== status) {
+    toast('Bu görev için kabul, teslim ve onayı Ajan ve iş akışları merkezinden ilerletin.', { kind: 'info', action: 'Akışı aç', onAction: () => A.flowSelect({ dataset: { id: t.id } }) });
+    return true;
+  }
   if (!t?.demoSla || !status || t.status === status) return false;
   toast('Bu görevin durumunu Modül iş akışları ekranından değiştirin.', {
     kind: 'info',
@@ -79,6 +87,10 @@ export function workflowBlocksStatus(t, status) {
   return true;
 }
 export function applyPatch(t, patch) {
+  if (isFlowTask(t) && ['assignee', 'project'].some((k) => Object.hasOwn(patch, k) && patch[k] !== t[k])) {
+    toast('Akış sorumlusunu İK sorumluluk devri üzerinden değiştirin.', { kind: 'info' });
+    return [];
+  }
   if (workflowBlocksStatus(t, patch.status)) return [];
   const msgs = [];
   for (const k of Object.keys(patch)) {
@@ -529,17 +541,17 @@ A.copyLink = el => {
   S.ui.pop = null;
   render();
   const d = el.dataset;
-  const path =
-    d.id && task(d.id)
-      ? `task/${task(d.id).key}`
-      : d.pid
-        ? `project/${proj(d.pid).key.toLowerCase()}`
-        : d.fid
-          ? `file/${d.fid}`
-          : d.id && proj(d.id)
-            ? `project/${proj(d.id).key.toLowerCase()}`
-            : '';
-  copy(`https://gr8rstudio.com/${D().ws.url}/${path}`);
+  if (d.id && task(d.id)) {
+    const url = new URL(location.href);
+    url.searchParams.set('gorev', d.id);
+    url.hash = 'tasks';
+    copy(url.href, 'Görev bağlantısı kopyalandı');
+    return;
+  }
+  const url = new URL(location.href);
+  const projectId = d.pid || (d.id && proj(d.id)?.id) || (d.fid && D().files.find((f) => f.id === d.fid)?.project);
+  if (projectId) { url.searchParams.set('proje', projectId); url.searchParams.delete('gorev'); url.hash = 'project'; }
+  copy(url.href, 'Bağlantı kopyalandı');
 };
 A.copyText = el => copy(el.dataset.text, 'Copied to clipboard');
 A.copyEmail = el => {
@@ -549,6 +561,7 @@ A.copyEmail = el => {
 };
 A.dupTask = el => {
   const t = task(el.dataset.id);
+  if (isFlowTask(t)) return toast('Akış görevini çoğaltmak için yeni kaynak numarasıyla bir iş akışı başlatın.', { kind: 'info' });
   S.ui.pop = null;
   let n;
   mutate(() => {
@@ -559,6 +572,7 @@ A.dupTask = el => {
 };
 A.archiveTask = el => {
   const t = task(el.dataset.id);
+  if (isFlowTask(t) && t.status !== 'done') return toast('Açık iş akışını arşivlemeden önce teslim ve onayını tamamlayın.', { kind: 'info' });
   const snap = snapshot();
   S.ui.pop = null;
   if (S.ui.drawer === t.id) S.ui.drawer = null;
@@ -570,6 +584,7 @@ A.archiveTask = el => {
   toast(`Archived “${t.title}”`, { action: 'Undo', onAction: () => restore(snap) });
 };
 export function deleteTasks(ids) {
+  if (D().tasks.some((t) => ids.includes(t.id) && isFlowTask(t))) throw new Error('Akış geçmişi silinemez. Tamamlanan görevi arşivleyebilirsiniz.');
   const set = new Set(ids);
   D().tasks = D().tasks.filter(t => !set.has(t.id));
   D().tasks.forEach(t => (t.deps = t.deps.filter(d => !set.has(d))));
@@ -581,6 +596,7 @@ A.delTask = el => {
   const t = task(el.dataset.id);
   S.ui.pop = null;
   if (!t) return;
+  if (isFlowTask(t)) return toast('Akış geçmişi korunur. Tamamlanan görevi arşivleyebilirsiniz.', { kind: 'info' });
   const run = () => {
     const snap = snapshot();
     if (mutate(() => deleteTasks([t.id]))) toast(`Deleted “${t.title}”`, { action: 'Undo', onAction: () => restore(snap) });
@@ -1058,6 +1074,7 @@ A.bulkSet = el => {
 };
 A.bulkDelete = () => {
   const ids = [...S.ui.sel];
+  if (ids.some((id) => isFlowTask(task(id)))) return toast('Akış görevlerinin denetim geçmişi korunur. Bu görevler silinemez.', { kind: 'info' });
   confirmDlg({
     title: `Delete ${ids.length} task${ids.length > 1 ? 's' : ''}?`,
     body: 'The selected tasks, their subtasks, and comments will be permanently deleted.',
@@ -1458,6 +1475,7 @@ A.dupProject = el => {
 };
 A.archiveProject = el => {
   const p = proj(el.dataset.id);
+  if (D().tasks.some((t) => t.project === p.id && isFlowTask(t) && t.status !== 'done')) return toast('Bu projede açık iş akışı var. Önce teslim ve onayını tamamlayın.', { kind: 'info' });
   S.ui.pop = null;
   confirmDlg({
     title: `Archive ${p.name}?`,
@@ -1488,6 +1506,7 @@ A.restoreProject = el => {
 };
 A.delProject = el => {
   const p = proj(el.dataset.id);
+  if (D().tasks.some((t) => t.project === p.id && isFlowTask(t))) return toast('Bu projede iş akışı geçmişi var. Silme işlemi kullanılamaz.', { kind: 'info' });
   S.ui.pop = null;
   const n = tasksOf(p.id).length;
   confirmDlg({
@@ -1771,21 +1790,23 @@ A.delFile = el => {
 
 /* inbox & notifications */
 A.selNotif = el => {
-  const n = D().notifs.find(x => x.id === el.dataset.id);
+  const n = visibleNotifications().find(x => x.id === el.dataset.id);
+  if (!n) return;
   n.read = true;
   S.ui.inboxSel = n.id;
   save();
   render();
 };
 A.toggleRead = el => {
-  const n = D().notifs.find(x => x.id === el.dataset.id);
+  const n = visibleNotifications().find(x => x.id === el.dataset.id);
+  if (!n) return;
   n.read = !n.read;
   save();
   render();
 };
 A.markAllRead = () => {
-  const n = D().notifs.filter(x => !x.read).length;
-  D().notifs.forEach(x => (x.read = true));
+  const n = visibleNotifications().filter(x => !x.read).length;
+  visibleNotifications().forEach(x => (x.read = true));
   save();
   render();
   if (n) toast("You're all caught up.");
@@ -1795,7 +1816,8 @@ A.toggleUnreadOnly = () => {
   render();
 };
 A.openNotif = el => {
-  const n = D().notifs.find(x => x.id === el.dataset.id);
+  const n = visibleNotifications().find(x => x.id === el.dataset.id);
+  if (!n) return;
   n.read = true;
   save();
   if (n.task) A.openTask({ dataset: { id: n.task } });

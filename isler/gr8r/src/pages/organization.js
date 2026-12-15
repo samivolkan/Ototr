@@ -544,6 +544,8 @@ function topbar(m, s) {
     </div>
     <div class="th-bottom">
       <div class="th-views og-right" role="group" aria-label="Organizasyon görünümleri">
+        <button data-a="go" data-r="members" aria-pressed="false">${ic('shield-check', 15)}Yetkiler</button>
+        <button data-a="go" data-r="agent-center" aria-pressed="false">${ic('workflow', 15)}Ajanlar ve akışlar</button>
         ${tabs.map(([id, name, icon, count]) => `<button class="${id === 'people' ? 'og-people' : ''}" data-a="orgView" data-id="${id}" aria-pressed="${s.view === id}">${ic(icon, 15)}${name}${count != null ? `<span class="og-count">${count}</span>` : ''}</button>`).join('')}
       </div>
       <div class="th-tools">

@@ -58,7 +58,7 @@ import './actions/subtasks.js';
 import './actions/archive.js';
 import { startWorkspace, renderErpLogin, leaveWorkspace, markWorkspaceClean } from './erp-bridge.js';
 import { toast } from './ui/toast.js';
-import { S, D, canManageDemo, me } from './core/store.js';
+import { S, D, canManageDemo, canSee, me } from './core/store.js';
 import { A } from './actions/actions.js';
 import { ROUTE_NAMES, render, go } from './shell/render.js';
 import { demoOwner, isMemberDemo, isHostedDemo, isTaskScenario } from './data/member-demo.js';
@@ -67,6 +67,7 @@ import { registerOrganization } from './pages/organization.js';
 import { registerTaskRowTools } from './features/task-row-tools.js';
 import { registerTaskHub } from './features/task-hub.js';
 import { registerTaskApp } from './features/task-app.js';
+import { registerWorkflowCenter } from './features/workflow-center.js';
 
 let workspace;
 try {
@@ -83,6 +84,7 @@ else {
   registerTaskRowTools();
   registerTaskHub();
   registerOrganization();
+  registerWorkflowCenter();
   A.signOut = isMemberDemo ? A.demoReturn : leaveWorkspace;
   A.branchDispatch = async () => {
     if (workspace.demo && !(isHostedDemo && canManageDemo())) return;
@@ -117,7 +119,15 @@ else {
   else if (authRoutes.includes(h)) S.ui.auth = workspace.demo ? h : null;
   else if (h && ROUTE_NAMES[h]) S.ui.route = h;
   else S.ui.route = S.prefs.home || 'home';
+  const linkedProject = new URLSearchParams(location.search).get('proje');
+  if (S.ui.route === 'project' && linkedProject && D().projects.some((p) => p.id === linkedProject && canSee(p))) S.ui.params = { id: linkedProject, tab: 'board' };
   render();
+  const linkedTask = new URLSearchParams(location.search).get('gorev');
+  if (linkedTask && linkedTask.length <= 100) A.openTask({ dataset: { id: linkedTask } });
+  window.addEventListener('hashchange', () => {
+    const route = location.hash.slice(1);
+    if (Object.hasOwn(ROUTE_NAMES, route) && route !== S.ui.route) go(route, {}, { back: true });
+  });
   if (isHostedDemo && S.ui.route === 'organization' && new URLSearchParams(location.search).get('panel') === 'branches') void A.branchDispatch();
   if (!workspace.demo) markWorkspaceClean();
   const agentCase = new URLSearchParams(location.search).get('agent_case');

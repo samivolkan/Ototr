@@ -19,22 +19,23 @@ export const ROUTE_NAMES = {
   mytasks: 'Görevlerim',
   favorites: 'Favoriler',
   notifications: 'Bildirimler',
-  search: 'Search',
+  search: 'Ara',
   overview: 'Genel Bakış',
   projects: 'Projeler',
-  tasks: 'Tasks',
+  tasks: 'Görevler',
+  'agent-center': 'Ajan ve iş akışları',
   calendar: 'Takvim',
   timeline: 'Zaman çizelgesi',
   organization: 'Organizasyon',
   members: 'Yetkiler',
-  member: 'Member',
+  member: 'Çalışan',
   teams: 'Ekipler',
   team: 'Ekip',
   activity: 'Etkinlik',
-  settings: 'Settings',
-  system: 'Design system',
-  states: 'System states',
-  archive: 'Archive',
+  settings: 'Ayarlar',
+  system: 'Tasarım sistemi',
+  states: 'Sistem durumları',
+  archive: 'Arşiv',
 };
 export const ROUTE_ICONS = {
   home: 'house',
@@ -46,6 +47,7 @@ export const ROUTE_ICONS = {
   overview: 'layout-dashboard',
   projects: 'folder-kanban',
   tasks: 'list-checks',
+  'agent-center': 'workflow',
   calendar: 'calendar',
   timeline: 'chart-gantt',
   organization: 'network',
@@ -63,6 +65,14 @@ export function go(route, params = {}, opt = {}) {
   if (!opt.back) S.ui.history.push({ route: S.ui.route, params: S.ui.params });
   const same = S.ui.route === route && JSON.stringify(S.ui.params) === JSON.stringify(params);
   S.ui.route = route;
+  if (Object.hasOwn(ROUTE_NAMES, route)) {
+    const routeUrl = new URL(location.href);
+    routeUrl.hash = route;
+    routeUrl.searchParams.delete('gorev');
+    if (route === 'project' && params.id) routeUrl.searchParams.set('proje', params.id);
+    else routeUrl.searchParams.delete('proje');
+    window.history.replaceState(null, '', routeUrl.href);
+  }
   S.ui.params = params;
   S.ui.mnav = false;
   S.ui.sel.clear();

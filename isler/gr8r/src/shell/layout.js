@@ -2,7 +2,7 @@
 import { MOD, TODAY, diffD, esc, parse } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
 import { PSTAT } from '../core/constants.js';
-import { D, S, allTasks, mem, pColor, proj, team, teamsList, visibleProjects } from '../core/store.js';
+import { D, S, allTasks, mem, pColor, proj, team, teamsList, visibleProjects, visibleNotifications } from '../core/store.js';
 import { av } from '../ui/helpers.js';
 import { ROUTE_NAMES } from './render.js';
 import { skeleton } from './skeletons.js';
@@ -27,10 +27,11 @@ import { pageStates, pageSystem } from '../pages/design-system.js';
 import { pageArchive } from '../features/archive.js';
 import { isMemberDemo } from '../data/member-demo.js';
 import { demoBanner } from '../features/member-demo.js';
+import { pageAgentCenter } from '../features/workflow-center.js';
 
 export function renderShell() {
   const u = S.ui;
-  return `<button class="skip" data-a="skipToContent">Skip to content</button><div class="shell ${u.route==='organization'?'org-shell':''} ${u.collapsed && !u.mnav ? 'collapsed' : ''} ${u.mnav ? 'mnav' : ''} ${u.fx.tabs ? 'fx-tabs' : ''}">
+  return `<button class="skip" data-a="skipToContent">İçeriğe geç</button><div class="shell ${u.route==='organization'?'org-shell':''} ${u.collapsed && !u.mnav ? 'collapsed' : ''} ${u.mnav ? 'mnav' : ''} ${u.fx.tabs ? 'fx-tabs' : ''}">
     ${renderSidebar()}
     ${u.mnav ? '<div class="side-scrim" data-a="closeMnav"></div>' : ''}
     <main class="main" id="main">
@@ -57,6 +58,7 @@ export function renderPage() {
       projects: pageProjects,
       project: pageProject,
       tasks: pageTasks,
+      'agent-center': pageAgentCenter,
       calendar: pageWsCalendar,
       timeline: pageWsTimeline,
       organization: pageOrganization,
@@ -84,8 +86,8 @@ export function sItem(route, label, icon, opt = {}) {
 export function renderSidebar() {
   const u = S.ui,
     d = D();
-  const unreadInbox = d.notifs.filter(n => !n.read && n.type !== 'update').length;
-  const unreadAll = d.notifs.filter(n => !n.read).length;
+  const unreadInbox = visibleNotifications().filter(n => !n.read && n.type !== 'update').length;
+  const unreadAll = visibleNotifications().filter(n => !n.read).length;
   const myOpen = allTasks().filter(t => t.assignee === d.me && t.status !== 'done' && t.due && diffD(parse(t.due), TODAY) <= 0).length;
   const projs = visibleProjects().filter(p => p.status !== 'complete');
   const inProj = u.route === 'project' ? u.params.id : null;
@@ -117,7 +119,7 @@ export function renderSidebar() {
         ${sItem('calendar', 'Takvim', 'calendar')}
         ${sItem('timeline', 'Zaman çizelgesi', 'chart-gantt')}
         ${sItem('organization', 'Organizasyon', 'network')}
-        ${sItem('members', 'Yetkiler', 'users')}
+        ${sItem('agent-center', 'Ajan ve iş akışları', 'workflow')}
         ${sItem('activity', 'Etkinlik', 'activity')}
       </div>
       <div class="sgroup" id="side-projects">

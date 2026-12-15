@@ -1,14 +1,12 @@
-/* Ortak çalışan/ajan sözleşmesi. ERP, görev ve İK ekranları aynı kimlikleri kullanır. */
+import office from '../../../../ajan-ofisi/office-data.json';
+/* Ajan kimlikleri ERP Ajan Ofisi kataloğundan gelir; ikinci bir katalog oluşturulmaz. */
 export const AGENT_TYPES = Object.freeze({ human: 'Çalışan', ai: 'Yapay zekâ ajanı', system: 'Sistem otomasyonu' });
 
-export const AGENT_CATALOG = Object.freeze([
-  { id: 'agent-franchise-intake', name: 'Franchise Başvuru Ajanı', unit: 'franchise', type: 'ai', ownerRole: 'Franchise Müdürü', capabilities: ['sınıflandırma', 'evrak kontrolü', 'görev oluşturma'] },
-  { id: 'agent-contract-review', name: 'Sözleşme Kontrol Ajanı', unit: 'franchise', type: 'ai', ownerRole: 'Hukuk Sorumlusu', capabilities: ['madde kontrolü', 'risk işaretleme', 'onay isteme'] },
-  { id: 'agent-finance-control', name: 'Finans Kontrol Ajanı', unit: 'finance', type: 'ai', ownerRole: 'Finans Müdürü', capabilities: ['belge kontrolü', 'kârlılık raporu', 'uyarı oluşturma'] },
-  { id: 'agent-hr-followup', name: 'İK Görev ve KPI Ajanı', unit: 'hr', type: 'ai', ownerRole: 'İK Müdürü', capabilities: ['KPI takibi', 'hatırlatma', 'onay isteme'] },
-  { id: 'agent-customer-care', name: 'Müşteri Şikâyet Ajanı', unit: 'customer-experience', type: 'ai', ownerRole: 'Müşteri Deneyimi Müdürü', capabilities: ['sınıflandırma', 'önceliklendirme', 'geri dönüş takibi'] },
-  { id: 'automation-handoff', name: 'Görev Devir Otomasyonu', unit: 'system', type: 'system', ownerRole: 'Operasyon Yöneticisi', capabilities: ['sonraki sorumlu', 'SLA kontrolü', 'bildirim'] },
-]);
+const units = { FIN: 'finance', FRA: 'franchise', HR: 'hr', COM: 'complaints', REV: 'reviews', SALE: 'sales', SEO: 'marketing' };
+export const AGENT_CATALOG = Object.freeze(office.departments.flatMap((department) => department.agents.map((agent) => ({
+  id: agent.id, name: agent.name, unit: units[department.id] || 'hq', department: department.name, type: 'ai',
+  scope: agent.scope, active: department.active, ownerRole: department.managerName || department.name, capabilities: [agent.scope],
+}))));
 
 export const WORKFLOW_STAGES = Object.freeze([
   { id: 'intake', name: 'Talep alındı' },
@@ -32,7 +30,7 @@ export function enrichTask(task = {}) {
     sourceId: task.sourceId || task.creator || null,
     agentId: task.agentId || null,
     reviewerId: task.reviewerId || null,
-    observerIds: Array.isArray(task.observerIds) ? task.observerIds : [],
+    observerIds: Array.isArray(task.observers) ? task.observers : Array.isArray(task.observerIds) ? task.observerIds : [],
     nextAssigneeId: task.nextAssigneeId || null,
     handoffReason: task.handoffReason || '',
   };
@@ -41,9 +39,9 @@ export function enrichTask(task = {}) {
 export function agentTaskSummary(tasks = []) {
   return tasks.reduce((result, task) => {
     if (task.agentId) result.agent += 1;
-    if (task.sourceType === 'agent') result.incoming += 1;
-    if (task.nextAssigneeId) result.handoff += 1;
-    if (task.reviewerId && task.status !== 'done') result.review += 1;
+    if (task.sourceType === 'agent' && task.status !== 'done') result.incoming += 1;
+    if (task.nextTaskId) result.handoff += 1;
+    if (task.reviewerId && task.status === 'review') result.review += 1;
     return result;
   }, { agent: 0, incoming: 0, handoff: 0, review: 0 });
 }

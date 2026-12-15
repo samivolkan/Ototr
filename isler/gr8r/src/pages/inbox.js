@@ -1,7 +1,7 @@
 /* ---------- INBOX ---------- */
 import { MOD, ago, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { D, S, commentsOf, mem, pColor, proj, task } from '../core/store.js';
+import { S, commentsOf, mem, pColor, proj, task, visibleNotifications } from '../core/store.js';
 import { av, empty, fmtComment } from '../ui/helpers.js';
 import { cellAssignee, cellDue, cellPrio, cellStatus } from '../components/task-list.js';
 import { commentHtml } from '../overlays/drawer.js';
@@ -16,16 +16,15 @@ export function pageInbox() {
     ['update', 'Updates'],
   ];
   const cat = S.ui.inboxCat;
-  let ns = D()
-    .notifs.slice()
+  let ns = visibleNotifications().slice()
     .sort((a, b) => b.at - a.at);
   const count = k => ns.filter(n => (k === 'all' || n.type === k) && !n.read).length;
   ns = ns.filter(n => cat === 'all' || n.type === cat);
   if (S.ui.inboxUnread) ns = ns.filter(n => !n.read);
-  const sel = D().notifs.find(n => n.id === S.ui.inboxSel) || null;
+  const sel = visibleNotifications().find(n => n.id === S.ui.inboxSel) || null;
   const task2Workspace = isMemberDemo || !new URLSearchParams(location.search).has('demo');
   const emptyInbox = task2Workspace
-    ? empty('inbox', 'Gelen Kutusu boş', 'Otomatik bildirimler bu çalışma alanında etkin değil. Size atanan işleri Görevlerim’de izleyebilirsiniz.',
+    ? empty('inbox', 'Gelen Kutusu boş', 'Size atanan akışlar, teslimler ve onay bildirimleri burada görünür.',
       '<button class="btn btn-secondary btn-sm" data-a="go" data-r="mytasks">Görevlerim’i aç</button>', 'sm')
     : empty('inbox', "You're all caught up.", S.ui.inboxUnread ? 'No unread notifications in this category.' : 'New mentions, assignments, and comments will show up here.', '', 'sm');
   return `<div class="page flush">

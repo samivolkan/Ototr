@@ -88,7 +88,7 @@ export function relDate(s) {
   if (n === 0) return 'Bugün';
   if (n === 1) return 'Yarın';
   if (n === -1) return 'Dün';
-  if (n > 1 && n < 7) return WD[parse(s).getDay()];
+  if (n > 1 && n < 7) return WDL[parse(s).getDay()];
   return fmtDate(s);
 }
 export function ago(ts) {

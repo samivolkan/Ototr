@@ -214,6 +214,7 @@ export function hubHeader(key, v, ts) {
  </div>
  ${efficiencyButton(base)}
  <div class="th-links">
+ <button data-a="go" data-r="agent-center" title="Ajan ve iş akışları" aria-label="Ajan ve iş akışları">${ic('workflow', 16)}<span>Ajan işleri</span></button>
  ${canOperate() ? `<button data-a="opsOpen" title="Şube takibi" aria-label="Şube takibi">${ic('clipboard-check', 16)}<span>Şube takibi</span></button>` : ''}
  <button data-a="go" data-r="organization" title="Organizasyon" aria-label="Organizasyon">${ic('network', 16)}<span>Organizasyon</span></button>
  </div></div>

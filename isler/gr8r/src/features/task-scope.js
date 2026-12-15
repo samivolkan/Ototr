@@ -6,6 +6,8 @@ export const roleOptions = [
   ['assignee', 'Sorumlusu olduğum', 'user-round'],
   ['creator', 'Oluşturduğum', 'square-pen'],
   ['helper', 'Katıldığım', 'users-round'],
+  ['observer', 'Gözlemcisi olduğum', 'eye'],
+  ['reviewer', 'Onaylayıcısı olduğum', 'shield-check'],
   ['favorite', 'Favorilerim', 'star'],
 ];
 export const stateOptions = [
@@ -33,6 +35,8 @@ export function matchRole(t, role) {
   if (role === 'assignee') return t.assignee === actor;
   if (role === 'creator') return t.creator === actor;
   if (role === 'helper') return (t.helpers || []).includes(actor) || t.subtasks?.some((s) => s.assignee === actor);
+  if (role === 'observer') return (t.observers || t.observerIds || []).includes(actor);
+  if (role === 'reviewer') return t.reviewerId === actor;
   if (role === 'favorite') return !!t.fav;
   return role === 'all';
 }

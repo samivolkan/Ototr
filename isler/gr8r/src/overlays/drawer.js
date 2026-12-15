@@ -1,5 +1,8 @@
 import { taskDueTime } from '../core/task-time.js';
 import { handoffPanel } from '../features/handoff-panel.js';
+import { workflowTaskPanel } from '../features/workflow-center.js';
+import { isFlowTask } from '../features/workflow-engine.mjs';
+import { isMemberDemo } from '../data/member-demo.js';
 import { taskHandoffCurrent } from '../erp-bridge.js';
 import { deliveryPanel } from '../features/delivery-panel.js';
 import { taskDeliveryCurrent } from '../erp-bridge.js';
@@ -76,9 +79,9 @@ export function drawerHtml(t) {
         ? subtaskHtml(t, sub)
         : `
       ${t.status === 'done' ? `<div class="alert ok" style="margin-bottom:12px">${ic('circle-check', 15)}<span>${t.completedAt ? ago(t.completedAt) : ''} tamamlandı. <button class="link" data-a="toggleDone" data-id="${t.id}">Görevi yeniden aç</button></span></div>` : isOver(t) ? `<div class="alert danger" style="margin-bottom:12px">${ic('clock-alert', 15)}<span>${diffD(parse(t.due), TODAY) === 0 ? `Bugün saat ${taskDueTime(t)} itibarıyla gecikti.` : `${-diffD(parse(t.due), TODAY)} gün gecikti.`} <button class="link" data-a="pop" data-pop="date" data-field="due" data-id="${t.id}">Yeniden planla</button></span></div>` : ''}
-      <div class="alert" style="margin-bottom:12px;display:block"><p>Çalışan kabulü, görevin üstlenildiğini belirtir; teslim veya yönetici onayı değildir. Görev değişirse yeniden kabul gerekir.</p><button class="btn btn-sm" data-a="readAssignmentReceipt" data-id="${esc(t.id)}">Kabul durumunu kontrol et</button>${t.assignee === D().me && !t.archived && ['todo','backlog','progress'].includes(t.status) ? `<button class="btn btn-sm btn-primary" data-a="acceptAssignment" data-id="${esc(t.id)}">Görevi kabul et</button>` : ''}</div>
-      ${deliveryPanel(t.id, u.deliveryStates?.[t.id], taskDeliveryCurrent(t.id), u.deliveryBusy?.[t.id], u.deliveryDrafts?.[t.id])}
-      ${handoffPanel(t.id, u.handoffStates?.[t.id], taskHandoffCurrent(t.id), u.handoffBusy?.[t.id], u.handoffDrafts?.[t.id], D().members)}
+      ${!isMemberDemo ? `<div class="alert" style="margin-bottom:12px;display:block"><p>Çalışan kabulü, görevin üstlenildiğini belirtir; teslim veya yönetici onayı değildir. Görev değişirse yeniden kabul gerekir.</p><button class="btn btn-sm" data-a="readAssignmentReceipt" data-id="${esc(t.id)}">Kabul durumunu kontrol et</button>${t.assignee === D().me && !t.archived && ['todo','backlog','progress'].includes(t.status) ? `<button class="btn btn-sm btn-primary" data-a="acceptAssignment" data-id="${esc(t.id)}">Görevi kabul et</button>` : ''}</div>` : ''}
+      ${!isMemberDemo ? deliveryPanel(t.id, u.deliveryStates?.[t.id], taskDeliveryCurrent(t.id), u.deliveryBusy?.[t.id], u.deliveryDrafts?.[t.id]) : ''}
+      ${!isMemberDemo ? handoffPanel(t.id, u.handoffStates?.[t.id], taskHandoffCurrent(t.id), u.handoffBusy?.[t.id], u.handoffDrafts?.[t.id], D().members) : ''}
       <textarea class="ttl-edit" id="d-title" rows="1" data-autosize data-blur="commitDrawerTitle" data-key-enter="blur" data-id="${t.id}" aria-label="Task title">${esc(t.title)}</textarea>
       <dl class="kv" style="margin-top:12px;${u.drawerFull ? 'grid-template-columns:112px minmax(0,1fr) 112px minmax(0,1fr)' : ''}">
         ${prop('circle-dot', 'Durum', cellStatus(t))}
@@ -93,7 +96,7 @@ export function drawerHtml(t) {
         ${advancedOpen ? prop('timer', 'Estimate', `<button class="pillbtn ${t.estimate ? '' : 'empty'}" data-a="pop" data-pop="estimate" data-id="${t.id}">${ic('timer', 13)}${t.estimate ? esc(t.estimate) : 'Add estimate'}</button>`) : ''}
         ${advancedOpen ? prop('git-branch', 'Blocked by', `<button class="pillbtn ${t.deps.length ? '' : 'empty'}" data-a="pop" data-pop="deps" data-id="${t.id}" style="height:auto;min-height:26px;flex-wrap:wrap">${t.deps.length ? t.deps.map(d => (task(d) ? `<span class="depchip mono" style="font-size:11px;padding:1px 5px;border-radius:4px;background:var(--surface-3)">${task(d).key}</span><span class="trunc" style="max-width:160px">${esc(task(d).title)}</span>` : '')).join('') : ic('git-branch', 13) + 'None'}</button>`) : ''}
       </dl>
-      <div class="task-audience-grid">${audienceHtml(t, 'participants', 'Katılımcılar', 'users')}${audienceHtml(t, 'observers', 'Gözlemciler', 'eye')}</div>
+      ${isFlowTask(t) ? workflowTaskPanel(t, true) : ''}
       <div class="task-audience-grid">${audienceHtml(t, 'participants', 'Katılımcılar', 'users')}${audienceHtml(t, 'observers', 'Gözlemciler', 'eye')}</div>
       <button class="drawer-extra-toggle" type="button" data-a="toggleDrawerAdvanced" data-id="${t.id}" aria-expanded="${advancedOpen}">${ic(advancedOpen ? 'chevron-down' : 'chevron-right', 14)}<span>Di\u011fer alanlar</span></button>
 

@@ -11,11 +11,11 @@ export function pageActivity() {
   if (f !== 'all')
     as = as.filter(a =>
       f === 'comments'
-        ? a.verb.includes('comment')
+        ? /comment|yorum/i.test(a.verb)
         : f === 'status'
-          ? /moved|completed|reopened/.test(a.verb)
+          ? /moved|completed|reopened|kabul etti|onaya gönderdi|onayladı|revizyon|devretti/i.test(a.verb)
           : f === 'projects'
-            ? a.verb.includes('project')
+            ? /project|proje/i.test(a.verb)
             : true,
     );
   if (who !== 'all') as = as.filter(a => a.by === who);

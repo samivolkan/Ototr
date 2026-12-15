@@ -95,6 +95,16 @@ S.data.tasks = (S.data.tasks || []).map(enrichTask);
 export let _saveT;
 export function save() {
   clearTimeout(_saveT);
+  // Demo transitions must survive an immediate reload after a delivery/approval.
+  if (new URLSearchParams(location.search).has('demo')) {
+    try {
+      localStorage.setItem(activeStoreKey, JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed }));
+      return true;
+    } catch {
+      window.dispatchEvent(new CustomEvent('task2-save-error', { detail: 'Demo verisi tarayıcıya kaydedilemedi.' }));
+      return false;
+    }
+  }
   _saveT = setTimeout(() => {
     if (window.__TASK2_PERSIST__) {
       window.__TASK2_PERSIST__();
@@ -106,6 +116,7 @@ export function save() {
       window.dispatchEvent(new CustomEvent('task2-save-error', { detail: 'Demo verisi tarayıcıya kaydedilemedi.' }));
     }
   }, 150);
+  return true;
 }
 
 /* ---------- lookups ---------- */
@@ -126,6 +137,8 @@ export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.arch
 export const allTasks = () => D().tasks.filter(t => !t.archived && canSee(proj(t.project)));
 export const isOver = t => t.due && t.status !== 'done' && (diffD(parse(t.due), TODAY) < 0 || timedDeadlinePassed(t));
 export const commentsOf = tid => D().comments.filter(c => c.task === tid);
+export const visibleNotifications = () => D().notifs.filter((n) => (!n.recipient || n.recipient === D().me) &&
+  (!n.task || (task(n.task) && canSee(proj(task(n.task).project)))));
 export function progressOf(pid) {
   const ts = tasksOf(pid);
   if (!ts.length) return 0;

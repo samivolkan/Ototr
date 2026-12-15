@@ -11,6 +11,7 @@ import { memberIdentity } from '../components/member-identity.js';
 import { ic } from '../core/icons.js';
 import './member-demo.css';
 import { registerDemoWorkflows } from './demo-workflows.js';
+import { isFlowTask, reconcileFlowPeople } from './workflow-engine.mjs';
 
 export const demoRole = value => ({ Owner: 'Sistem yöneticisi', Admin: 'Yönetici', Member: 'Çalışan', Guest: 'İzleyici' })[value] || 'İzleyici';
 const editableRoles = ['Admin', 'Member', 'Guest'];
@@ -125,11 +126,12 @@ function filterOptions(items, value, label) {
 }
 
 export function demoRoster() {
-  const { people, units, projects } = D().demoSnapshot;
+  const people = D().members.filter((p) => p.id !== demoOwner && p.status === 'active').length;
+  const units = teamsList().length, projects = D().projects.length;
   const q = (S.ui.memQ || '').trim().toLocaleLowerCase('tr');
   const teams = teamsList();
   const projectList = visibleProjects();
-  const rows = D().members.filter(m => m.id !== demoOwner && (!q || m.name.toLocaleLowerCase('tr').includes(q)) &&
+  const rows = D().members.filter(m => m.id !== demoOwner && (!q || `${m.name} ${demoRole(m.role)}`.toLocaleLowerCase('tr').includes(q)) &&
     (!S.ui.demoTeam || personTeams(m).includes(S.ui.demoTeam)) &&
     (!S.ui.demoProject || projectList.find(p => p.id === S.ui.demoProject)?.members.includes(m.id)));
   return `<div class="page wide demo-roster"><div class="ph"><div><h1>Erişim ve Yetkiler</h1>
@@ -210,6 +212,7 @@ function setProjectAccess(p, id, allow) {
 }
 
 function clearAssignment(task, id) {
+  if (isFlowTask(task)) return;
   if (task.assignee === id) task.assignee = null;
   if (task.helpers) task.helpers = task.helpers.filter(person => person !== id);
 }
@@ -267,6 +270,7 @@ function toggleStatus(id) {
     ok: 'Pasife al', danger: true, run: () => {
       if (!editable(id)) return;
       person.status = 'deactivated';
+      reconcileFlowPeople(D());
       save();
       go('members', {}, { back: true });
       toast('Üye pasife alındı.');
@@ -276,6 +280,11 @@ function toggleStatus(id) {
 function confirmDelete(id) {
   const person = editable(id);
   if (!person) return;
+  if (D().tasks.some((t) => isFlowTask(t) && t.status !== 'done' &&
+    (t.workflowMeta.run.owners.includes(id) || t.workflowMeta.run.reviewer === id))) {
+    toast('Önce Ajan ve iş akışları merkezindeki İK sorumluluk devrini tamamlayın.', { kind: 'info' });
+    return;
+  }
   confirmDlg({ title: 'Demo üyesi silinsin mi?', body: `${esc(person.name)} ekiplerden, projelerden ve kullanıcı seçicisinden çıkarılır. Görevleri korunur ve atamaları kaldırılır.`,
     ok: 'Üyeyi sil', danger: true, run: () => {
       if (!editable(id)) return;
