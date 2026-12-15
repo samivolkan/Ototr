@@ -1,0 +1,61 @@
+.task-person,
+.task-assignee {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 4px;
+  vertical-align: middle;
+}
+.task-person {
+  min-height: 28px;
+  gap: 6px;
+  text-align: start;
+  border-radius: var(--r-sm);
+}
+.task-person > [aria-hidden] {
+  display: flex;
+  flex-shrink: 0;
+}
+.task-person .task-portrait {
+  display: flex;
+  overflow: hidden;
+}
+.task-person .task-portrait.sm {
+  --sz: 24px;
+}
+.task-person:is(:hover, :focus-visible) .trunc {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.task-person:is(:hover, :focus-visible) .av {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.task-assignee .task-assignee-edit {
+  flex-shrink: 0;
+  color: var(--text-2);
+}
+.task-assignee .task-assignee-edit:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.cmt .who .task-person,
+.drawer .act-line .task-person {
+  font-weight: 600;
+  color: var(--text);
+}
+.cmt .who:has(.task-person) {
+  align-items: center;
+}
+.cmt .who:has(.task-person) time {
+  flex-shrink: 0;
+}
+@media (pointer: coarse) {
+  .task-assignee .task-assignee-edit.ibtn,
+  .task-person {
+    min-height: 36px;
+    min-width: 36px;
+  }
+}

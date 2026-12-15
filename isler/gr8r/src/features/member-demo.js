@@ -1,12 +1,13 @@
+import {ensureOpsRoster} from './ops-roster.js';
 import { D, S, canManageDemo, canSee, me, mem, proj, save, teamsList, visibleProjects } from '../core/store.js';
 import { esc, uid } from '../core/utils.js';
-import { demoOwner, hostedDemoSnapshot, isHostedDemo, memberDemoData, personTeams } from '../data/member-demo.js';
+import { demoOwner, hostedDemoSnapshot, isHostedDemo, isTaskScenario, memberDemoData, personTeams } from '../data/member-demo.js';
 import { seed } from '../data/seed.js';
 import { A, IN, confirmDlg } from '../actions/actions.js';
 import { closeModal, openModal } from '../overlays/modals.js';
 import { go } from '../shell/render.js';
 import { toast } from '../ui/toast.js';
-import { av } from '../ui/helpers.js';
+import { memberIdentity } from '../components/member-identity.js';
 import { ic } from '../core/icons.js';
 import './member-demo.css';
 import { registerDemoWorkflows } from './demo-workflows.js';
@@ -17,7 +18,7 @@ const editableRoles = ['Admin', 'Member', 'Guest'];
 export function demoBanner() {
   const users = D().members.filter(m => m.status === 'active');
   return `<aside class="demo-persona" aria-label="Demo oturumu">
-    <div><strong>Yönetim demosu</strong><span>${isHostedDemo ? 'Örnek çalışan ve görevler · ' : ''}Değişiklikler bu tarayıcıya kaydedilir.</span></div>
+    <div><strong>Yönetim demosu</strong><span>${isTaskScenario ? 'Ayrı görev örnekleri · ' : isHostedDemo ? 'Örnek çalışan ve görevler · ' : ''}Değişiklikler bu tarayıcıya kaydedilir.</span></div>
     <div class="demo-persona-controls"><label for="demo-persona">Kullanıcı olarak dene</label>
       <select class="input" id="demo-persona" data-in="demoPersona">${users.map(m =>
         `<option value="${esc(m.id)}" ${m.id === D().me ? 'selected' : ''}>${esc(m.name)} · ${demoRole(m.role)}</option>`).join('')}</select>
@@ -49,6 +50,7 @@ async function loadSnapshot() {
 function setDemoBranches(snapshot) {
   S.ui.assigneeBranches = snapshot.branches || [];
   D().demoBranches = S.ui.assigneeBranches;
+  if(isHostedDemo){ensureOpsRoster(D());S.ui.assigneeBranches=D().demoBranches;}
   const ids = new Map(snapshot.people.map(person => [person.id, person.branchId]));
   for (const person of D().members) {
     if (!Object.hasOwn(person, 'branchId')) person.branchId = ids.get(person.id) || (person.id === demoOwner ? 'hq' : '');
@@ -92,6 +94,11 @@ export async function startMemberDemo() {
       ok: 'Demoyu sıfırla', danger: true, run: async () => {
         try {
           const snapshot = await loadSnapshot();
+          if(isHostedDemo) {
+            localStorage.removeItem('ototr.isler.org-edits.v1');
+            localStorage.removeItem('ototr.isler.org-assignment.v1');
+            localStorage.removeItem('ototr.isler.org-order.v1.'+D().me);
+          }
           S.data = memberDemoData(seed(), snapshot);
           setDemoBranches(snapshot);
           openPersona(demoOwner);
@@ -120,7 +127,7 @@ export function demoRoster() {
     (!S.ui.demoProject || projectList.find(p => p.id === S.ui.demoProject)?.members.includes(m.id)));
   return `<div class="page wide demo-roster"><div class="ph"><div><h1>Üyeler</h1>
     <p>${isHostedDemo ? 'Örnek kadro' : date + ' tarihli ERP kopyası'} · ${people} aktif üye · ${units} birim${projects ? ' · ' + projects + ' kayıtlı proje' : ''}</p></div>
-    <div class="acts"><button class="btn btn-secondary" data-a="go" data-r="teams">${ic('users', 14)}Ekipler</button>
+    <div class="acts"><button class="btn btn-secondary" data-a="go" data-r="organization">${ic('network', 14)}Organizasyon</button><button class="btn btn-secondary" data-a="go" data-r="teams">${ic('users', 14)}Ekipler</button>
     <button class="btn btn-secondary" data-a="go" data-r="projects">${ic('folder-kanban', 14)}Projeler</button>
     ${canManageDemo() ? `<button class="btn btn-primary" data-a="invite">${ic('user-plus', 14)}Üye ekle</button>` : ''}</div></div>
     <div class="demo-filters"><input class="input" id="mem-q" data-in="memQ" value="${esc(S.ui.memQ || '')}" placeholder="Üye ara" aria-label="Üye ara">
@@ -131,8 +138,7 @@ export function demoRoster() {
       const assignedTeams = teams.filter(t => personTeams(m).includes(t.id));
       const assignedProjects = projectList.filter(p => p.members.includes(m.id));
       const inactive = m.status === 'deactivated';
-      return `<tr><td data-label="Üye"><button class="row demo-user" data-a="go" data-r="member" data-id="${m.id}">${av(m.id, 'md', false)}
-        <span><b>${esc(m.name)}</b><small>${demoRole(m.role)}${inactive ? ' · Pasif' : ''}</small></span></button></td>
+      return `<tr><td data-label="Üye">${memberIdentity(m, demoRole(m.role) + (inactive ? ' · Pasif' : ''), { demo: true })}</td>
         <td data-label="Ekipler"><div class="demo-links">${assignedTeams.map(t =>
           `<button class="badge" data-a="go" data-r="team" data-id="${t.id}">${esc(t.name)}</button>`).join('') || '—'}</div></td>
         <td data-label="Projeler"><div class="demo-links">${assignedProjects.map(p =>

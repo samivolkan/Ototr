@@ -292,6 +292,22 @@ export const readTaskHandoff = id => handoffs.read(id);
 export const advanceTaskHandoff = (id, action, payload) => handoffs.act(id, action, payload);
 export const taskHandoffCurrent = id => handoffs.current(id);
 
+// Use the existing authenticated project. The organization service checks the
+// HQ role itself. A directory result never grants access to personnel records.
+export async function readOrgSnapshot() {
+  if (!session || !client || new URLSearchParams(location.search).has('demo')) return null;
+  if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) && new URL(cfg.url).origin !== location.origin) return null;
+  if (S.ui.assigneeScope === 'hq') {
+    const { data, error } = await client.functions.invoke('hr-account-management', {
+      body: { action: 'organization' }, signal: AbortSignal.timeout(6000),
+    });
+    if (!error && Array.isArray(data?.people) && Array.isArray(data?.branches)) return { source: 'hr', data };
+  }
+  const { data, error } = await client.rpc('task2_org_action', { p_action: 'directory', p_data: {} })
+    .abortSignal(AbortSignal.timeout(6000));
+  return error ? null : { source: 'task2', data };
+}
+
 export async function orgTaskAction(action, payload = {}, configure = false) {
   if (!session || new URLSearchParams(location.search).has('demo')) throw Error('Aktif ERP oturumu gerekli.');
   const { data, error } = await client.rpc(configure ? 'task2_org_config' : 'task2_org_action', { p_action: action, p_data: payload });

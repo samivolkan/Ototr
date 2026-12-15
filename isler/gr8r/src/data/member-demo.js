@@ -1,8 +1,10 @@
+import { taskScenario } from './task-scenario.js';
 import { dOff } from '../core/utils.js';
 import { PSTAT } from '../core/constants.js';
 
 const demoMode = new URLSearchParams(location.search).get('demo');
 export const isHostedDemo = demoMode === 'task';
+export const isTaskScenario = isHostedDemo && new URLSearchParams(location.search).get('senaryo') === 'tablo';
 export const isMemberDemo = isHostedDemo || (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && demoMode === 'uyelik');
 export const hostedDemoSnapshot = {
   date: 'Örnek veri',
@@ -17,7 +19,7 @@ export const hostedDemoSnapshot = {
     ['finance','Demo Finans Sorumlusu','Member','finance'], ['hr','Demo İK Sorumlusu','Member','hr'],
     ['reviews','Demo Yorum Sorumlusu','Member','reviews'], ['complaints','Demo Şikâyet Sorumlusu','Member','complaints'],
     ['worker','Demo Şube Çalışanı','Member','branch'], ['viewer','Demo İzleyici','Guest','branch'],
-  ].map(([id,name,role,team])=>({id:'demo-'+id,name,role,teams:[team],branchId:team==='branch'?'branch':'hq'})),
+  ].map(([id,name,role,team])=>({id:'demo-'+id,name,role,teams:[team],managerId:id==='coord'?null:'demo-coord',branchId:team==='branch'?'branch':'hq'})),
   projects: [],
 };
 export const demoOwner = 'demo-yonetici';
@@ -53,9 +55,10 @@ export function memberDemoData(base, snapshot) {
       start: dOff(0), labels: [], subtasks: [], attachments: [], deps: [], estimate: null, recur: null,
       order: i + 1, fav: false, created: Date.now(), updated: Date.now() };
   });
+  const comments = isTaskScenario ? taskScenario(tasks,demoOwner) : [];
   const ws = { name: 'OTOTR Görev Takip', url: 'ototr-gorevler', c: '#1D1C1A', brand: true };
   return { ...base, ws, workspaces: [{ ...ws, id: 'w1', plan: 'Team' }], me: demoOwner, members, teams, projects,
-    projOrder: projects.map(p => p.id), tasks, activity: [], comments: [], files: [], events: [], notifs: [], savedViews: [],
+    projOrder: projects.map(p => p.id), tasks, activity: [], comments, files: [], events: [], notifs: [], savedViews: [],
     demoBranches: snapshot.branches || [],
     recentSearches: [], sessions: [], invoices: [], demoSnapshot: { date: snapshot.date, people: people.length, units: teams.length,
       projects: snapshot.projects.length } };

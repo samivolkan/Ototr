@@ -62,7 +62,7 @@ export function demoWorkflowsModal(header) {
     <h3>Atanan demo görevleri</h3>
     ${visible().map(t=>`<section class="panel panel-b"><strong>${esc(t.title)}</strong><p>Sorumlu · ${esc(mem(t.assignee)?.name || 'Atanmamış')}</p>
       <p>İlk işlem · ${dateTime.format(t.demoSla.firstDue)} · ${label(t.demoSla.respondedAt,t.demoSla.firstDue)}</p>
-      <p>Çözüm · ${dateTime.format(t.demoSla.closeDue)} · ${label(t.status==='done' ? t.completedAt || t.updated : null,t.demoSla.closeDue)}</p>
+      <p>Çözüm · ${dateTime.format(t.demoSla.closeDue)} · ${t.status==='done' && (!t.demoSla.respondedAt || !t.completedAt) ? 'Kayıt eksik' : label(t.status==='done' ? t.completedAt : null,t.demoSla.closeDue)}</p>
       ${t.demoSla.chain ? `<p>${esc(t.demoSla.chain.ref)} · Adım ${t.demoSla.chain.step+1}/3${t.demoSla.chain.nextTask ? ' · Sıradaki görev atandı' : ''}</p>
         ${t.assignee===D().me && !t.demoSla.chain.approvedAt ? `<button class="btn btn-primary" data-a="demoFranchiseApprove" data-id="${esc(t.id)}">${t.demoSla.chain.step===2 ? 'Kararı onayla ve kapat' : 'Onayla ve sıradaki kişiye gönder'}</button>` : ''}</p>` : ''}
       ${t.assignee===D().me && !t.demoSla.respondedAt && t.status!=='done' ? `<button class="btn btn-secondary" data-a="demoWorkflowRespond" data-id="${esc(t.id)}">İlk işlemi kaydet</button>` : ''}
@@ -146,7 +146,7 @@ export function registerDemoWorkflows() {
   };
   A.demoWorkflowResolve = el => {
     const t = visible().find(task=>task.id===el.dataset.id && task.assignee===D().me && task.demoSla.respondedAt && task.status!=='done');
-    if (!t) return;
+    if (!t || t.demoSla.chain) return;
     t.completedAt = t.updated = Date.now();
     t.status = 'done';
     save();

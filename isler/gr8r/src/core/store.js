@@ -1,11 +1,12 @@
+import { timedDeadlinePassed } from './task-time.js';
 /* ---------- store ---------- */
 import { TODAY, diffD, iso, parse, uid } from './utils.js';
 import { PCOLORS, TEAMS_SEED } from './constants.js';
 import { seed } from '../data/seed.js';
-import { isHostedDemo, isMemberDemo } from '../data/member-demo.js';
+import { isHostedDemo, isMemberDemo, isTaskScenario } from '../data/member-demo.js';
 
 export const STORE_KEY = 'gr8r.v2';
-const activeStoreKey = isHostedDemo ? 'ototr.isler.public-task-demo.v1' : isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
+const activeStoreKey = isTaskScenario ? 'ototr.isler.task-list-sample.v1' : isHostedDemo ? 'ototr.isler.public-task-demo.v1' : isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
 export const DEFAULT_PREFS = {
   theme: 'system',
   accent: 'indigo',
@@ -54,6 +55,8 @@ export const S = {
     drawer: null,
     drawerFull: false,
     drawerAdvanced: {},
+    audienceTask: null,
+    audienceKind: null,
     drawerTab: 'comments',
     modals: [],
     pop: null,
@@ -118,7 +121,7 @@ export const visibleProjects = () =>
 export const canSee = p => !!p && (canManageDemo() || !p.private || p.members.includes(D().me));
 export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived);
 export const allTasks = () => D().tasks.filter(t => !t.archived && canSee(proj(t.project)));
-export const isOver = t => t.due && t.status !== 'done' && diffD(parse(t.due), TODAY) < 0;
+export const isOver = t => t.due && t.status !== 'done' && (diffD(parse(t.due), TODAY) < 0 || timedDeadlinePassed(t));
 export const commentsOf = tid => D().comments.filter(c => c.task === tid);
 export function progressOf(pid) {
   const ts = tasksOf(pid);

@@ -1,0 +1,157 @@
+/* Scope all layout changes to the task form, including the header shared by modals. */
+.modal-h:has(.task-form-creator) > div {
+  min-width: 0;
+}
+.task-form-creator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: var(--fs-xs);
+}
+.task-form-creator .trunc {
+  color: var(--text);
+  font-weight: 500;
+}
+.modal-b.task-form {
+  gap: 12px;
+  min-height: 0;
+}
+.task-form > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.task-form .field {
+  min-width: 0;
+  gap: 5px;
+}
+.task-form #f-title {
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+.task-form #f-desc {
+  min-height: 58px;
+}
+.modal:has(> .task-form) {
+  max-width: 690px;
+  border-radius: 16px;
+}
+.modal-h:has(.task-form-creator) h2 {
+  font-size: 19px;
+  letter-spacing: -0.45px;
+}
+.modal-h:has(.task-form-creator) {
+  padding: 18px 20px 0;
+}
+.task-form .label {
+  font-weight: 550;
+  color: var(--text-2);
+}
+.task-form-main .field:has([data-pop='date']) .i:first-child {
+  color: var(--accent);
+}
+.task-form-main {
+  background: color-mix(in srgb, var(--blue) 5%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--blue) 10%, var(--border));
+  padding: 12px;
+  border-radius: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(128px, 0.82fr);
+  gap: 10px;
+}
+.task-form-main .pillbtn {
+  background: var(--surface);
+  height: var(--h-lg);
+  width: 100%;
+  padding: 0 9px;
+  border-color: var(--border-strong);
+  font-size: var(--fs);
+  font-weight: 500;
+}
+.task-form-main .pillbtn:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.task-form-caret {
+  margin-left: auto;
+  color: var(--text-3);
+}
+.task-form-extra.row {
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+.task-form-extra .pillbtn {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: var(--h-md);
+  padding-block: 4px;
+}
+.task-form .dropzone {
+  padding: 8px;
+  border-radius: var(--r-sm);
+}
+.task-form-actions {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.task-form-actions label {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .modal-wrap:has(.task-form) {
+    padding: 3dvh 8px;
+  }
+  .modal:has(> .task-form) {
+    max-height: 94dvh;
+  }
+  .task-form :is(#f-title, #f-desc, #f-sub) {
+    font-size: 16px;
+  }
+  .task-form .pillbtn,
+  .task-form .input,
+  .task-form .dropzone,
+  .task-form-actions .btn {
+    min-height: 40px;
+  }
+  .modal-f.task-form-actions {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 560px) {
+  .task-form-main {
+    grid-template-columns: minmax(0, 1fr) minmax(128px, 0.9fr);
+  }
+  .task-form-main > :first-child {
+    grid-column: 1 / -1;
+  }
+  .task-form-actions label {
+    width: 100%;
+    min-height: 30px;
+  }
+  .task-form-actions .sp {
+    display: none;
+  }
+  .task-form-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 370px) {
+  .task-form-main {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 9px;
+    gap: 6px;
+  }
+}
+@media (min-width: 641px) {
+  .modal-b.task-form {
+    padding: 15px 20px;
+  }
+  .task-form-actions {
+    padding: 14px 20px;
+  }
+}

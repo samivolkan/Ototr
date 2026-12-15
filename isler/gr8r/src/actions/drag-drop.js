@@ -5,7 +5,7 @@ import { D, S, proj, save, task } from '../core/store.js';
 import { mutate, toast } from '../ui/toast.js';
 import { fxSet, render } from '../shell/render.js';
 import { viewOf } from '../shell/view-engine.js';
-import { applyPatch, handleFiles, updateTask } from './actions.js';
+import { applyPatch, handleFiles, updateTask, workflowBlocksStatus } from './actions.js';
 
 export let DRAG = null;
 export function clearDropMarks() {
@@ -135,6 +135,7 @@ document.addEventListener('drop', e => {
   clearDropMarks();
   if (d.type === 'card' && d.col) {
     const t = task(d.id);
+    if (workflowBlocksStatus(t, d.col)) return;
     const colTs = D()
       .tasks.filter(x => x.status === d.col && x.id !== t.id && !x.archived)
       .sort((a, b) => a.order - b.order);
@@ -171,6 +172,7 @@ document.addEventListener('drop', e => {
       if (g === 'assignee') patch.assignee = d.group === 'none' ? null : d.group;
       if (g === 'project' && proj(d.group)) patch.project = d.group;
     }
+    if (workflowBlocksStatus(t, patch.status)) return;
     let switched = false;
     mutate(() => {
       t.order = order;

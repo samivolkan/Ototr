@@ -1,3 +1,4 @@
+import { taskDueTime } from '../core/task-time.js';
 /* =====================================================================
    PAGES
    ===================================================================== */
@@ -7,6 +8,7 @@ import { PR, ST } from '../core/constants.js';
 import { D, S, commentsOf, isOver, mem, pColor, proj, task } from '../core/store.js';
 import { av, dueHtml, empty, lbl, prIcon, prPill, stIcon, stPill } from '../ui/helpers.js';
 import { fxc } from '../shell/render.js';
+import { taskAssignee } from './task-person.js';
 
 /* ---------- shared list renderer ---------- */
 export const LCOLS = {
@@ -20,15 +22,18 @@ export const LCOLS = {
 export function cellStatus(t) {
   return `<button class="pillbtn" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="Status: ${ST[t.status].name}">${stPill(t.status)}</button>`;
 }
-export function cellAssignee(t) {
-  const m = mem(t.assignee);
-  return `<button class="pillbtn ${m ? '' : 'empty'}" data-a="pop" data-pop="assignee" data-id="${t.id}" aria-label="Assignee">${av(t.assignee, 'sm', false)}<span class="trunc">${m ? esc(m.name) : 'Unassigned'}</span></button>`;
+export function cellAssignee(t, surface = 'list') {
+  return taskAssignee(t, surface);
 }
 export function cellPrio(t) {
   return `<button class="pillbtn ${t.priority === 'none' ? 'empty' : ''}" data-a="pop" data-pop="priority" data-id="${t.id}" aria-label="Priority">${prPill(t.priority)}</button>`;
 }
 export function cellDue(t) {
-  return `<button class="pillbtn ${t.due ? (isOver(t) ? 'over' : '') : 'empty'}" data-a="pop" data-pop="date" data-field="due" data-id="${t.id}" aria-label="Due date">${t.due ? `${ic('calendar', 13)}<span class="num">${relDate(t.due)}</span>` : `${ic('calendar', 13)}<span>Set date</span>`}</button>`;
+  const clock = taskDueTime(t);
+  const label = t.due ? relDate(t.due) : 'Set date';
+  const detail = clock ? `<time datetime="${esc(t.due)}T${clock}">${clock}</time>` : '';
+  const aria = t.due ? `Bitiş tarihi, ${label}${clock ? ', ' + clock : ''}` : 'Due date';
+  return `<button class="pillbtn ${t.due ? (isOver(t) ? 'over' : '') : 'empty'}" data-a="pop" data-pop="date" data-field="due" data-id="${esc(t.id)}" aria-label="${esc(aria)}">${ic('calendar', 13)}<span class="num">${esc(label)}${detail}</span></button>`;
 }
 export function cellLabels(t) {
   return `<button class="pillbtn ${t.labels.length ? '' : 'empty'}" data-a="pop" data-pop="labels" data-id="${t.id}" aria-label="Labels" style="gap:4px;overflow:hidden">${t.labels.length ? t.labels.slice(0, 2).map(lbl).join('') + (t.labels.length > 2 ? `<span class="faint" style="font-size:11px">+${t.labels.length - 2}</span>` : '') : `${ic('tag', 13)}<span>Add</span>`}</button>`;
@@ -141,7 +146,7 @@ export function miniRow(t, opt = {}) {
     <span class="tt">${esc(t.title)}</span>
     ${opt.noProj ? '' : `<span class="pj hide-m"><span class="pdot" style="--c:${pColor(p)}"></span><span class="trunc">${esc(p.name)}</span></span>`}
     <span data-tip="${PR[t.priority].name} priority">${prIcon(t.priority)}</span>
-    <span style="width:74px;text-align:right" class="hide-m">${dueHtml(t, false)}</span>
+    <span style="min-width:74px;text-align:right" class="hide-m">${dueHtml(t, false)}</span>
     ${opt.av === false ? '' : av(t.assignee, 'sm')}
   </div>`;
 }

@@ -18,14 +18,14 @@ import { timelineHtml, tlControls } from '../views/timeline.js';
 import { filesHtml } from '../views/files.js';
 
 export const PTABS = [
-  ['overview', 'Overview', 'layout-dashboard'],
-  ['board', 'Board', 'square-kanban'],
-  ['list', 'List', 'list'],
-  ['table', 'Table', 'table-2'],
-  ['calendar', 'Calendar', 'calendar'],
-  ['timeline', 'Timeline', 'chart-gantt'],
-  ['files', 'Files', 'paperclip'],
-  ['activity', 'Activity', 'activity'],
+  ['overview', 'Genel bakış', 'layout-dashboard'],
+  ['board', 'Pano', 'square-kanban'],
+  ['list', 'Liste', 'list'],
+  ['table', 'Tablo', 'table-2'],
+  ['calendar', 'Takvim', 'calendar'],
+  ['timeline', 'Zaman çizelgesi', 'chart-gantt'],
+  ['files', 'Dosyalar', 'paperclip'],
+  ['activity', 'Etkinlik', 'activity'],
 ];
 
 export function pageProject() {
@@ -80,19 +80,19 @@ export function pageProject() {
 }
 export function taskViewBody(type, ts, key, p) {
   const v = viewOf(key);
-  const addBtn = `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 13)}New task</button>`;
+  const addBtn = `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 13)}Yeni görev</button>`;
   const noTasks = !tasksOf(p.id).length;
   const emptyAll = empty(
     'list-checks',
-    'No tasks here',
-    'Add a task to get things moving.',
-    `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 14)}Add task</button>`,
+    'Burada görev yok',
+    'İş akışını başlatmak için bir görev ekleyin.',
+    `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 14)}Görev ekle</button>`,
   );
   const emptyFilter = empty(
     'search-x',
-    'No results found',
-    'No tasks match these filters.',
-    `<button class="btn btn-secondary btn-sm" data-a="clearFilters" data-key="${key}">Clear filters</button>`,
+    'Sonuç bulunamadı',
+    'Bu filtrelerle eşleşen görev yok.',
+    `<button class="btn btn-secondary btn-sm" data-a="clearFilters" data-key="${key}">Filtreleri temizle</button>`,
   );
   if (type === 'board') return viewToolbar(key, { group: false, right: addBtn }) + (noTasks ? emptyAll : boardHtml(ts, key, { project: p.id }));
   if (type === 'list')
