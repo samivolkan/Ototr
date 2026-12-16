@@ -1,7 +1,8 @@
 // Training only. This adapter has no network transport or access to the HR directory.
+import { DEMO_BRANCHES, demoIdentity, currentDemoName, currentDemoLabel } from '../data/demo-directory.mjs';
 const hq = { id: '10000000-0000-4000-8000-000000000001', name: 'Genel Merkez', path: 'Genel Merkez', kind: 'headquarters' };
-const branches = ['Örnek Şube', 'Örnek Nilüfer', 'Örnek Osmangazi'].map((name, i) => ({
-  id: `20000000-0000-4000-8000-00000000000${i + 1}`, name, path: `${hq.name} / ${name}`, kind: 'branch',
+const branches = DEMO_BRANCHES.map((branch, i) => ({
+  id: `20000000-0000-4000-8000-00000000000${i + 1}`, name: branch.name, path: `${hq.name} / ${branch.name}`, kind: 'branch',
 }));
 const actions = {
   pending: ['accept', 'decline', 'cancel'],
@@ -94,7 +95,7 @@ function newBatch(data, name, created = new Date().toISOString()) {
   if (source_id !== hq.id || data.parent_id) throw Error('Bu örnekte yalnız Genel Merkez şubelere iş atayabilir.');
   if (!uuid.test(batch_id) || !Array.isArray(targets) || !targets.length || targets.length > branches.length ||
     new Set(targets.map(t => t?.target_id)).size !== targets.length || new Set(targets.map(t => t?.id)).size !== targets.length) {
-    throw Error('Bir ila üç farklı örnek şube ve geçerli işlem kimlikleri seçin.');
+    throw Error(`Bir ila ${branches.length} farklı şube ve geçerli işlem kimlikleri seçin.`);
   }
   const title = text(data.title);
   const description = text(data.description);
@@ -122,11 +123,7 @@ function newBatch(data, name, created = new Date().toISOString()) {
   });
 }
 
-const seedOwners = [
-  { owner_id: 'demo-worker', owner_name: 'Ozan Taner' },
-  { owner_id: 'demo-nilufer', owner_name: 'Duru Aydın' },
-  { owner_id: 'demo-osmangazi', owner_name: 'Can Aksoy' },
-];
+const seedOwners = DEMO_BRANCHES.map((branch) => ({ owner_id: branch.lead, owner_name: demoIdentity(branch.lead).name }));
 const seedTitle = 'Haftalık şube kontrolü';
 
 function seed(name) {
@@ -188,7 +185,7 @@ function upgradeExample(jobs, name) {
         Date.parse(job.events[1].occurred_at) === created + 15 * 60000));
   });
   if (!unchanged || jobs.slice(3).some(job => job.batch_id === rows[0].batch_id)) return false;
-  seed(name).forEach((next, index) => {
+  seed(name).slice(0, rows.length).forEach((next, index) => {
     const previous = rows[index];
     jobs[index] = { ...previous, ...next, id: previous.id, batch_id: previous.batch_id,
       version: Math.max(next.version, previous.version + 1) };
@@ -224,7 +221,7 @@ function list(jobs, { direction = 'all', filter = 'all', search = '', before_at,
 
 export function demoDispatch(actorId, actorName) {
   if (!actorId) throw Error('Demo hesabı gerekli.');
-  const name = String(actorName || 'Demo yöneticisi');
+  const name = String(currentDemoName(actorId, actorName) || 'OTOTR Yönetici');
   const key = 'ototr.isler.org-demo.v1.' + actorId;
   function save(jobs) {
     try { localStorage.setItem(key, JSON.stringify(jobs)); }
@@ -238,6 +235,7 @@ export function demoDispatch(actorId, actorName) {
         data = JSON.parse(raw);
         if (!Array.isArray(data) || !data.every(job => Object.hasOwn(actions, job.status) && Array.isArray(job.events))) throw Error();
         if (upgradeExample(data, name)) save(data);
+        const beforeLabels = JSON.stringify(data);
         for (const job of data) {
           // Existing jobs predate these optional fields. Reading them must not write or reseed.
           job.checklist ??= [];
@@ -246,7 +244,15 @@ export function demoDispatch(actorId, actorName) {
           job.owner_name ??= null;
           job.require_evidence ??= false;
           if (!Array.isArray(job.checklist) || !Array.isArray(job.evidence)) throw Error();
+          job.owner_name = currentDemoName(job.owner_id, job.owner_name);
+          for (const field of ['target_name', 'source_name']) job[field] = currentDemoLabel(job[field]);
+          for (const field of ['target_path', 'source_path']) if (typeof job[field] === 'string') job[field] = job[field].split(' / ').map(currentDemoLabel).join(' / ');
+          for (const event of job.events) {
+            event.owner_name = currentDemoName(event.owner_id, event.owner_name);
+            event.actor_name = currentDemoLabel(event.actor_name);
+          }
         }
+        if (JSON.stringify(data) !== beforeLabels) save(data);
         return data;
       }
     } catch { throw Error('Örnek görevler okunamadı. Mevcut kayıtların üzerine yazılmadı.'); }

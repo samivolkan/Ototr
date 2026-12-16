@@ -39,7 +39,7 @@ export async function openOrgRouting(initialId, options = {}) {
   dialog.setAttribute('aria-labelledby', 'org-routing-title');
   dialog.innerHTML = `
     <header><h2 id="org-routing-title">${options.branch ? 'Şube görevleri' : 'Birimler arası işler'}</h2>${button('Kapat', 'dismiss')}</header>
-    ${demo ? '<div class="dispatch-training">Demo · Bu dağıtımda üç örnek şube var. Merkez ve şube adımlarını aynı oturumda deneyebilirsiniz.</div>' : ''}
+    ${demo ? '<div class="dispatch-training">Demo · Merkez ve şube adımlarını aynı oturumda deneyebilirsiniz.</div>' : ''}
     <p class="org-error"  role="alert" hidden></p>
     <section class="org-body" aria-live="polite"><p>Görevler yükleniyor…</p></section>`;
   document.body.append(dialog);

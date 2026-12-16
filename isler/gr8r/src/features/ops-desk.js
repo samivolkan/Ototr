@@ -18,7 +18,7 @@ import './ops-desk.css';
 const isDemo = new URLSearchParams(location.search).has('demo');
 export const canOperate = () => !isDemo || (isHostedDemo && canManageDemo());
 const teamByTarget = new Map(
-  ['branch', 'nilufer', 'osmangazi'].map((t, i) => ['20000000-0000-4000-8000-00000000000' + (i + 1), t]),
+  ['branch', 'nilufer', 'osmangazi', 'gebze'].map((t, i) => ['20000000-0000-4000-8000-00000000000' + (i + 1), t]),
 );
 const permitted = (t, a) => t.actions?.includes(a) || t.operations?.includes(a);
 const allowed = (t, a) => !!t && permitted(t, a);

@@ -1,5 +1,5 @@
 {
   "name":"ototr-kokpit-tests","private":true,"type":"module",
-  "scripts":{"test":"node --test integration.test.mjs selection.test.mjs org-routing.test.mjs agent-intake.test.mjs source-bridge.test.mjs","test:workflow":"node --test ../task-agent-workflows.test.mjs","serve":"node local-server.mjs","browser":"node task2-browser.mjs","browser:org":"node org-routing-browser.mjs","browser:workflow":"node workflow-browser.mjs && node task-locale-browser.mjs && node workflow-live-browser.mjs"},
+  "scripts":{"test":"node --test integration.test.mjs selection.test.mjs org-routing.test.mjs agent-intake.test.mjs source-bridge.test.mjs","test:workflow":"node --test ../task-agent-workflows.test.mjs ../task-demo-directory.test.mjs","serve":"node local-server.mjs","browser":"node task2-browser.mjs","browser:org":"node org-routing-browser.mjs","browser:directory":"node demo-directory-browser.mjs","browser:workflow":"node workflow-browser.mjs && node task-locale-browser.mjs && node workflow-live-browser.mjs"},
   "devDependencies":{"@electric-sql/pglite":"0.3.14","playwright":"1.56.1"}
 }

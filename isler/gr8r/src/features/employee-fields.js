@@ -1,3 +1,4 @@
+import { demoIdentity } from '../data/demo-directory.mjs';
 // The caller must supply an already authorized work profile, never a raw HR
 // or account-management payload. No role, visibility or permission is inferred.
 //   { accountId, source: 'hr', title, startDate }
@@ -153,7 +154,7 @@ const examples = new Map([
       'Şube Müdürü',
       'nilufer.yonetim',
       '2201',
-      'Örnek Nilüfer · Yönetim',
+      'Nilüfer Şubesi · Yönetim',
       '2021-05-10',
       ['Vardiya planlama', 'Kalite takibi', 'Teslim kontrolü'],
       [
@@ -168,7 +169,7 @@ const examples = new Map([
       'Ekspertiz Uzmanı',
       'nilufer.ekspertiz',
       '2202',
-      'Örnek Nilüfer · Ekspertiz',
+      'Nilüfer Şubesi · Ekspertiz',
       '2022-06-13',
       ['Mekanik inceleme', 'Fren testi', 'Ölçüm doğrulama'],
       [
@@ -183,7 +184,7 @@ const examples = new Map([
       'Şube Müdürü',
       'osmangazi.yonetim',
       '2301',
-      'Örnek Osmangazi · Yönetim',
+      'Osmangazi Şubesi · Yönetim',
       '2021-09-06',
       ['Şube operasyonu', 'Rapor inceleme', 'Düzeltme takibi'],
       [
@@ -198,7 +199,7 @@ const examples = new Map([
       'Ekspertiz Uzmanı',
       'osmangazi.ekspertiz',
       '2302',
-      'Örnek Osmangazi · Ekspertiz',
+      'Osmangazi Şubesi · Ekspertiz',
       '2023-04-03',
       ['Elektronik teşhis', 'Gösterge kontrolü', 'Bulgu belgeleme'],
       [
@@ -210,23 +211,28 @@ const examples = new Map([
   [
     'demo-yonetici',
     [
-      'Sistem Yöneticisi',
-      'sistem',
+      'CEO',
+      'ceo',
       '1601',
-      'Genel Merkez · Bilgi Teknolojileri',
-      '2019-12-09',
-      ['Uygulama desteği', 'Hesap yönetimi', 'Yayın takibi'],
+      'Genel Merkez · Üst Yönetim',
+      '',
+      ['Şirket stratejisi', 'Departman koordinasyonu', 'Yönetim kararları'],
       [
-        'Uygulama destek taleplerini ilgili ekiplere yönlendirir.',
-        'Yeni sürümler için kullanıcı kabul kontrollerini koordine eder.',
+        'Şirket hedeflerini ve birimler arası öncelikleri belirler.',
+        'Yönetici kararlarını ve departmanların teslim sonuçlarını değerlendirir.',
       ],
     ],
   ],
+  ['demo-gebze', ['Şube Sahibi', 'gebze.yonetim', '2401', 'Gebze Şubesi · Yönetim', '',
+    ['Şube yönetimi', 'Hizmet kalitesi', 'Teslim kontrolü'], ['Gebze şubesinin operasyon ve merkez görevlerini takip eder.']]],
+  ['demo-tech-gebze', ['Ekspertiz Uzmanı', 'gebze.ekspertiz', '2402', 'Gebze Şubesi · Ekspertiz', '',
+    ['Araç incelemesi', 'Raporlama'], ['Ekspertiz bulgularını kaydeder ve teslim kontrollerini tamamlar.']]],
 ]);
 
 function demoRecords(accountId) {
   if (!examples.has(accountId)) return [];
-  const [title, mailbox, extension, office, startDate, specialties, responsibilities] = examples.get(accountId);
+  const [exampleTitle, mailbox, extension, office, startDate, specialties, responsibilities] = examples.get(accountId);
+  const title = demoIdentity(accountId)?.title || exampleTitle;
   const workHours = extension.startsWith('2') ? 'Pazartesi–Cumartesi · 09.00–17.00' : 'Hafta içi · 09.00–18.00';
   return [
     { accountId, source: 'hr', title, startDate },

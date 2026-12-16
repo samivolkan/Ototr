@@ -1,7 +1,7 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-XSrmlRds.js","./erp-bridge-BUmzJGAk.js","./index-Dof3k1ZL.css"])))=>i.map(i=>d[i]);
-import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pending:"Kabul bekliyor",accepted:"İşlemde",declined:"Reddedildi",submitted:"Onay bekliyor",closed:"Kapandı",cancelled:"İptal",returned:"Düzeltme istendi"},J={create:"Atandı",accept:"Kabul et",decline:"Reddet",submit:"Sonucu teslim et",close:"Onayla ve kapat",cancel:"İptal et",return:"Düzeltmeye gönder",reassign:"Sorumluyu değiştir",note:"Not ekle"},Q={create:"Atandı",accept:"Kabul edildi",decline:"Reddedildi",submit:"Teslim edildi",close:"Onaylandı ve kapandı",cancel:"İptal edildi",return:"Düzeltme istendi",reassign:"Sorumlu değişti",note:"Not eklendi",risk_escalated:"Güvenlik riski önceliği yükseltildi"},L={low:"Düşük",normal:"Normal",high:"Yüksek",urgent:"Acil"},I={headquarters:"Genel merkez",dealer:"Bayi",branch:"Şube",department:"Departman",team:"Ekip"},G=g=>g?new Intl.DateTimeFormat("tr-TR",{dateStyle:"medium",timeZone:"Europe/Istanbul"}).format(new Date(g)):"",d=(g,u,$="")=>`<button type="button" class="btn btn-secondary" data-org-action="${u}" data-id="${a($)}">${g}</button>`,A=g=>g.map(u=>`<option value="${a(u.id)}">${a(u.path)} · ${a(I[u.kind])}</option>`).join("");async function ie(g,u={}){const $=u.demo,m=$?(await ee(async()=>{const{demoDispatch:e}=await import("./index-XSrmlRds.js").then(t=>t.o);return{demoDispatch:e}},__vite__mapDeps([0,1,2]),import.meta.url)).demoDispatch($.id,$.name):te;if(document.querySelector("#org-routing"))return;const c=document.createElement("dialog");c.id="org-routing",c.setAttribute("translate","no"),c.className="org-routing",c.setAttribute("aria-labelledby","org-routing-title"),c.innerHTML=`
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./index-o3al3fDA.js","./erp-bridge-USgP2NkY.js","./index-Dof3k1ZL.css"])))=>i.map(i=>d[i]);
+import{_ as ee,ar as te,e as a,i as _}from"./erp-bridge-USgP2NkY.js";const A={pending:"Kabul bekliyor",accepted:"İşlemde",declined:"Reddedildi",submitted:"Onay bekliyor",closed:"Kapandı",cancelled:"İptal",returned:"Düzeltme istendi"},J={create:"Atandı",accept:"Kabul et",decline:"Reddet",submit:"Sonucu teslim et",close:"Onayla ve kapat",cancel:"İptal et",return:"Düzeltmeye gönder",reassign:"Sorumluyu değiştir",note:"Not ekle"},Q={create:"Atandı",accept:"Kabul edildi",decline:"Reddedildi",submit:"Teslim edildi",close:"Onaylandı ve kapandı",cancel:"İptal edildi",return:"Düzeltme istendi",reassign:"Sorumlu değişti",note:"Not eklendi",risk_escalated:"Güvenlik riski önceliği yükseltildi"},L={low:"Düşük",normal:"Normal",high:"Yüksek",urgent:"Acil"},I={headquarters:"Genel merkez",dealer:"Bayi",branch:"Şube",department:"Departman",team:"Ekip"},G=g=>g?new Intl.DateTimeFormat("tr-TR",{dateStyle:"medium",timeZone:"Europe/Istanbul"}).format(new Date(g)):"",d=(g,u,$="")=>`<button type="button" class="btn btn-secondary" data-org-action="${u}" data-id="${a($)}">${g}</button>`,B=g=>g.map(u=>`<option value="${a(u.id)}">${a(u.path)} · ${a(I[u.kind])}</option>`).join("");async function ie(g,u={}){const $=u.demo,m=$?(await ee(async()=>{const{demoDispatch:e}=await import("./index-o3al3fDA.js").then(t=>t.o);return{demoDispatch:e}},__vite__mapDeps([0,1,2]),import.meta.url)).demoDispatch($.id,$.name):te;if(document.querySelector("#org-routing"))return;const c=document.createElement("dialog");c.id="org-routing",c.setAttribute("translate","no"),c.className="org-routing",c.setAttribute("aria-labelledby","org-routing-title"),c.innerHTML=`
     <header><h2 id="org-routing-title">${u.branch?"Şube görevleri":"Birimler arası işler"}</h2>${d("Kapat","dismiss")}</header>
-    ${$?'<div class="dispatch-training">Demo · Bu dağıtımda üç örnek şube var. Merkez ve şube adımlarını aynı oturumda deneyebilirsiniz.</div>':""}
+    ${$?'<div class="dispatch-training">Demo · Merkez ve şube adımlarını aynı oturumda deneyebilirsiniz.</div>':""}
     <p class="org-error"  role="alert" hidden></p>
     <section class="org-body" aria-live="polite"><p>Görevler yükleniyor…</p></section>`,document.body.append(c),c.addEventListener("close",()=>c.remove(),{once:!0}),c.showModal();const p=c.querySelector(".org-body"),k=c.querySelector(".org-error");let y=[],P=!1,O="all",M="all",H="",Y={},f,K=!1,x=[],w=null;const C=()=>y.some(e=>e.targets.some(t=>t.kind==="branch")),R=()=>C()?`<button type="button" class="btn btn-primary" data-org-action="dispatch">${_("plus",15)}Şubelere görev ata</button>`:"";function N(e){return e.batch_id||x.some(t=>t.id===e.id)?d("Teslimleri izle","batch",e.id):""}async function F(e){const n=x.some(i=>i.id===e&&!i.batch_id)?await Promise.all(x.map(i=>m("read",{id:i.id}))):await m("batch",{id:e});U(n)}function U(e){if(!e.length)throw Error("Bu dağıtımda erişebildiğiniz iş yok.");x=e,w=e[0].id;const t=e.length,n=e.filter(r=>r.status==="closed").length,i=e.filter(r=>r.status==="submitted").length,l=e.filter(r=>["returned","declined","cancelled"].includes(r.status)).length,o=t-n-i-l,h=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Istanbul"}).format(new Date),z=e.every(r=>r.target_kind==="branch"||$);p.innerHTML=`<div class="dispatch-toolbar">
        ${d("Tüm işler","refresh")}${d("Yenile","batch",w)}${R()}</div>
@@ -21,7 +21,7 @@ import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pe
            <span class="dispatch-copy"><strong>${a(r.target_name||r.target_path)}</strong>
            <small>${a(r.owner_name||"Sorumlu bekleniyor")}${b?" · Termin geçti":""}</small>
            ${s?`<small class="dispatch-proof">${a(Q[s.action])} · ${a(s.note)}</small>`:""}</span>
-           <span class="dispatch-state"><b class="ds-${a(r.status)}">${a(B[r.status])}</b>
+           <span class="dispatch-state"><b class="ds-${a(r.status)}">${a(A[r.status])}</b>
            <small>${a(j&&v||"Ayrıntılar")}</small></span>${_("chevron-right",15)}
            </button>`}).join("")}</section>
        <div class="dispatch-tip">${_("info",14)}Yalnızca erişebildiğiniz işler gösterilir. Bir hedefin teslimi veya onayı diğerlerini kapatmaz.</div>
@@ -36,7 +36,7 @@ import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pe
         </label>
         <label>Durum
           <select name="filter">
-            ${Object.entries({all:"Tümü",mine:"Sorumlu olduklarım",overdue:"Geciken",...B}).map(([i,l])=>`<option value="${i}" ${i===M?"selected":""}>${l}</option>`).join("")}
+            ${Object.entries({all:"Tümü",mine:"Sorumlu olduklarım",overdue:"Geciken",...A}).map(([i,l])=>`<option value="${i}" ${i===M?"selected":""}>${l}</option>`).join("")}
           </select>
         </label>
         <label>Görev ara<input name="search" value="${a(H)}" maxlength="160" type="search"></label>
@@ -54,18 +54,18 @@ import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pe
         <li><button type="button" data-org-action="detail" data-id="${a(i.id)}">
           <strong>${a(i.title)}</strong>
           <span>${a(i.source_name)} → ${a(i.target_name)}</span>
-          <span>${a(B[i.status])} · ${a(L[i.priority])} · ${G(i.due_on)}${i.overdue?" · Termin geçti":""}</span>
+          <span>${a(A[i.status])} · ${a(L[i.priority])} · ${G(i.due_on)}${i.overdue?" · Termin geçti":""}</span>
         </button>${N(i)}</li>`).join("")}</ul>
       ${e.before_at?d("İlk sayfa","refresh"):""}
       ${Y.before_at?d("Sonraki 30 görev","next"):""}`}async function V(){const[e,t]=await Promise.all([m("directory"),m("read",{},!0)]);y=e.sources,P=t.allowed===!0}async function W(e){const t=y.filter(l=>l.permission==="manage"),n=e??t.find(l=>l.kind==="headquarters")?.id??t[0]?.id,i=await m("report",{unit_id:n});p.innerHTML=`
       ${d("Listeye dön","refresh")}
       <h3>Birim iş yükü</h3>
-      <label>Rapor kapsamı<select name="report_unit">${A(t)}</select></label>
+      <label>Rapor kapsamı<select name="report_unit">${B(t)}</select></label>
       <ul class="org-report">${i.map(l=>`<li>
         <strong>${a(l.path)}</strong>
         <span>${l.pending} kabul bekliyor · ${l.in_progress} işlemde · ${l.submitted} onay bekliyor</span>
         <span>${l.closed} kapandı · ${l.stopped} reddedildi veya iptal edildi · ${l.overdue} gecikti</span>
-      </li>`).join("")}</ul>`,p.querySelector('[name="report_unit"]').value=n}function Z(e,t){const n=e.units.filter(o=>o.active),i=A(n),l=o=>e.units.find(h=>h.id===o)?.path;p.innerHTML=`
+      </li>`).join("")}</ul>`,p.querySelector('[name="report_unit"]').value=n}function Z(e,t){const n=e.units.filter(o=>o.active),i=B(n),l=o=>e.units.find(h=>h.id===o)?.path;p.innerHTML=`
       ${d("Listeye dön","refresh")}
       <h3>Birimleri ve yetkileri yönet</h3>
       ${t?'<p role="status">Yapılandırma kaydedildi.</p>':""}
@@ -81,14 +81,14 @@ import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pe
       <details ${t==="rename_unit"?"open":""}><summary>Birim adını değiştir</summary>
         <form class="org-form" data-kind="config">
           <input type="hidden" name="operation" value="rename_unit">
-          <label>Birim<select name="unit_id" required><option value="">Seçin</option>${A(e.units)}</select></label>
+          <label>Birim<select name="unit_id" required><option value="">Seçin</option>${B(e.units)}</select></label>
           <label>Yeni ad<input name="name" maxlength="120" required></label>
           <button class="btn btn-primary">Adı kaydet</button>
         </form>
       </details>
       <details ${t?.endsWith("_member")?"open":""}><summary>ERP hesabına birim yetkisi ver veya kaldır</summary>
         <form class="org-form" data-kind="config">
-          <label>Birim<select name="unit_id" required><option value="">Seçin</option>${A(e.units)}</select></label>
+          <label>Birim<select name="unit_id" required><option value="">Seçin</option>${B(e.units)}</select></label>
           <label>ERP e-posta adresi<input type="email" name="email" required></label>
           <label>Yetki<select name="permission">
             <option value="view">İzleyici</option><option value="dispatch">Atama ve yürütme</option><option value="manage">Birim yöneticisi</option>
@@ -114,12 +114,12 @@ import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pe
       <div class="dispatch-toolbar">${d("Listeye dön","refresh")}${N(e)}</div>
       <h3>${a(e.title)}</h3>
       <p>${a(e.source_path)} → ${a(e.target_path)}</p>
-      <p>${a(B[e.status])} · ${a(L[e.priority])} · Termin ${G(e.due_on)}</p>
+      <p>${a(A[e.status])} · ${a(L[e.priority])} · Termin ${G(e.due_on)}</p>
       ${e.restricted?"<p>Kısıtlı erişim</p>":""}
       ${e.owner_name?`<p>Sorumlu · ${a(e.owner_name)}</p>`:""}
       <p class="org-text">${a(e.description)}</p>
       ${e.child_counts.total?`<p>Alt işler · ${e.child_counts.open} açık / ${e.child_counts.total} toplam</p>`:""}
-      ${e.children.length?`<ul class="org-list" aria-label="Erişebildiğiniz alt işler">${e.children.map(t=>`<li>${d(a(t.title)+" · "+a(B[t.status]),"detail",t.id)}</li>`).join("")}</ul>`:""}
+      ${e.children.length?`<ul class="org-list" aria-label="Erişebildiğiniz alt işler">${e.children.map(t=>`<li>${d(a(t.title)+" · "+a(A[t.status]),"detail",t.id)}</li>`).join("")}</ul>`:""}
       <div class="org-tools">
         ${e.actions.map(t=>d(J[t],"transition",t)).join("")}
         ${e.can_delegate?d("Alt iş ata","delegate"):""}
@@ -130,7 +130,7 @@ import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pe
       ${d("Geri",e?"current":w?"batch":"refresh",w||"")}
       <h3>${e?"Alt iş ata":t?"Şubelere görev ata":"Birimler arası iş ata"}</h3>
       <form class="org-form ${t?"dispatch-form":""}" data-kind="create">
-        <label>Gönderen birim<select name="source_id" required>${A(i)}</select></label>
+        <label>Gönderen birim<select name="source_id" required>${B(i)}</select></label>
         <fieldset class="org-targets"><legend>${t?"Şubeler":"Alıcı birimler"}</legend>
         ${t?`<div class="dispatch-toolbar"><button class="btn btn-secondary" type="button" data-select-all>Tümünü seç</button>
           <span role="status" data-selected></span></div>`:""}
@@ -158,4 +158,4 @@ import{_ as ee,am as te,e as a,i as _}from"./erp-bridge-BUmzJGAk.js";const B={pe
           <textarea name="note" rows="4" maxlength="5000" ${t?"required":""}></textarea>
         </label>
         <button class="btn btn-primary">İşlemi kaydet</button>
-      </form>`}c.addEventListener("click",e=>{const t=e.target.closest("[data-org-action]");if(!t)return;const{orgAction:n,id:i}=t.dataset;if(n==="dismiss"){c.close();return}S(async()=>{n==="refresh"&&(await V(),await T()),n==="settings"&&Z(await m("read",{},!0)),n==="report"&&await W(),n==="next"&&await T(Y),n==="detail"&&q(await m("read",{id:i})),n==="new"&&E(),n==="dispatch"&&E(null,!0),n==="batch"&&await F(i),n==="delegate"&&E(f),n==="current"&&q(await m("read",{id:f.id})),n==="transition"&&X(i)})}),c.addEventListener("change",e=>{if(e.target.name==="report_unit"){S(()=>W(e.target.value));return}if(e.target.name==="direction")O=e.target.value;else if(e.target.name==="filter")M=e.target.value;else return;S(()=>T())}),c.addEventListener("submit",e=>{e.preventDefault();const{kind:t}=e.target.dataset,n=Object.fromEntries(new FormData(e.target,e.submitter));n.owner_id===""&&delete n.owner_id,S(async()=>{if(t==="search"){H=n.search.trim(),await T();return}if(t==="config"){const{operation:i,...l}=n;l.unit_id===""&&delete l.unit_id,Z(await m(i,l,!0),i);return}if(t==="create"){const i=[...e.target.querySelectorAll('input[name="target"]:checked')].map(o=>({id:o.dataset.request,target_id:o.value}));if(i.length<1||i.length>20)throw Error("Bir defada 1–20 farklı birim seçin.");delete n.target;const l=await m("create_batch",{...n,targets:i});u.branch||l.length>1?U(l):q(l[0]);return}q(await m(t,{id:f.id,version:f.version,...n}))})}),await S(async()=>{if(await V(),g)q(await m("read",{id:g}));else if(u.branch&&$){const e=await m("list",{direction:"outgoing",filter:"all",search:""});e.length?await F(e[0].id):E(null,!0)}else await T()}),k.hidden||(p.innerHTML=d("Tekrar dene","refresh"))}export{ie as openOrgRouting,B as statuses};
+      </form>`}c.addEventListener("click",e=>{const t=e.target.closest("[data-org-action]");if(!t)return;const{orgAction:n,id:i}=t.dataset;if(n==="dismiss"){c.close();return}S(async()=>{n==="refresh"&&(await V(),await T()),n==="settings"&&Z(await m("read",{},!0)),n==="report"&&await W(),n==="next"&&await T(Y),n==="detail"&&q(await m("read",{id:i})),n==="new"&&E(),n==="dispatch"&&E(null,!0),n==="batch"&&await F(i),n==="delegate"&&E(f),n==="current"&&q(await m("read",{id:f.id})),n==="transition"&&X(i)})}),c.addEventListener("change",e=>{if(e.target.name==="report_unit"){S(()=>W(e.target.value));return}if(e.target.name==="direction")O=e.target.value;else if(e.target.name==="filter")M=e.target.value;else return;S(()=>T())}),c.addEventListener("submit",e=>{e.preventDefault();const{kind:t}=e.target.dataset,n=Object.fromEntries(new FormData(e.target,e.submitter));n.owner_id===""&&delete n.owner_id,S(async()=>{if(t==="search"){H=n.search.trim(),await T();return}if(t==="config"){const{operation:i,...l}=n;l.unit_id===""&&delete l.unit_id,Z(await m(i,l,!0),i);return}if(t==="create"){const i=[...e.target.querySelectorAll('input[name="target"]:checked')].map(o=>({id:o.dataset.request,target_id:o.value}));if(i.length<1||i.length>20)throw Error("Bir defada 1–20 farklı birim seçin.");delete n.target;const l=await m("create_batch",{...n,targets:i});u.branch||l.length>1?U(l):q(l[0]);return}q(await m(t,{id:f.id,version:f.version,...n}))})}),await S(async()=>{if(await V(),g)q(await m("read",{id:g}));else if(u.branch&&$){const e=await m("list",{direction:"outgoing",filter:"all",search:""});e.length?await F(e[0].id):E(null,!0)}else await T()}),k.hidden||(p.innerHTML=d("Tekrar dene","refresh"))}export{ie as openOrgRouting,A as statuses};

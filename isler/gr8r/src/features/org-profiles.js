@@ -1,4 +1,5 @@
-// Fictional portraits for the demo directory only. Neither an identity nor an assignment source.
+import { demoIdentity } from '../data/demo-directory.mjs';
+// Fictional role portraits only. Known people use initials, not fictional likenesses.
 const profiles = new Map([
   // id                  name             title                         haircut     hair       skin       jacket     backdrop   detail
   ['demo-coord',      ['Kerem Erden',   'Genel Müdür',                'wave',    '#34333C', '#EAB18A', '#203752', '#92B4D7', 'tie glasses']],
@@ -39,9 +40,12 @@ const back = {
 // A person can appear in a node and its flyout at the same time.
 let serial = 0;
 export function demoProfile(id) {
-  const profile = profiles.get(id);
+  const identity = demoIdentity(id);
+  if (identity?.named) return { name: identity.name, title: identity.title, avatar: '' };
+  const profile = profiles.get(id) || (identity && profiles.get('demo-tech-branch'));
   if (!profile) return null;
-  const [name, title, cut, hair, skin, coat, backdrop, detail] = profile;
+  const [legacyName, legacyTitle, cut, hair, skin, coat, backdrop, detail] = profile;
+  const name = identity?.name || legacyName, title = identity?.title || legacyTitle;
   const gradient = 'org-portrait-' + ++serial;
   const avatar = `<svg width="100%" height="100%" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <defs><linearGradient id="${gradient}" x2="0.85" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="${backdrop}"/></linearGradient></defs>

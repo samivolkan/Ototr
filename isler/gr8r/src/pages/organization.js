@@ -95,7 +95,7 @@ const metrics = [
 const isDemo = new URLSearchParams(location.search).has('demo');
 const mayEdit = () => isHostedDemo && canManageDemo();
 const sampleUnits = [
-  ['hq', null, 'OTOTR Genel Merkez', 'coord', 'Şubelerin ve merkez departmanlarının çalışmalarını koordine eder.'],
+  ['hq', null, 'OTOTR Genel Merkez', 'yonetici', 'Şubelerin ve merkez departmanlarının çalışmalarını koordine eder.'],
   ['finance', 'hq', 'Finans', 'finance', 'Şube tahsilatlarını, mutabakatları ve dönem sonu raporlarını takip eder.'],
   [
     'franchise',
@@ -111,11 +111,12 @@ const sampleUnits = [
     'worker',
     'Ekspertiz hizmetlerini yürütür ve merkezden gelen görevlerin teslimini takip eder.',
   ],
-  ['nilufer', 'franchise', 'Örnek Nilüfer', 'nilufer', 'Nilüfer şubesinin ekspertiz, kalite ve teslim kontrolleri.'],
+  ['nilufer', 'franchise', 'Nilüfer Şubesi', 'nilufer', 'Nilüfer şubesinin ekspertiz, kalite ve teslim kontrolleri.'],
+  ['gebze', 'franchise', 'Gebze Şubesi', 'gebze', 'Gebze şubesinin ekspertiz, kalite ve teslim kontrolleri.'],
   [
     'osmangazi',
     'franchise',
-    'Örnek Osmangazi',
+    'Osmangazi Şubesi',
     'osmangazi',
     'Osmangazi şubesinin ekspertiz kayıtlarını ve şube teslimlerini yönetir.',
   ],
@@ -136,9 +137,12 @@ const sampleUnits = [
   ],
 ];
 const sampleManagers = {
+  'demo-coord': 'demo-yonetici',
   'demo-nilufer': 'demo-franchise',
+  'demo-gebze': 'demo-franchise',
   'demo-osmangazi': 'demo-franchise',
   'demo-tech-nilufer': 'demo-nilufer',
+  'demo-tech-gebze': 'demo-gebze',
   'demo-tech-osmangazi': 'demo-osmangazi',
   'demo-tech-branch': 'demo-worker',
   'demo-worker': 'demo-franchise',
@@ -165,7 +169,7 @@ function demoSnapshot() {
   }
   const example = isHostedDemo ? new Map(hostedDemoSnapshot.people.map((p) => [p.id, p])) : new Map();
   const people = D()
-    .members.filter((p) => p.status === 'active' && (!isMemberDemo || p.id !== demoOwner))
+    .members.filter((p) => p.status === 'active' && (!isMemberDemo || isHostedDemo || p.id !== demoOwner))
     .map((p) => ({
       id: p.id,
       accountId: p.id,

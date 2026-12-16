@@ -5,6 +5,7 @@ import { ic } from '../core/icons.js';
 import { render, go } from '../shell/render.js';
 import { toast } from '../ui/toast.js';
 import { isHostedDemo } from '../data/member-demo.js';
+import { demoIdentity } from '../data/demo-directory.mjs';
 import { AGENT_CATALOG, agentById, enrichTask } from './agent-registry.js';
 import { FLOW_PLANS, FLOW_LABELS, startFlow, advanceFlow, defaultFlowOwners, flowVisible, flowActions, isFlowTask, reassignFlowPerson, reconcileFlowPeople } from './workflow-engine.mjs';
 import './workflow-center.css';
@@ -30,12 +31,13 @@ function commit(operation) {
 
 export function ensureWorkflowDemo(data) {
   if (!isHostedDemo || !data.demoSnapshot) return;
-  for (const [id, unit, unitName, employee] of [
-    ['demo-sales', 'sales', 'Satış', 'Mert Yalçın'], ['demo-marketing', 'marketing', 'Pazarlama', 'Elif Eren'],
+  for (const [id, unit, unitName] of [
+    ['demo-sales', 'sales', 'Satış'], ['demo-marketing', 'marketing', 'Pazarlama'],
   ]) {
+    const employee = demoIdentity(id);
     if (!data.teams.some((t) => t.id === unit)) data.teams.push({ id: unit, name: unitName, kind: 'department', icon: 'briefcase', c: '#407c71', desc: unitName });
-    if (!data.members.some((p) => p.id === id)) data.members.push({ id, name: employee, team: unit, demoTeams: [unit], branchId: 'hq', managerId: 'demo-coord',
-      role: 'Member', title: `${unitName} Sorumlusu`, status: 'active', email: '', c: '#4e68b6', tz: 'Europe/Istanbul' });
+    if (!data.members.some((p) => p.id === id)) data.members.push({ id, name: employee.name, team: unit, demoTeams: [unit], branchId: 'hq', managerId: 'demo-coord',
+      role: 'Member', title: employee.title, status: 'active', email: '', c: '#4e68b6', tz: 'Europe/Istanbul' });
   }
   data.tasks = data.tasks.map(enrichTask);
   reconcileFlowPeople(data);

@@ -12,6 +12,7 @@ import { ic } from '../core/icons.js';
 import './member-demo.css';
 import { registerDemoWorkflows } from './demo-workflows.js';
 import { isFlowTask, reconcileFlowPeople } from './workflow-engine.mjs';
+import { applyDemoNames } from '../data/demo-directory.mjs';
 
 export const demoRole = value => ({ Owner: 'Sistem yöneticisi', Admin: 'Yönetici', Member: 'Çalışan', Guest: 'İzleyici' })[value] || 'İzleyici';
 const editableRoles = ['Admin', 'Member', 'Guest'];
@@ -22,7 +23,7 @@ export function demoBanner() {
     <div><strong>Yönetim demosu</strong><span>${isTaskScenario ? 'Ayrı görev örnekleri · ' : isHostedDemo ? 'Örnek çalışan ve görevler · ' : ''}Değişiklikler bu tarayıcıya kaydedilir.</span></div>
     <div class="demo-persona-controls"><label for="demo-persona">Kullanıcı olarak dene</label>
       <select class="input" id="demo-persona" data-in="demoPersona">${users.map(m =>
-        `<option value="${esc(m.id)}" ${m.id === D().me ? 'selected' : ''}>${esc(m.name)} · ${demoRole(m.role)}</option>`).join('')}</select>
+        `<option value="${esc(m.id)}" ${m.id === D().me ? 'selected' : ''}>${esc(m.name)} · ${esc(m.title || demoRole(m.role))}</option>`).join('')}</select>
       <button class="btn btn-secondary btn-sm" data-a="demoWorkflows">Modül iş akışları</button>
       ${D().me === demoOwner ? '' : '<button class="btn btn-secondary btn-sm" data-a="demoReturn">Yöneticiye dön</button>'}
     </div></aside>`;
@@ -56,6 +57,7 @@ function setDemoBranches(snapshot) {
   for (const person of D().members) {
     if (!Object.hasOwn(person, 'branchId')) person.branchId = ids.get(person.id) || (person.id === demoOwner ? 'hq' : '');
   }
+  if (isHostedDemo) applyDemoNames(D());
 }
 
 export async function startMemberDemo() {
@@ -68,14 +70,8 @@ export async function startMemberDemo() {
     if (!D().demoSnapshot) throw error;
     S.ui.assigneeBranches = D().demoBranches || [];
   }
-  const cleanNames = {
-    'Demo Yöneticisi': 'Deniz Soydan', 'Demo Koordinatörü': 'Kerem Erden',
-    'Demo Franchise Sorumlusu': 'Baran Önder', 'Demo Finans Sorumlusu': 'Ece Alkan',
-    'Demo İK Sorumlusu': 'Selin Uslu', 'Demo Yorum Sorumlusu': 'Aylin Demiröz',
-    'Demo Şikâyet Sorumlusu': 'Emre Bilge', 'Demo Şube Çalışanı': 'Ozan Taner', 'Demo İzleyici': 'İpek Başar',
-  };
-  D().members.forEach(person => { if (cleanNames[person.name]) person.name = cleanNames[person.name]; });
   if (me()?.status !== 'active') D().me = demoOwner;
+  S.prefs.name = me().name;
   IN.demoPersona = el => openPersona(el.value);
   IN.demoFilter = el => A.set({ dataset: { k: el.name, v: el.value } });
   A.demoReturn = () => openPersona(demoOwner);
@@ -126,12 +122,12 @@ function filterOptions(items, value, label) {
 }
 
 export function demoRoster() {
-  const people = D().members.filter((p) => p.id !== demoOwner && p.status === 'active').length;
+  const people = D().members.filter((p) => p.status === 'active').length;
   const units = teamsList().length, projects = D().projects.length;
   const q = (S.ui.memQ || '').trim().toLocaleLowerCase('tr');
   const teams = teamsList();
   const projectList = visibleProjects();
-  const rows = D().members.filter(m => m.id !== demoOwner && (!q || `${m.name} ${demoRole(m.role)}`.toLocaleLowerCase('tr').includes(q)) &&
+  const rows = D().members.filter(m => (!q || `${m.name} ${demoRole(m.role)}`.toLocaleLowerCase('tr').includes(q)) &&
     (!S.ui.demoTeam || personTeams(m).includes(S.ui.demoTeam)) &&
     (!S.ui.demoProject || projectList.find(p => p.id === S.ui.demoProject)?.members.includes(m.id)));
   return `<div class="page wide demo-roster"><div class="ph"><div><h1>Erişim ve Yetkiler</h1>

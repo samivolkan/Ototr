@@ -92,7 +92,7 @@ try {
   await page.locator('.sitem[data-r="organization"]').click();
   await page.getByRole('button', { name: 'Yetkiler', exact: true }).click();
   await page.getByRole('heading', { name: 'Erişim ve Yetkiler' }).waitFor();
-  const hrRow = page.locator('.demo-table tr').filter({ hasText: 'Selin Uslu' });
+  const hrRow = page.locator('.demo-table tr').filter({ hasText: 'OTOTR İK Müdürü' });
   await hrRow.getByRole('button', { name: 'Pasife al', exact: true }).click();
   await page.locator('[data-a="confirmOk"]').click();
   await center();
@@ -103,7 +103,7 @@ try {
   await page.locator('select[name="to"]').selectOption('demo-volkan');
   await page.getByRole('button', { name: 'Açık sorumlulukları devret', exact: true }).click();
   assert.ok(!(await detail().innerText()).includes('Sorumlu gerekli'));
-  assert.ok((await detail().innerText()).includes('Volkan Korkmaz'));
+  assert.ok((await detail().innerText()).includes('OTOTR Yönetim Uzmanı'));
   await page.locator('.wf-row').first().click();
   await page.screenshot({ path: '/workspace/work/workflow-desktop.png', fullPage: true });
 
