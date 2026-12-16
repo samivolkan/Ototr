@@ -121,6 +121,22 @@ test("oversized commands and batches are rejected without truncating work", () =
     commandFingerprint({ title: "raporu hazırla", assignee: "ceo" }),
   );
 });
+test("Turkish capital letters, ASCII directives and possessive priority labels retain the same meaning", () => {
+  for (const priority of [
+    "ÖNCELİĞİ:YÜKSEK",
+    "oncelik: yuksek",
+    "Önceliği yüksek olsun",
+  ]) {
+    const p = interpretTaskCommand(
+      `18 Aralık 2026\nRaporu hazırla\nSORUMLU: SAMİ VOLKAN KORKMAZ\nPROJESİ: Franchise\n${priority}`,
+      choices,
+    );
+    assert.equal(p.tasks.length, 1);
+    assert.equal(p.tasks[0].priority, "high");
+    assert.equal(p.tasks[0].assignee, "ceo");
+    assert.equal(p.tasks[0].project, "p1");
+  }
+});
 
 let db, workspace;
 before(async () => {

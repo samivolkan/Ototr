@@ -41,7 +41,7 @@ const clean = (s) =>
     .trim();
 function priorityOf(text) {
   const value = foldCommand(text).match(
-    /onceli[kğ](?:i|k)?\s*[:=]?\s*(?:ise\s+)?(yuksek|dusuk|orta|acil|yok)/,
+    /onceli[kg](?:i|k)?\s*[:=]?\s*(?:ise\s+)?(yuksek|dusuk|orta|acil|yok)/,
   )?.[1];
   return (
     {
@@ -54,9 +54,9 @@ function priorityOf(text) {
   );
 }
 function named(text, label, choices) {
-  const raw = text
+  const raw = foldCommand(text)
     .match(label)?.[1]
-    ?.replace(/\s+(?:olsun|olarak|ata|atansın|belirle).*$/i, "")
+    ?.replace(/\s+(?:olsun|olarak|ata|atansin|belirle).*$/i, "")
     .trim();
   if (!raw) return null;
   const key = foldCommand(raw)
@@ -78,20 +78,22 @@ export function interpretTaskCommand(
   text,
   { members = [], projects = [], now = new Date() } = {},
 ) {
-  text = String(text || "").trim();
+  text = String(text || "")
+    .normalize("NFC")
+    .trim();
   if (!text) throw new Error("Önce oluşturmak istediğiniz görevleri yazın.");
   if (text.length > 12000)
     throw new Error("Talimat en fazla 12.000 karakter olabilir.");
   const directives = text
     .split(/\r?\n/)
     .filter((s) =>
-      /^(?:codex talimatı|talimat|sorumlu(?:su)?|atanan kişi|öncelik|proje|(?:bu\s+)?\d+\s+görevi)(?=\s|:|$)/i.test(
-        clean(s),
+      /^(?:codex talimati|talimat|sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?|(?:bu\s+)?\d+\s+gorevi)(?=\s|:|$)/.test(
+        foldCommand(clean(s)),
       ),
     )
     .join("\n");
   const ownerPattern =
-    /(?:sorumlu(?:su)?|atanan kişi)\s*[:=]?\s*([^\n,;.]+?)(?=\s+(?:öncelik|proje)|[,;.\n]|$)/i;
+    /(?:sorumlu(?:su)?|atanan kisi)\s*[:=]?\s*([^\n,;.]+?)(?=\s+(?:onceli[kg]i?|proje)|[,;.\n]|$)/;
   const projectPattern = /proje(?:si)?\s*[:=]\s*([^\n,;.]+)/i;
   const assignee = named(directives, ownerPattern, members);
   const project = named(directives, projectPattern, projects);
@@ -102,15 +104,20 @@ export function interpretTaskCommand(
     yearMissing = false,
     invalidDate = false,
     yearUnspecified = false;
-  const noDeadline = /son tarih\s*(?:yok|olmasın)|tarihsiz/i.test(text);
+  const noDeadline = /son tarih\s*(?:yok|olmasin)|tarihsiz/.test(
+    foldCommand(text),
+  );
   for (const original of text.split(/\r?\n/)) {
     let line = clean(original);
     if (!line) continue;
     if (
-      /^(?:codex talimatı|talimat|sorumlu(?:su)?|atanan kişi|öncelik|proje|ek açıklama)\s*:/i.test(
-        line,
+      /^(?:codex talimati|talimat|sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?|ek aciklama)\s*:/.test(
+        foldCommand(line),
       ) ||
-      /^(?:bu\s+)?\d+\s+görevi\s/i.test(line)
+      /^(?:sorumlu(?:su)?|atanan kisi|onceli[kg]i?)(?:\s|[:=])/.test(
+        foldCommand(line),
+      ) ||
+      /^(?:bu\s+)?\d+\s+gorevi\s/.test(foldCommand(line))
     )
       continue;
     let match = foldCommand(line).match(
@@ -167,12 +174,10 @@ export function interpretTaskCommand(
     const rowAssignee = named(line, ownerPattern, members),
       rowProject = named(line, projectPattern, projects),
       rowPriority = priorityOf(line);
-    line = line
-      .replace(
-        /[,;.]?\s+(?:sorumlu(?:su)?|atanan kişi|öncelik|proje)\s*[:=]?\s+.*$/i,
-        "",
-      )
-      .trim();
+    const tail = foldCommand(line).match(
+      /[,;.]?\s+(?:sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?)(?:\s*[:=]\s*|\s+).*/,
+    );
+    if (tail) line = line.slice(0, tail.index).trim();
     if (
       !line ||
       /^(?:bu görevleri|görevleri|hepsini|ayrı ayrı)\s+(?:oluştur|kaydet|ekle)/i.test(
