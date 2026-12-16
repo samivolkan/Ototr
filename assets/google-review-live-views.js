@@ -183,9 +183,17 @@
   };
   function livePolicyEditor() {
     const available = management().loaded && !management().error;
-    return `<div class="frow"><label for="erpLiveSla">${esc(currentBranch()?.name || 'Şube')} yanıt SLA (saat)</label><div class="pacts"><input id="erpLiveSla" type="number" min="1" max="168" step="1" value="${Number(policy().default_sla_hours) || Number(currentBranch()?.slaH) || ''}" ${available ? '' : 'disabled'} style="width:100px"><button class="btn sm p" id="erpSaveLiveSla" ${available ? '' : 'disabled'}>SLA kaydet</button></div><small>Mevcut ERP politikasına kaydedilir; 1–168 saat.</small></div>`;
+    const canAuto=available && !management().loading && management().branch_id===currentBranch()?.id && management().capabilities?.auto_reply===true && (root.OTOTRReviewLiveViews?.isLive?.() ?? true);
+    return `<div class="frow"><label for="erpBranchAutoReply"><input id="erpBranchAutoReply" type="checkbox" ${policy().auto_reply_enabled === true ? 'checked' : ''} ${canAuto ? '' : 'disabled'}> ${esc(currentBranch()?.name || 'Şube')} için otomatik AI yanıtı</label><div class="pacts"><button class="btn sm p" id="erpSaveBranchAutoReply" ${canAuto ? '' : 'disabled'}>Otomatik yanıt ayarını kaydet</button></div><small>Açıkken yalnızca doğrulanmış risksiz 4–5 yıldızlı yanıtlar otomatik yayımlanır. Kapalıyken elle yanıt verilebilir.</small></div><div class="frow"><label for="erpLiveSla">${esc(currentBranch()?.name || 'Şube')} yanıt SLA (saat)</label><div class="pacts"><input id="erpLiveSla" type="number" min="1" max="168" step="1" value="${Number(policy().default_sla_hours) || Number(currentBranch()?.slaH) || ''}" ${available ? '' : 'disabled'} style="width:100px"><button class="btn sm p" id="erpSaveLiveSla" ${available ? '' : 'disabled'}>SLA kaydet</button></div><small>Mevcut ERP politikasına kaydedilir; 1–168 saat.</small></div>`;
   }
   function wirePolicyEditor() {
+    const auto=byId('erpSaveBranchAutoReply');
+    if(auto) auto.onclick=async()=>{
+      auto.disabled=true;
+      try { await root.OTOTRReviewManagement.saveAutoReply(byId('erpBranchAutoReply').checked); root.toast('Şube otomatik yanıt ayarı kaydedildi.','ok'); }
+      catch(error) { root.toast(error.message || 'Ayar kaydedilemedi.','warn'); }
+      finally { if(auto.isConnected) auto.disabled=false; }
+    };
     const button = byId('erpSaveLiveSla');
     if (button) button.onclick = async () => {
       button.disabled = true;

@@ -33,11 +33,11 @@ function injectedSupabaseKey(legacyName: string, dictionaryName: string) {
 async function authorize(req: Request, branchId = 'branch-google-nilufer', body?: any) {
   const workerToken=req.headers.get('x-ototr-worker-token');
   if(workerToken){
-    if(branchId!==AUTOMATION_BRANCH)throw new RequestError('Sunucu şube kapsamı geçersiz.',403);
+    if(branchId!==AUTOMATION_BRANCH && !/^branch-custom-[A-Za-z0-9-]{8,80}$/.test(branchId))throw new RequestError('Sunucu şube kapsamı geçersiz.',403);
     const db=createClient(env('SUPABASE_URL'),injectedSupabaseKey('SUPABASE_SERVICE_ROLE_KEY','SUPABASE_SECRET_KEYS'),{auth:{persistSession:false,autoRefreshToken:false}});
-    await verifyWorker(db,workerToken,true);
+    await verifyWorker(db,workerToken,true,branchId);
     if(body.action!=='generate' || !body.review?.id)throw new RequestError('Sunucu AI işlemi geçersiz.',403);
-    const item=await db.from('google_review_work_items').select('id').eq('connection_id','ototr-primary').eq('branch_id',AUTOMATION_BRANCH).eq('review_id',body.review.id).eq('status','preparing').maybeSingle();
+    const item=await db.from('google_review_work_items').select('id').eq('connection_id','ototr-primary').eq('branch_id',branchId).eq('review_id',body.review.id).eq('status','preparing').maybeSingle();
     if(item.error || !item.data)throw new RequestError('Aktif hazırlık kaydı gerekli.',403);
     const owner=await db.from('google_business_connections').select('connected_by').eq('id','ototr-primary').maybeSingle();
     if(owner.error||!owner.data)throw new RequestError('Bağlantı sahibi bulunamadı.',503);

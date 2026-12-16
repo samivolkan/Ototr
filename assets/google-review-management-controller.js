@@ -85,6 +85,10 @@
     if (!Number.isInteger(value) || value < 1 || value > 168) throw new Error('SLA 1–168 saat arasında tam sayı olmalı.');
     return mutate('policy', () => request('management_update',{entity:'policy',expected_updated_at:state.policy.updated_at,default_sla_hours:value}));
   }
+  async function saveAutoReply(enabled) {
+    if (!state.loaded || state.loading || state.branch_id !== currentBranch() || state.error || state.capabilities?.auto_reply !== true || typeof enabled !== 'boolean') throw new Error('Canlı şube ayarını yenileyin.');
+    return mutate('policy', () => request('branch_auto_reply_update',{enabled,expected_updated_at:state.policy?.auto_reply_updated_at || null}));
+  }
   async function saveTarget(value, ratingTarget) {
     const target = Number(value);
     if (!state.loaded || state.error || state.targetError) throw new Error('Önce canlı hedef kaydını yenileyin.');
@@ -138,7 +142,7 @@
     openModal('erpTaskModal');
   }
 
-  window.OTOTRReviewManagement = {state,refresh,request,setupRequest,aiRequest,savePolicy,saveTarget,updateTask,rejectDraft,openTask};
+  window.OTOTRReviewManagement = {state,refresh,request,setupRequest,aiRequest,savePolicy,saveAutoReply,saveTarget,updateTask,rejectDraft,openTask};
   for (const [name,collection] of [['openCase',LEGAL_CASES],['advanceComplaint',COMPLAINTS]]) {
     const original=window[name]; window[name]=(id,...args)=>{const row=collection.find(row=>row.id===id);return row?.erpItemId?openTask(row.erpItemId):original?.(id,...args);};
   }
