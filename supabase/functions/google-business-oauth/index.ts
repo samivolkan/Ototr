@@ -1078,7 +1078,7 @@ Deno.serve(async (req) => {
     const requestedBranch = body.branch_id === undefined ? managementBranchId : String(body.branch_id);
     if (body.branch_id !== undefined && (!managedBranchId(requestedBranch) || (requestedBranch.startsWith('branch-custom-') && !registryRow(branchRows, requestedBranch)))) throw new RequestError('Şube kaydı bulunamadı veya bu kapsam canlı yönetim için açılmadı.',400);
     const requestedRegistry = registryRow(branchRows, requestedBranch);
-    const readActions = new Set(['automation_status','status','management_read','management_extended_read','operations_list','targets_list','workflow_list','audit_list','reviews','branch_list','branch_onboarding']);
+    const readActions = new Set(['automation_status','status','management_read','management_extended_read','operations_list','targets_list','workflow_list','reconcile_existing_reply','audit_list','reviews','branch_list','branch_onboarding']);
     const approvalAction = ['publish_reply','verify_reply','reject_draft','acknowledge_review_handoff'].includes(body.action) && access.can_approve;
     if (access.role === 'viewer' && !readActions.has(body.action) && body.action !== 'notification_read' && !approvalAction) throw new RequestError('Bu kullanıcı yorumları yalnızca görüntüleyebilir.',403);
     if (access.source==='delegation' && !readActions.has(body.action) && body.action!=='notification_read' && !approvalAction && !(access.delegated_scopes.includes('tasks') && ['create_task','update_task','management_update'].includes(body.action))) throw new RequestError('İşlem süreli delegasyon kapsamının dışında.',403);
@@ -1304,6 +1304,21 @@ Deno.serve(async (req) => {
       const { data, error } = await db.from(workTable).select('*').eq('connection_id', connectionId).eq('branch_id',branchIdOf(body)).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 99);
       databaseFailure(error);
       return json({ items: data || [], next_offset: data?.length === 100 ? offset + 100 : null, can_acknowledge: requestedBranch === managementBranchId && access.can_approve === true });
+    }
+    if (body.action === 'reconcile_existing_reply') {
+      const item = await getWork(db, body);
+      if (item.kind !== 'reply' || !['approval_pending','publish_failed','draft_failed'].includes(item.status)) return json({ item });
+      const signal = AbortSignal.timeout(25_000);
+      const token = await accessToken(await decrypt(connection.refresh_token_encrypted), signal);
+      const live = await verifiedReview(workIdentity(item), token, signal);
+      const currentReply = String(live.expected_reply || '').trim();
+      if (!currentReply) return json({ item, reconciled: false });
+      const snapshot = { ...(item.review_snapshot || {}), ...live.snapshot, reply_conflict: true, current_reply: currentReply, verification_at: new Date().toISOString(), verification_source: 'reconcile_existing_reply' };
+      const updated = await db.from(workTable).update({ review_snapshot: snapshot, last_error: 'Google’da mevcut yanıt bulundu. Mevcut yanıt korunuyor; yeniden yayın kapalı.', updated_at: new Date().toISOString(), updated_by: user.id, version: item.version + 1 }).eq('connection_id', connectionId).eq('id', item.id).eq('version', item.version).select('*').maybeSingle();
+      databaseFailure(updated.error);
+      if (!updated.data) throw new RequestError('Yorum kaydı başka oturumda değişti. Listeyi yenileyin.', 409);
+      await writeGoogleAudit(db, { userId: user.id, role: access.role, action: 'reconcile_existing_reply', entityType: 'review_work_item', entityId: item.id, afterState: { status: updated.data.status, existing_reply_accepted: true }, detail: 'Google mevcut yanıtı bulundu; mevcut yanıt korunuyor, yeniden yayın kapatıldı.', requestId: req.headers.get('x-request-id') || undefined });
+      return json({ item: updated.data, reconciled: true });
     }
     if (body.action === 'update_task') {
       const item = await getWork(db, body);
