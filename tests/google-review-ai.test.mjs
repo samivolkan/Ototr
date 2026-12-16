@@ -15,7 +15,7 @@ function harness(options = {}) {
   const calls = [], authTokens = [], writes = [];
   const tables = { google_review_automation: options.automation || [], google_review_work_items: options.workItems || [], google_business_connections: options.noConnection ? [] : [{ id: 'ototr-primary', connected_by: 'owner' }], google_review_management_resources: options.resources || [], app_users: options.profiles || [], google_review_ai_generations: options.generations || [], google_review_ai_outcomes: options.outcomes || [] };
   let handler;
-  const env = { SUPABASE_URL: 'https://fixture.invalid', SUPABASE_ANON_KEY: 'fixture-public', SUPABASE_SERVICE_ROLE_KEY: 'fixture-secret', OPENAI_API_KEY: options.missingKey ? '' : 'fixture-openai-key', OPENAI_MODEL: options.model || '', GOOGLE_BUSINESS_ADMIN_USER_IDS: options.allowlist || '', OPENAI_PRICING_JSON: options.pricing ? JSON.stringify(options.pricing) : '' };
+  const env = { SUPABASE_URL: 'https://fixture.invalid', SUPABASE_ANON_KEY: 'fixture-public', SUPABASE_SERVICE_ROLE_KEY: 'fixture-secret', OPENAI_API_KEY: options.missingKey ? '' : 'fixture-openai-key', OPENAI_MODEL: options.model || '', GOOGLE_REVIEW_OPENAI_MODEL: options.reviewModel || '', GOOGLE_BUSINESS_ADMIN_USER_IDS: options.allowlist || '', OPENAI_PRICING_JSON: options.pricing ? JSON.stringify(options.pricing) : '' };
   const sandbox = vm.createContext({
     Request, Response, AbortSignal, crypto: webcrypto, TextEncoder,
     createClient() { return {
@@ -62,7 +62,8 @@ test('authorized owner receives complete validated OpenAI draft and canonical si
   assert.equal(h.calls.length, 1);
   const call = h.calls[0];
   assert.equal(call.url, 'https://api.openai.com/v1/responses');
-  assert.equal(call.body.model, 'gpt-5-mini');
+  assert.equal(call.body.model, 'gpt-6-luna');
+  assert.equal(call.body.reasoning.effort, 'low');
   assert.equal(call.body.store, false);
   assert.ok(call.body.max_output_tokens > 450);
   assert.equal(call.body.text.format.type, 'json_schema');
@@ -230,6 +231,48 @@ test('playground produces actual provider draft without production identity or G
   assert.equal(h.tables.google_review_ai_generations[0].review_id, null);
   assert.equal(h.calls.length, 1); assert.equal(h.calls[0].url, 'https://api.openai.com/v1/responses');
   assert.equal(h.writes.every(write => write.table === 'google_review_ai_generations'), true);
+});
+test('retired default aliases migrate to Luna while explicit supported model overrides remain usable', async () => {
+  for (const model of ['gpt-5-mini', 'gpt-5-mini-2025-08-07', ' gpt-5-mini ']) {
+    const h = harness({ model });
+    assert.equal((await h.request()).status, 200);
+    assert.equal(h.calls[0].body.model, 'gpt-6-luna');
+    assert.equal(h.calls[0].body.reasoning.effort, 'low');
+  }
+  const scoped = harness({ model: 'gpt-5-mini', reviewModel: 'configured-review-model' });
+  assert.equal((await scoped.request()).status, 200);
+  assert.equal(scoped.calls[0].body.model, 'configured-review-model');
+  assert.equal(scoped.calls[0].body.reasoning, undefined);
+  const legacyOverride = harness({ model: 'configured-legacy-model' });
+  await legacyOverride.request();
+  assert.equal(legacyOverride.calls[0].body.model, 'configured-legacy-model');
+});
+test('Luna usage uses exact published prices and preserves explicit server price overrides', async () => {
+  const payload = { ...responsePayload(), model: 'gpt-6-luna', usage: { input_tokens: 100, output_tokens: 20, total_tokens: 120, input_tokens_details: { cached_tokens: 25 } } };
+  const h = harness({ payload });
+  const result = await h.request();
+  assert.equal(result.status, 200);
+  assert.equal(result.data.usage.cost_usd, (75 * 0.10 + 25 * 0.01 + 20 * 0.50) / 1e6);
+  assert.equal(h.tables.google_review_ai_generations[0].input_price_per_million, 0.10);
+  const custom = harness({ payload, pricing: { 'gpt-6-luna': { input_per_million: 0.08, cached_input_per_million: 0.005, output_per_million: 0.4 } } });
+  assert.equal((await custom.request()).data.usage.cost_usd, (75 * 0.08 + 25 * 0.005 + 20 * 0.4) / 1e6);
+});
+test('model-not-found errors identify configuration failure without exposing provider payloads', async () => {
+  const h = harness({ model: 'unavailable-model', openaiStatus: 404, payload: { error: { message: 'private provider detail' } } });
+  const result = await h.request();
+  assert.equal(result.status, 502);
+  assert.match(result.data.error, /modeli bulunamadı/);
+  assert.doesNotMatch(JSON.stringify(result.data), /private provider detail|fixture-openai-key/);
+  assert.equal(h.tables.google_review_ai_generations[0].failure_code, 'provider_404');
+});
+test('Luna cache-write charges are not hidden behind an incomplete numeric cost', async () => {
+  const payload = { ...responsePayload(), model: 'gpt-6-luna', usage: { input_tokens: 100, output_tokens: 20, total_tokens: 120, input_tokens_details: { cached_tokens: 25, cache_write_tokens: 75 } } };
+  const h = harness({ payload });
+  const result = await h.request();
+  assert.equal(result.status, 200);
+  assert.equal(result.data.usage.total_tokens, 120);
+  assert.equal(result.data.usage.cost_usd, null);
+  assert.equal(h.tables.google_review_ai_generations[0].input_price_per_million, 0.10);
 });
 test('telemetry reports provider tokens/model and only exact configured model pricing', async () => {
   const payload = { ...responsePayload(), model: 'actual-model', usage: { input_tokens: 100, output_tokens: 20, total_tokens: 120, input_tokens_details: { cached_tokens: 25 } } };

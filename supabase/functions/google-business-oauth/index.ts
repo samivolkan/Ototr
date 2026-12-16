@@ -2,6 +2,7 @@ import { officeReviewTeam, observeOfficeBranch, officeNotifications } from '../_
 import { assertReplyDelay, officeReviewAction } from '../_shared/review-agent-office.ts';
 import { handleReviewGoals, ReviewGoalError } from '../_shared/review-goals.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
+import { reviewAiModel } from '../_shared/review-ai-model.ts';
 import { handleReviewManagement, loadReviewAccess, assertReviewLifecycle } from '../_shared/review-management.ts';
 import { verifyAiGeneration, recordAiOutcome, AiTelemetryError } from '../_shared/google-review-ai-telemetry.ts';
 
@@ -441,7 +442,7 @@ async function readManagement(db: any, user: any, body: any, connection: any, cl
     users: (results[2].data || []).map((row: any) => ({ id: row.id, full_name: row.full_name, role: row.role, is_active: row.is_active, branch_id: row.branch_id, google_management_enabled: allowedUsers.has(row.auth_user_id) })),
     jobs: results[3].data || [], notifications: results[4].data || [], templates: [], escalations: [],
     capabilities: { policy_sla: true, task_status: true, legal_hold: true, reject_draft: true, audit: true, users_read: true, users_write: false, templates: false, escalation_rules: false, notifications_read: true, notification_rules: false, auto_reply: false },
-    settings: { google_connected: clientMatches, connected_at: connection.connected_at || null, manual_approval_required: true, openai_configured: Boolean(Deno.env.get('OPENAI_API_KEY')), openai_model: Deno.env.get('OPENAI_MODEL') || 'gpt-5-mini', lifecycle: registry?.data?.lifecycle || 'live', branch_active: registry?.data?.active !== false },
+    settings: { google_connected: clientMatches, connected_at: connection.connected_at || null, manual_approval_required: true, openai_configured: Boolean(Deno.env.get('OPENAI_API_KEY')), openai_model: reviewAiModel(), lifecycle: registry?.data?.lifecycle || 'live', branch_active: registry?.data?.active !== false },
   };
 }
 async function replyLegalHold(db: any, user: any, task: any, hold: boolean) {

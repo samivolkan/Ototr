@@ -16,9 +16,13 @@ ERP içindeki **Google Yorumlar** modülünde, yorum ve puana göre insan üslub
 ## Kurulum
 
 1. Supabase projesinde `OPENAI_API_KEY` sırrını tanımlayın.
-2. İsterseniz `OPENAI_MODEL` sırrıyla modeli değiştirin; varsayılan `gpt-5-mini`.
+2. Varsayılan ekonomik model `gpt-6-luna` ve reasoning effort `low` kullanılır. Yalnız yorum servisini değiştirmek için `GOOGLE_REVIEW_OPENAI_MODEL` kullanın; eski `OPENAI_MODEL` ayarı da desteklenir. Kapatılan `gpt-5-mini` ve `gpt-5-mini-2025-08-07` ayarları otomatik olarak `gpt-6-luna` ile karşılanır.
 3. `supabase/functions/google-review-ai` fonksiyonunu JWT doğrulaması açık olarak dağıtın.
 4. ERP kullanıcı oturumu açıkken Google Yorumlar ekranında **Yanıt Taslağı Oluştur** düğmesini kullanın.
+
+16.12.2026 tarihinde doğrulanan Standard liste fiyatı, milyon token başına `gpt-6-luna` için girdi 0,10 USD, önbellek girdisi 0,01 USD ve çıktı 0,50 USD'dir. Kullanım kaydı sağlayıcının bildirdiği gerçek token sayılarını kullanır; `OPENAI_PRICING_JSON` içindeki tam model eşleşen fiyat varsa önceliklidir. Farklı veya bilinmeyen model adına fiyat tahmin edilmez. Ayrı önbellek yazım tokenı bildirilirse mevcut muhasebe şeması bu ücreti kapsamadığı için toplam maliyet `null` kalır; eksik toplam kesin maliyet gibi gösterilmez. Kaynak: https://developers.openai.com/api/docs/pricing
+
+Model arızasından kalan taslaklar sınırsız otomatik ücretli denemeye açılmaz. Yetkili bakım sırasında mevcut operasyon kuyruğunda tek denemelik `auth_recheck` takibi kullanılabilir; mevcut veritabanı tetikleyicisi bu yoldan hazırlanan taslakları insan onayında tutar. Mevcut Google yanıtı veya bekletme doğrulaması başarısız olursa taslak yayınlanmaz.
 
 ## Google Business Profile canlı yayın fazı
 
