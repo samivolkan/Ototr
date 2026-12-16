@@ -1,0 +1,124 @@
+.profile-photo-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.av:has(> .profile-photo-img) {
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.ep-portrait {
+  position: relative;
+}
+.ep-photo-camera {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid white;
+  background: #116bbb;
+  color: white;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 6px #102b4e44;
+}
+.ep-photo-camera:hover {
+  background: #07569c;
+}
+.modal-wrap:has(> .pp-modal) {
+  align-items: center;
+  padding: 16px;
+  overflow: hidden;
+}
+.modal.pp-modal {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+}
+.pp-modal .modal-h p {
+  font-size: 12px;
+  color: var(--text-2);
+  margin: 4px 0 0;
+}
+.pp-body {
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  overflow-y: auto;
+}
+.pp-scroll {
+  min-height: 0;
+}
+.pp-modal :is(.modal-h, .modal-f) {
+  flex-shrink: 0;
+}
+.pp-preview {
+  width: 192px;
+  height: 192px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 4px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 48px;
+  color: var(--accent);
+}
+.pp-body .hint {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+.pp-crop {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+.pp-crop label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.pp-crop input {
+  width: 65%;
+  accent-color: var(--accent);
+}
+.pp-error {
+  font-size: 13px;
+  color: var(--red);
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+  margin: 0;
+}
+.pp-note {
+  font-size: 12px;
+  text-align: center;
+  color: var(--text-2);
+  margin: 0;
+}
+.pp-local {
+  padding-top: 8px;
+}
+.pp-modal fieldset:disabled {
+  opacity: 0.7;
+}

@@ -4,7 +4,7 @@ import { createAssignmentReceiptService } from './features/assignment-receipt.js
 import { createClient } from '../../../task-merkezi-v2/js/vendor/supabase.js';
 import { requireSession, signIn, signOut as erpSignOut } from '../../../task-merkezi-v2/js/auth.js';
 import { seed } from './data/seed.js';
-import { S } from './core/store.js';
+import { S, _saveT } from './core/store.js';
 import { isMemberDemo } from './data/member-demo.js';
 import { sanitizeHtml } from './core/utils.js';
 
@@ -17,6 +17,7 @@ let chain = Promise.resolve();
 let saving = false;
 let dirty = false;
 let lastSnapshot = '';
+let lastSaveError = null;
 
 function currentSnapshot() {
   return JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed });
@@ -161,13 +162,13 @@ function applyWorkspaceSaveFields(data, saved) {
 }
 
 function persist() {
-  if (!session || new URLSearchParams(location.search).has('demo')) return;
+  if (!session || new URLSearchParams(location.search).has('demo')) return Promise.resolve(false);
   dirty = true;
   chain = chain.then(async () => {
     const snapshot = currentSnapshot();
     if (snapshot === lastSnapshot) {
       dirty = false;
-      return;
+      return true;
     }
     saving = true;
     try {
@@ -182,10 +183,65 @@ function persist() {
       lastSnapshot = JSON.stringify(values);
       if (currentSnapshot() === lastSnapshot) dirty = false;
       else persist();
+      lastSaveError = null;
+      return true;
     } finally {
       saving = false;
     }
-  }).catch(error => window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.message })));
+  }).catch(error => {
+    lastSaveError = error;
+    window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.message }));
+    return false;
+  });
+  return chain;
+}
+
+export async function flushWorkspace() {
+  clearTimeout(_saveT);
+  if (!await persist()) throw lastSaveError || new Error('ERP kaydı doğrulanamadı. Yeniden giriş yapın.');
+}
+
+export async function reconcileCommandWrite(ids) {
+  const actor = S.data.me;
+  const result = await request('GET');
+  if (S.data.me !== actor || result.identity?.id !== actor) throw new Error('ERP oturumu değişti.');
+  const updated = { ...result.data };
+  if (!Array.isArray(updated.tasks)) return false;
+  delete updated._task2;
+  updated.tasks.forEach((t) => { t.desc = sanitizeHtml(t.desc); });
+  // Only called after a batch whose earlier edits were already acknowledged.
+  // Recover an acknowledged-but-lost HTTP response or a concurrent version bump.
+  const members = S.data.members;
+  Object.assign(S.data, updated, { me: actor, members });
+  version = Number(result.version);
+  lastSnapshot = currentSnapshot(); dirty = false; lastSaveError = null;
+  return ids.length > 0 && ids.every((id) => updated.tasks.some((t) => t.id === id));
+}
+
+export async function analyzeTaskDirective(text) {
+  if (!session || isMemberDemo) throw new Error('ERP oturumu gerekli.');
+  const { data, error } = await client.functions.invoke('task-command-plan', { body: { command: text }, signal: AbortSignal.timeout(45000) });
+  if (error) {
+    let payload;
+    try { payload = await error.context?.json(); } catch { /* Invalid gateway response. */ }
+    const e = new Error(payload?.error || 'Talimat analizi tamamlanamadı. Yeniden deneyin.');
+    e.code = payload?.code;
+    throw e;
+  }
+  return data;
+}
+
+export async function readProfilePhotos(ids) {
+  if (!session || isMemberDemo) throw new Error('ERP oturumu gerekli.');
+  const { data, error } = await client.rpc('task2_profile_photo', { p_action: 'read', p_data: { ids } });
+  if (error) throw new Error(error.message || 'Profil fotoğrafları alınamadı.');
+  return data || [];
+}
+export async function writeProfilePhoto(id, image, version) {
+  if (!session || isMemberDemo) throw new Error('ERP oturumu gerekli.');
+  const { data, error } = await client.rpc('task2_profile_photo', { p_action: image ? 'save' : 'remove', p_data: { id, image, version } });
+  if (error) throw new Error(error.message || 'Profil fotoğrafı kaydedilemedi.');
+  return data;
 }
 
 async function refresh(force = false) {
@@ -193,12 +249,16 @@ async function refresh(force = false) {
   try {
     const result = await request('GET');
     if (Number(result.version) > version && !dirty) {
+      const actor = S.data.me;
+      if (result.identity?.id !== actor) return;
+      const members = S.data.members;
       const updated = { ...result.data };
       const privatePrefs = updated._task2 || {};
       delete updated._task2;
       updated.tasks?.forEach(task => { task.desc = sanitizeHtml(task.desc); });
-      Object.assign(S.data, updated);
+      Object.assign(S.data, updated, { me: actor, members });
       if (privatePrefs.prefs) Object.assign(S.prefs, privatePrefs.prefs);
+      S.prefs.name = members.find(member => member.id === actor)?.name || S.prefs.name;
       if (privatePrefs.views) S.views = privatePrefs.views;
       if (privatePrefs.collapsed !== undefined) S.ui.collapsed = Boolean(privatePrefs.collapsed);
       version = Number(result.version);

@@ -1,12 +1,11 @@
 import { ic } from '../core/icons.js';
 import { esc, uid } from '../core/utils.js';
 import { D, S, allTasks, canSee, commentsOf, isOver, me, pColor, proj, save, visibleProjects } from '../core/store.js';
-import { A, createTask } from '../actions/actions.js';
+import { A } from '../actions/actions.js';
 import { render } from '../shell/render.js';
 import { openPop } from '../overlays/popovers.js';
 import { applyView, filterChips, viewOf } from '../shell/view-engine.js';
 import { canOperate } from './ops-desk.js';
-import { toast } from '../ui/toast.js';
 import { efficiencyButton, openEfficiency } from './task-efficiency.js';
 import { roleOptions, stateOptions, foldedText, matchRole, matchState } from './task-scope.js';
 import { isHostedDemo } from '../data/member-demo.js';
@@ -55,27 +54,10 @@ function dataset(v) {
   return { all, role, base };
 }
 const allowedCreate = () => !!me() && me().role !== 'Guest';
-const monthNames = { ocak: 0, şubat: 1, mart: 2, nisan: 3, mayıs: 4, haziran: 5, temmuz: 6, ağustos: 7, eylül: 8, ekim: 9, kasım: 10, aralık: 11 };
-export function parseTaskCommand(text) {
-  const lines = String(text || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-  const result = [];
-  let due = null;
-  for (const line of lines) {
-    const date = line.match(/^(?:\*\*\s*)?(\d{1,2})\s+([A-Za-zÇçĞğİıÖöŞşÜü]+)(?:\s+\d{4})?/);
-    if (date && monthNames[date[2].toLocaleLowerCase('tr-TR')] != null) {
-      const y = new Date().getFullYear();
-      due = new Date(y, monthNames[date[2].toLocaleLowerCase('tr-TR')], Number(date[1]));
-      continue;
-    }
-    if (/^(?:\*\*\s*)?(?:Codex talimatı|Talimat|Sorumlu|Öncelik)\s*:/i.test(line)) continue;
-    const title = line.replace(/^[-•*]\s*/, '').replace(/^\*\*|\*\*$/g, '').trim();
-    if (title && due) result.push({ title, due: `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}` });
-  }
-  return result;
-}
 function createMenu(v) {
   return `<div class="mh">Yeni kayıt</div>
  <button class="mi" data-a="newTask" data-project="${esc(v.hub.project)}">${ic('plus', 16)}Görev</button>
+ <button class="mi" data-a="openTaskCommand">${ic('sparkles', 16)}Komutla görev oluştur</button>
  <button class="mi" data-a="hubTemplate">${ic('list-checks', 16)}Şube kontrol listesi</button>
  ${canOperate() ? `<button class="mi" data-a="hubDispatch">${ic('send', 16)}Şubelere toplu görev</button>` : ''}
  <div class="msep"></div><button class="mi" data-a="newProject">${ic('folder-plus', 16)}Proje</button>`;
@@ -116,20 +98,6 @@ function patch(key, changes) {
   render();
 }
 export function registerTaskHub() {
-  A.commandCreate = () => {
-    if (!allowedCreate()) return;
-    const input = document.querySelector('#task-command-input');
-    const tasks = parseTaskCommand(input?.value || '');
-    if (!tasks.length) return toast('Tarih başlıkları ve altlarında görev adları bulunan bir komut girin.', { kind: 'info' });
-    const current = me();
-    const assignee = D().members.find(m => /volkan korkmaz/i.test(m.name))?.id || current?.id;
-    const project = hubView(S.ui.route).hub.project || projects()[0]?.id;
-    tasks.forEach(item => createTask({ ...item, project, assignee, priority: 'high', desc: 'Komut alanından oluşturuldu.' }));
-    save();
-    if (input) input.value = '';
-    render();
-    toast(`${tasks.length} görev oluşturuldu. Sorumlu: ${D().members.find(m => m.id === assignee)?.name || 'Mevcut kullanıcı'}, öncelik: yüksek.`, { kind: 'ok' });
-  };
   A.hubDispatch = () => {
     S.ui.pop = null;
     render();
@@ -200,7 +168,6 @@ export function hubHeader(key, v, ts) {
   const tool = (id, name, icon) =>
     `<button type="button" class="th-tool" data-a="pop" data-pop="${id}" data-key="${key}" title="${name}" aria-label="${name}">${ic(icon, 15)}<span>${name}</span>${id === 'filter' && v.filters.length ? `<b>${v.filters.length}</b>` : ''}</button>`;
   return `<div class="ph th-head" translate="no">
- <div class="task-command-bar"><div><strong>Komutla görev oluştur</strong><span>Tarih başlıklarını ve görevleri yazın; görevler ayrı ayrı oluşturulur.</span></div><textarea id="task-command-input" rows="2" placeholder="Örn: 18 Aralık\nFranchise sözleşmesini incele\nPazarlama yol haritasını hazırla"></textarea><button class="btn btn-primary" data-a="commandCreate">${ic('sparkles', 15)}Görevleri oluştur</button></div>
  <div class="th-top">
  <h1>${key === 'tasks' ? 'Görevler' : 'Görevlerim'}</h1>
  ${allowedCreate() ? `<div class="th-create"><button type="button" data-a="newTask" data-project="${esc(project)}">${ic('plus', 18)}Oluştur</button>${menu('create', 'Oluşturma seçenekleri', '')}</div>` : ''}

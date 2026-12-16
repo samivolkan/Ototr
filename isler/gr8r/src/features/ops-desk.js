@@ -1,4 +1,5 @@
 import { ic } from '../core/icons.js';
+import { photoImage } from './profile-photo-cache.js';
 import { esc } from '../core/utils.js';
 import { D, S, me, canManageDemo, isOver } from '../core/store.js';
 import { isHostedDemo } from '../data/member-demo.js';
@@ -61,6 +62,7 @@ let getState, revealUnit, getModel;
 const live = (op) => op && getState()?.ops === op && S.ui.route === 'organization' && D().me === op.actor && canOperate();
 const profile = (id, name) =>
   `<span class="op-av" aria-hidden="true">${
+    photoImage(id) ||
     (isHostedDemo && demoProfile(id)?.avatar) ||
     esc(
       (name || '?')

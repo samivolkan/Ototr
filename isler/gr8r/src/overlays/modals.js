@@ -1,5 +1,7 @@
 import { withTaskTime } from '../core/task-time.js';
 import {employeeCardHtml} from '../features/employee-card.js';
+import { taskCommandHtml } from '../features/task-command.js';
+import { disposePhotoEditor, profilePhotoHtml } from '../features/profile-photo.js';
 /* ---------------- MODALS ---------------- */
 import { $$, MOD, ago, esc, fmtDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
@@ -26,6 +28,8 @@ export function openModal(m) {
   }, 30);
 }
 export function closeModal() {
+  if (['taskCommand', 'profilePhoto'].includes(S.ui.modals.at(-1)?.type) && S.ui.modals.at(-1).busy) return;
+  if (S.ui.modals.at(-1)?.type === 'profilePhoto') disposePhotoEditor(S.ui.modals.at(-1));
   S.ui.modals.pop();
   S.ui.pop = null;
   render();
@@ -35,6 +39,8 @@ export function modalHtml(m) {
     `<div class="modal-h"><div><h2 id="mt-${m.type}">${title}</h2>${sub ? `<div class="muted" style="font-size:12.5px;margin-top:2px">${sub}</div>` : ''}</div><button class="ibtn ibtn-sm" data-a="closeModal" aria-label="Close">${ic('x', 16)}</button></div>`;
   const wrap = (cls, inner) => `<div class="modal ${cls}" role="dialog" aria-modal="true" aria-labelledby="mt-${m.type}">${inner}</div>`;
   switch (m.type) {
+    case 'taskCommand': return wrap('tc-modal', taskCommandHtml(m));
+    case 'profilePhoto': return wrap('pp-modal', profilePhotoHtml(m));
     case 'employee': return wrap('ep-modal',employeeCardHtml(m));
     case 'installTaskApp':
       return wrap('sm', `${H('OTOTR TASK yükle')}<div class="modal-b">

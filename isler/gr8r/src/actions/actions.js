@@ -31,8 +31,13 @@ export const A = {},
 
 /* ---------- task mutations ---------- */
 export function nextKey(p) {
-  p.seq = (p.seq || 200) + 1;
-  return p.key + '-' + p.seq;
+  const prefix = p.key + '-';
+  const numbers = D().tasks.filter(t => t.project === p.id && t.key?.startsWith(prefix)).map(t => Number(t.key.slice(prefix.length))).filter(Number.isSafeInteger);
+  const next = Math.max(p.seq || 200, ...numbers) + 1;
+  // A new task must not require project-administration rights. Workspace
+  // versioning handles concurrent writers; existing task keys seed the counter.
+  if (isMemberDemo || ['Owner', 'Admin'].includes(me()?.role)) p.seq = next;
+  return prefix + next;
 }
 export function createTask(f) {
   const p = proj(f.project) || visibleProjects().find(canSee);

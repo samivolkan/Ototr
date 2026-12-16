@@ -21,6 +21,7 @@ import { A, IN } from '../actions/actions.js';
 import { D, S, allTasks, canManageDemo, me, mem, visibleProjects, canSee, isOver } from '../core/store.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
+import { photoImage } from '../features/profile-photo-cache.js';
 import { render, go } from '../shell/render.js';
 import { demoOwner, isMemberDemo, isHostedDemo, hostedDemoSnapshot, personTeams } from '../data/member-demo.js';
 import { loadOrgData } from '../features/org-data.js';
@@ -255,6 +256,8 @@ function getModel(s) {
   return orderModel(m, s);
 }
 function avatar(p) {
+  const uploaded = photoImage(p.accountId || p.id);
+  if (uploaded) return `<span class="og-avatar" aria-hidden="true">${uploaded}</span>`;
   const pic = isHostedDemo && demoProfile(p.id)?.avatar;
   if (pic) return `<span class="og-avatar" aria-hidden="true">${pic}</span>`;
   const parts = p.name.split(/\s+/).filter((n) => n !== 'Demo');

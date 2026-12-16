@@ -68,6 +68,8 @@ import { registerTaskRowTools } from './features/task-row-tools.js';
 import { registerTaskHub } from './features/task-hub.js';
 import { registerTaskApp } from './features/task-app.js';
 import { registerWorkflowCenter } from './features/workflow-center.js';
+import { registerTaskCommands } from './features/task-command.js';
+import { registerProfilePhotos } from './features/profile-photo.js';
 
 let workspace;
 try {
@@ -83,6 +85,8 @@ else {
   registerTaskApp();
   registerTaskRowTools();
   registerTaskHub();
+  registerTaskCommands();
+  registerProfilePhotos();
   registerOrganization();
   registerWorkflowCenter();
   A.signOut = isMemberDemo ? A.demoReturn : leaveWorkspace;

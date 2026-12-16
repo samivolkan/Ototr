@@ -4,6 +4,7 @@ import { esc } from '../core/utils.js';
 import { isHostedDemo } from '../data/member-demo.js';
 import { demoProfile } from '../features/org-profiles.js';
 import { av } from '../ui/helpers.js';
+import { photoImage } from '../features/profile-photo-cache.js';
 import './task-person.css';
 
 // A member can be shown on several rows, including behind an open drawer.
@@ -12,7 +13,7 @@ export function taskPerson(id, key, { fallback = 'Belirtilmemiş', avatar = 'sm'
   const member = mem(id);
   if (!member?.name) return `<span class="faint">${id ? 'Üye bulunamadı' : esc(fallback)}</span>`;
   const name = esc(member.name);
-  const portrait = isHostedDemo && demoProfile(id)?.avatar;
+  const portrait = !photoImage(id) && isHostedDemo && demoProfile(id)?.avatar;
   const face = portrait ? `<span class="av task-portrait ${avatar}">${portrait}</span>` : av(id, avatar, false);
   return `<button type="button" class="row task-person" data-a="employeeCard" data-id="${esc(id)}" data-key="${esc(key)}"
     aria-haspopup="dialog" aria-label="${name} kişi kartını aç" title="${name} kişi kartını aç">

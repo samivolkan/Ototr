@@ -12,6 +12,7 @@ import { assignProject } from './org-model.js';
 import { formatDay, metric } from './ops-metrics.js';
 import { demoDispatch } from './org-demo-dispatch.js';
 import './employee-card.css';
+import { profilePhotoButton } from './profile-photo.js';
 
 // Profile information lives for one modal session. It does not enter the workspace,
 // local storage, the employee directory CSV or route parameters.
@@ -354,7 +355,7 @@ export function employeeCardHtml(c) {
  ${c.stack.length ? `<button ${attr('back')} class="ep-back">${ic('arrow-left', 17)} Geri</button>` : `<span>${ic('contact', 17)} Çalışan profili</span>`}
  ${isMemberDemo ? '<small>Örnek veri</small>' : ''}
  <button class="ep-close" data-a="closeModal" aria-label="Çalışan kartını kapat" title="Kapat" autofocus>${ic('x', 19)}</button></div></div>
- <div class="ep-identity"><div class="ep-portrait">${org.avatar(p)}</div><div class="ep-who">
+ <div class="ep-identity"><div class="ep-portrait">${org.avatar(p)}${profilePhotoButton(p.accountId || p.id, { camera: true })}</div><div class="ep-who">
  <h2 class="ep-name" tabindex="-1" id="mt-employee">${esc(p.name)}</h2>
  <span>${esc(role)}</span>${unit ? `<button class="ep-unit-tag" ${attr('unit', unit.id)}>${ic('building-2', 14)}${esc(unit.name)}${units.length > 1 ? ' +' + (units.length - 1) : ''}</button>` : ''}</div>
  <div class="ep-actions">${d.manage ? `<button class="ep-outline" ${attr('assign')} title="Birim ve rol değiştir" aria-label="Birim ve rol değiştir">${ic('arrow-right-left', 17)}<span>Birim ve rol</span></button>` : ''}

@@ -8,6 +8,8 @@ import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const {db,call,workspace}=await fixture();
 await installOrg(db);
+await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216003931_task2_profile_photos_and_command_budget.sql',import.meta.url),'utf8'));
+await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216003944_task2_workspace_client_identity.sql',import.meta.url),'utf8'));
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261211012839_task2_agent_intake.sql',import.meta.url),'utf8'));
 await seedDemoUnits(db);
 await call('worker','POST','isler',null,{...sample(),due:new Date().toISOString().slice(0,10),title:'Yerel kontrol işi'});
@@ -39,6 +41,24 @@ const server=http.createServer(async(req,res)=>{
       if(!actors[name] || (url.pathname.endsWith('/token')&&body.password!=='local-test-only')){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'}));return}
       const user={id:actors[name],email:name+'@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{}};
       res.setHeader('Content-Type','application/json');res.end(JSON.stringify(url.pathname.endsWith('/user')?user:{access_token:name,refresh_token:name,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));return;
+    }
+    if (url.pathname === '/functions/v1/task-command-plan' && req.method === 'POST') {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ code: 'AI_UNAVAILABLE', error: 'Isolated test fixture has no model credentials.' })); return;
+    }
+    if (url.pathname === '/rest/v1/rpc/task2_profile_photo' && req.method === 'POST') {
+      const chunks = []; for await (const chunk of req) chunks.push(chunk);
+      const { p_action, p_data } = JSON.parse(Buffer.concat(chunks).toString());
+      res.setHeader('Content-Type', 'application/json');
+      try {
+        const value = await db.transaction(async (tx) => {
+          await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [actors[actorFor(req.headers.authorization || '')] || '']);
+          await tx.exec('set local role authenticated');
+          return (await tx.query('select public.task2_profile_photo($1,$2) as data', [p_action, p_data])).rows[0].data;
+        });
+        res.end(JSON.stringify(value));
+      } catch (error) { res.statusCode = error.code === '42501' ? 403 : 400; res.end(JSON.stringify({ code: error.code, message: error.message })); }
+      return;
     }
     if(['/rest/v1/rpc/task2_org_action','/rest/v1/rpc/task2_org_config'].includes(url.pathname) && req.method==='POST'){
       const chunks=[];for await(const chunk of req)chunks.push(chunk);
