@@ -885,6 +885,17 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     const currentReply = String(live.reviewReply?.comment || '');
     if (sameGoogleReply(currentReply, item.reply_text)) return await matchedReply(live.reviewReply, true);
     if (verifyOnly) {
+      // A direct review GET can return 404 even while the paginated review
+      // list contains this exact review with an approved existing reply. In
+      // that case the reply is already on Google; preserve it and close the
+      // local uncertainty without attempting another publish.
+      if (directNotFound && currentReply.trim() && String(live.reviewReply?.reviewReplyState || '') === 'APPROVED') {
+        return { item: await finishPublication(db, item, attemptId, {
+          status: 'reply_preserved',
+          review_snapshot: { ...replySnapshot, google_reply_accepted: true, existing_reply_accepted: true, current_reply: currentReply, verification_source: 'reviews.list', verification_at: new Date().toISOString() },
+          last_error: null,
+        }) };
+      }
       if (!sameGoogleReply(currentReply, item.expected_reply)) {
         if (currentReply.trim() && acceptableExistingReply(currentReply, live)) {
           return { item: await finishPublication(db, item, attemptId, {
