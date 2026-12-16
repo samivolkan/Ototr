@@ -34,3 +34,36 @@
 #queueResult:empty,#queueDialogResult:empty{display:none}
 #queueNoteLabel[hidden]{display:none}
 @media(max-width:520px){.queue-card{grid-template-columns:minmax(0,1fr)}}
+
+/* Review desk mobile polish: touch-first controls, no horizontal drift, compact brand. */
+html{overflow-x:hidden}body{overflow-x:hidden}.review-brand{display:flex;align-items:center;gap:10px;flex:0 0 auto}.review-brand .review-mark{width:48px;height:48px}.review-brand .review-wordmark{width:150px;height:auto}.queue-card,.queue-card p,.queue-card h3,.queue-card small{overflow-wrap:anywhere;word-break:break-word}.queue-actions button,.queue-actions a{min-height:44px;padding:10px 12px}.queue-list{min-width:0}.queue-panel,.workflow,.connection{min-width:0}.flow{min-width:0}.flow .arrow{flex:0 0 auto}.queue-panel .metrics{min-width:0}.queue-panel .metric{min-width:0}.queue-panel .metric span{overflow-wrap:anywhere}
+@media(max-width:850px){
+  header{padding:9px 16px;gap:10px;min-height:68px}
+  header span{display:none}
+  .review-brand .review-mark{width:42px;height:42px}
+  .review-brand .review-wordmark{width:126px}
+  header>a:last-child{margin-left:auto;min-height:44px;display:flex;align-items:center;font-size:11px}
+  main{padding:22px 14px}
+  .intro{gap:18px}
+  h1{font-size:32px}
+  .person{width:100%;min-width:0}
+  .connection{padding:14px;align-items:flex-start}
+  .connection button{flex:0 0 auto}
+  .queue-panel{padding:12px;border-radius:12px}
+  .queue-panel .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .queue-panel .metric{padding:11px;min-height:62px}
+  .queue-panel .metric b{font-size:22px}
+  .queue-panel .metric span{font-size:10px;line-height:1.35}
+  .queue-card{padding:13px;border-radius:10px}
+  .queue-actions{gap:7px}
+  .queue-actions button,.queue-actions a{flex:1 1 140px;text-align:center}
+  .flow{display:grid;grid-template-columns:1fr;gap:7px;margin:18px 0}
+  .flow .arrow{display:none}
+  .flow>div{padding:13px}
+  .workflow{padding:15px}
+  dialog#queueDialog{position:fixed;inset:auto 0 0;width:100%;max-width:none;margin:0;border-radius:18px 18px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom));max-height:88dvh;overflow:auto}
+  #queueDecisionForm{display:grid;gap:10px}
+  .queue-actions{display:flex;position:sticky;bottom:0;background:#fcfdf9;padding-top:8px}
+  .queue-actions button{min-height:48px}
+}
+@media(max-width:420px){.review-brand .review-wordmark{width:112px}.review-brand{gap:7px}header>a:last-child{font-size:10px}.metrics{gap:7px}.metric{padding:11px 9px}}
