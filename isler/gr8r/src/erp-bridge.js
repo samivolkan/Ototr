@@ -7,6 +7,7 @@ import { seed } from './data/seed.js';
 import { S, _saveT } from './core/store.js';
 import { isMemberDemo } from './data/member-demo.js';
 import { sanitizeHtml } from './core/utils.js';
+import { mergeWorkspaceEdits } from './features/workspace-merge.mjs';
 
 const cfg = window.OTOTR_SUPABASE_CONFIG;
 const client = isMemberDemo ? null : createClient(cfg.url, cfg.publishableKey);
@@ -37,7 +38,7 @@ async function request(method, body, resource = 'workspace') {
   const target = `${endpoint}/${resource}`;
   const response = await fetch(target, { method, credentials: 'omit', cache: 'no-store', headers: { Authorization: `Bearer ${session.access_token}`, apikey: cfg.publishableKey, 'Content-Type': 'application/json', 'X-Kokpit-Request': '1' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(20000) });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Görev alanı kaydedilemedi.');
+  if (!response.ok) { const error = new Error(result.error || 'Görev alanı kaydedilemedi.'); error.status = response.status; throw error; }
   return result;
 }
 
@@ -98,7 +99,7 @@ export async function startWorkspace() {
   const [workspace, userResult] = await Promise.all([request('GET'), request('GET', undefined, 'users')]);
   const identity = workspace.identity;
   await loadAssigneeBranches(identity.scope);
-  const users = Array.isArray(userResult) ? userResult : [{ id: identity.id, name: identity.name }];
+  const users = Array.isArray(workspace.directory) ? workspace.directory : Array.isArray(userResult) ? userResult : [{ id: identity.id, name: identity.name }];
   const hasWorkspace = Number(workspace.version || 0) > 0 && workspace.data?.tasks && workspace.data?.projects && workspace.data?.members;
   let stored = hasWorkspace ? workspace.data : freshWorkspace(identity, users);
   if (!hasWorkspace && Number(workspace.version || 0) === 0) {
@@ -113,7 +114,7 @@ export async function startWorkspace() {
   delete stored._task2;
   S.data = stored;
   S.data.me = identity.id;
-  S.data.members = users.map(u => ({ id: u.id, name: u.name, email: '', role: u.id === identity.id ? (identity.role === 'yonetici' ? 'Owner' : identity.role === 'izleyici' ? 'Guest' : 'Member') : 'Member', team: '', title: 'OTOTR', c: '#5A67D8', status: 'active', last: 0, tz: 'Europe/Istanbul' }));
+  S.data.members = users.map(u => ({ id: u.id, name: u.name, email: '', role: u.role || (u.id === identity.id ? (identity.role === 'yonetici' ? 'Owner' : identity.role === 'izleyici' ? 'Guest' : 'Member') : 'Member'), team: '', title: 'OTOTR', c: '#5A67D8', status: u.status || 'active', last: 0, tz: 'Europe/Istanbul' }));
   if (!S.data.projects.some(p => p.id === 'p1')) S.data.projects.unshift(freshWorkspace(identity, users).projects[0]);
   Object.assign(S.prefs, privatePrefs.prefs || {});
   S.prefs.name = identity.name;
@@ -149,14 +150,16 @@ async function loadAssigneeBranches(scope) {
 
 export function markWorkspaceClean() {
   lastSnapshot = currentSnapshot();
+  dirty = false;
+  lastSaveError = null;
 }
 
 function applyWorkspaceSaveFields(data, saved) {
-  for (const [key, fields] of [['tasks', ['creator']], ['comments', ['by', 'at']], ['activity', ['by', 'at']]]) {
+  for (const [key, fields] of [['tasks', ['creator', 'key']], ['comments', ['by', 'at']], ['activity', ['by', 'at']]]) {
     const records = new Map((saved[key] || []).map(record => [record.id, record]));
     for (const record of data[key] || []) {
       const stored = records.get(record.id);
-      if (stored) for (const field of fields) record[field] = stored[field];
+      if (stored) for (const field of fields) { if (field !== 'key' || record.project === stored.project) record[field] = stored[field]; }
     }
   }
 }
@@ -165,17 +168,26 @@ function persist() {
   if (!session || new URLSearchParams(location.search).has('demo')) return Promise.resolve(false);
   dirty = true;
   chain = chain.then(async () => {
-    const snapshot = currentSnapshot();
-    if (snapshot === lastSnapshot) {
-      dirty = false;
-      return true;
-    }
     saving = true;
     try {
+     for (let attempt = 0; attempt < 3; attempt++) {
+      const snapshot = currentSnapshot();
+      if (snapshot === lastSnapshot) { dirty = false; return true; }
       const values = JSON.parse(snapshot);
       const data = { ...values.data, tasks: values.data.tasks.map(task => ({ ...task, desc: sanitizeHtml(task.desc) })),
         _task2: { prefs: values.prefs, views: values.views, collapsed: values.collapsed } };
-      const result = await request('PUT', { data, version });
+      let result;
+      try { result = await request('PUT', { data, version }); }
+      catch (error) {
+        if (error.status !== 409 || attempt === 2) throw error;
+        const latest = await request('GET');
+        const base = JSON.parse(lastSnapshot);
+        const remote = remoteSnapshot(latest, base);
+        const merged = mergeWorkspaceEdits(base, JSON.parse(currentSnapshot()), remote);
+        version = Number(latest.version); lastSnapshot = JSON.stringify(remote);
+        Object.assign(S, { data: merged.data, prefs: merged.prefs, views: merged.views }); S.ui.collapsed = merged.collapsed;
+        continue;
+      }
       version = Number(result.version);
       // Keep server-stamped authors and times without replacing edits made during this request.
       applyWorkspaceSaveFields(values.data, result.data);
@@ -185,6 +197,7 @@ function persist() {
       else persist();
       lastSaveError = null;
       return true;
+     }
     } finally {
       saving = false;
     }
@@ -194,6 +207,19 @@ function persist() {
     return false;
   });
   return chain;
+}
+
+function directoryMembers(rows, current) {
+  return rows.map(u => ({ ...(current.find(m => m.id === u.id) || { email:'',team:'',title:'OTOTR',c:'#5A67D8',last:0,tz:'Europe/Istanbul' }), id:u.id,name:u.name,role:u.role,status:u.status || 'active' }));
+}
+function remoteSnapshot(result, fallback) {
+  if (result.identity?.id !== S.data.me) throw new Error('ERP oturumu değişti. Yeniden giriş yapın.');
+  const data = structuredClone(result.data), personal = data._task2 || {}; delete data._task2;
+  data.me = S.data.me;
+  data.members = result.directory ? directoryMembers(result.directory, S.data.members) : S.data.members;
+  data.tasks?.forEach(t => { t.desc = sanitizeHtml(t.desc); });
+  const prefs = { ...fallback.prefs, ...(personal.prefs || {}), name:result.identity.name };
+  return { data, prefs, views:personal.views || fallback.views, collapsed:personal.collapsed ?? fallback.collapsed };
 }
 
 export async function flushWorkspace() {
@@ -211,7 +237,7 @@ export async function reconcileCommandWrite(ids) {
   updated.tasks.forEach((t) => { t.desc = sanitizeHtml(t.desc); });
   // Only called after a batch whose earlier edits were already acknowledged.
   // Recover an acknowledged-but-lost HTTP response or a concurrent version bump.
-  const members = S.data.members;
+  const members = result.directory ? directoryMembers(result.directory, S.data.members) : S.data.members;
   Object.assign(S.data, updated, { me: actor, members });
   version = Number(result.version);
   lastSnapshot = currentSnapshot(); dirty = false; lastSaveError = null;
@@ -251,7 +277,7 @@ async function refresh(force = false) {
     if (Number(result.version) > version && !dirty) {
       const actor = S.data.me;
       if (result.identity?.id !== actor) return;
-      const members = S.data.members;
+      const members = result.directory ? directoryMembers(result.directory, S.data.members) : S.data.members;
       const updated = { ...result.data };
       const privatePrefs = updated._task2 || {};
       delete updated._task2;
@@ -265,8 +291,20 @@ async function refresh(force = false) {
       lastSnapshot = currentSnapshot();
       const { render } = await import('./shell/render.js');
       render();
+    } else if (!dirty && result.identity?.id === S.data.me && Array.isArray(result.directory)) {
+      // HR role/name/status changes do not change the shared task version.
+      const members = directoryMembers(result.directory, S.data.members);
+      if (JSON.stringify(members) !== JSON.stringify(S.data.members)) {
+        S.data.members = members;
+        S.prefs.name = result.identity.name;
+        lastSnapshot = currentSnapshot();
+        const { render } = await import('./shell/render.js'); render();
+      }
     }
-  } catch (error) { window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.message })); }
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) { await leaveWorkspace(); return; }
+    window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.message }));
+  }
 }
 
 export function renderErpLogin() {

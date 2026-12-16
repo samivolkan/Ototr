@@ -10,8 +10,8 @@ import { readTaskDelivery, advanceTaskDelivery, readAssignmentReceipt, acceptAss
 import { $, $$, TODAY, addD, dOff, esc, fmtDate, iso, parse, sanitizeHtml, uid } from '../core/utils.js';
 import { PR, PSTAT, ST } from '../core/constants.js';
 import { seed } from '../data/seed.js';
-import { isHostedDemo, isMemberDemo } from '../data/member-demo.js';
-import { D, DEFAULT_PREFS, S, allTasks, canSee, commentsOf, logAct, me, mem, proj, save, task, tasksOf, visibleProjects } from '../core/store.js';
+import { isHostedDemo } from '../data/member-demo.js';
+import { D, DEFAULT_PREFS, S, allTasks, canSee, canCreateInProject, canReadTask, canWriteTask, commentsOf, logAct, me, mem, proj, save, task, tasksOf, visibleProjects } from '../core/store.js';
 import { fileType, fsize } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
 import { mutate, toast } from '../ui/toast.js';
@@ -22,6 +22,8 @@ export { colTasks, projectFromKey } from '../features/column-scope.js';
 import { TEMPLATES, closeModal, openModal } from '../overlays/modals.js';
 import { closePop, openPop, tgt } from '../overlays/popovers.js';
 import { strengthMeter } from '../pages/settings.js';
+import { commitTaskWrite } from '../features/task-write.js';
+import { taskAssignmentError } from '../core/task-permissions.mjs';
 
 export const A = {},
   IN = {},
@@ -36,10 +38,10 @@ export function nextKey(p) {
   const next = Math.max(p.seq || 200, ...numbers) + 1;
   // A new task must not require project-administration rights. Workspace
   // versioning handles concurrent writers; existing task keys seed the counter.
-  if (isMemberDemo || ['Owner', 'Admin'].includes(me()?.role)) p.seq = next;
   return prefix + next;
 }
 export function createTask(f) {
+  if (f.id && task(f.id)) return task(f.id);
   const p = proj(f.project) || visibleProjects().find(canSee);
   const maxO = Math.max(0, ...D().tasks.map(t => t.order));
   const t = Object.assign(
@@ -92,6 +94,7 @@ export function workflowBlocksStatus(t, status) {
   return true;
 }
 export function applyPatch(t, patch) {
+  if (!canWriteTask(t)) { toast('Bu görevi değiştirme yetkiniz yok.', { kind: 'err' }); return []; }
   if (isFlowTask(t) && ['assignee', 'project'].some((k) => Object.hasOwn(patch, k) && patch[k] !== t[k])) {
     toast('Akış sorumlusunu İK sorumluluk devri üzerinden değiştirin.', { kind: 'info' });
     return [];
@@ -153,6 +156,7 @@ export function updateTask(id, patch) {
   }
   const t = task(id);
   if (!t) return false;
+  if (!canWriteTask(t)) { toast('Bu görevi değiştirme yetkiniz yok.', { kind: 'err' }); return false; }
   if (workflowBlocksStatus(t, patch.status)) {
     render();
     return false;
@@ -444,8 +448,8 @@ A.ctxRole = ctxTo('role');
 A.openTask = el => {
   const id = el.dataset.id;
   if (!task(id)) return;
-  if (!canSee(proj(task(id).project))) {
-    toast("You don't have access to that task", { kind: 'err' });
+  if (!canReadTask(task(id))) {
+    toast('Bu görevi görüntüleme yetkiniz yok.', { kind: 'err' });
     return;
   }
   if (!S.ui.drawer || !document.activeElement?.closest?.('.drawer')) S.ui.drawerOpener = el.isConnected ? focusKey(el) : S.ui.drawerOpener;
@@ -499,10 +503,12 @@ A.toggleDrawerAdvanced = el => {
 A.taskAudience = el => {
   const t = task(el.dataset.id);
   const kind = el.dataset.kind === 'observers' ? 'observers' : 'participants';
-  if (!t) return;
+  if (!t || !canWriteTask(t)) return toast('Bu görevin katılımcılarını değiştirme yetkiniz yok.', { kind: 'err' });
   const current = Array.isArray(t[kind]) ? t[kind] : [];
   const id = el.dataset.member;
   if (!id || id === t.assignee || id === t.creator) return;
+  const person = mem(id);
+  if (!current.includes(id) && (!person || person.status !== 'active' || (kind !== 'observers' && person.role === 'Guest'))) return toast('Bu hesap yalnızca uygun rol ve aktif durumla eklenebilir.', { kind:'err' });
   t[kind] = current.includes(id) ? current.filter(x => x !== id) : [...current, id];
   t.updated = Date.now();
   logAct(current.includes(id) ? 'removed from' : 'added to', t, (kind === 'observers' ? 'gözlemci: ' : 'katılımcı: ') + (mem(id)?.name || id));
@@ -564,19 +570,23 @@ A.copyEmail = el => {
   render();
   copy(mem(el.dataset.id).email, 'Email copied');
 };
-A.dupTask = el => {
+A.dupTask = async el => {
   const t = task(el.dataset.id);
+  if (!t || !canReadTask(t)) return;
+  const assignmentError = taskAssignmentError(t, D().members, D().projects, me());
+  if (assignmentError) return toast(assignmentError, { kind:'err' });
   if (isFlowTask(t)) return toast('Akış görevini çoğaltmak için yeni kaynak numarasıyla bir iş akışı başlatın.', { kind: 'info' });
   S.ui.pop = null;
   let n;
-  mutate(() => {
-    n = createTask({ ...JSON.parse(JSON.stringify(t)), id: uid('t'), key: undefined, title: t.title + ' (copy)', created: Date.now(), fav: false });
-    n.key = nextKey(proj(n.project));
+  const created = await commitTaskWrite(() => {
+    n = createTask({ ...JSON.parse(JSON.stringify(t)), id: uid('t'), key: undefined, creator:D().me, status:'todo', archived:false, archivedAt:null, title: t.title + ' (kopya)', created: Date.now(), fav: false });
   });
+  if (!created) return;
   toast('Görev çoğaltıldı', { action: 'Aç', onAction: () => A.openTask({ dataset: { id: n.id } }) });
 };
 A.archiveTask = el => {
   const t = task(el.dataset.id);
+  if (!t || !canWriteTask(t)) return toast('Bu görevi arşivleme yetkiniz yok.', { kind:'err' });
   if (isFlowTask(t) && t.status !== 'done') return toast('Açık iş akışını arşivlemeden önce teslim ve onayını tamamlayın.', { kind: 'info' });
   const snap = snapshot();
   S.ui.pop = null;
@@ -601,6 +611,7 @@ A.delTask = el => {
   const t = task(el.dataset.id);
   S.ui.pop = null;
   if (!t) return;
+  if (!canWriteTask(t)) return toast('Bu görevi silme yetkiniz yok.', { kind:'err' });
   if (isFlowTask(t)) return toast('Akış geçmişi korunur. Tamamlanan görevi arşivleyebilirsiniz.', { kind: 'info' });
   const run = () => {
     const snap = snapshot();
@@ -618,7 +629,9 @@ A.delTask = el => {
 A.editTask = el => {
   const t = task(el.dataset.id);
   if (!t) return;
+  if (!canWriteTask(t)) return toast('Bu görevi düzenleme yetkiniz yok.', { kind:'err' });
   S.ui.form = {
+    id: uid('t'),
     title: t.title,
     desc: (t.desc || '')
       .replace(/<[^>]+>/g, ' ')
@@ -641,7 +654,7 @@ A.editTask = el => {
   openModal({ type: 'task', edit: t.id });
 };
 A.newTask = el => {
-  if (isMemberDemo && me().role === 'Guest') {
+  if (me()?.role === 'Guest') {
     toast('İzleyici rolü görev oluşturamaz.', { kind: 'info' });
     return;
   }
@@ -651,14 +664,14 @@ A.newTask = el => {
     curProjectId() ||
     projectFromKey(S.ui.composer?.ctx) ||
     (S.ui.drawer && task(S.ui.drawer)?.project) ||
-    visibleProjects().find(p => canSee(p) && p.status !== 'complete')?.id;
-  const selected = canSee(proj(pid)) ? pid : isMemberDemo ? visibleProjects()[0]?.id : 'p1';
+    visibleProjects().find(p => canCreateInProject(p) && p.status !== 'complete')?.id;
+  const selected = canCreateInProject(proj(pid)) ? pid : visibleProjects().find(canCreateInProject)?.id;
   if (!selected) {
     toast('Görev oluşturmak için bir projeye erişiminiz olmalı.', { kind: 'info' });
     return;
   }
   S.ui.form = {
-    title: '',
+    id: uid('t'), title: '',
     desc: '',
     project: selected,
     status: 'todo',
@@ -704,14 +717,15 @@ A.formRmFile = el => {
   S.ui.form.files.splice(+el.dataset.i, 1);
   render();
 };
-A.submitTask = () => {
+A.submitTask = async () => {
   const m = S.ui.modals[S.ui.modals.length - 1];
+  if (m?.type !== 'task' || m.busy || S.ui.commitBusy) return;
   const f = S.ui.form;
   const title = ($('#f-title')?.value ?? f.title).trim();
   f.title = title;
   f.desc = $('#f-desc')?.value ?? f.desc;
-  if (!title) {
-    S.ui.errors.title = 'Give the task a name';
+  if (!title || title.length > 500) {
+    S.ui.errors.title = !title ? 'Görev adını girin.' : 'Görev adı en fazla 500 karakter olabilir.';
     render();
     $('#f-title')?.focus();
     return;
@@ -731,6 +745,8 @@ A.submitTask = () => {
     recur: f.recur,
     subtasks: f.subtasks,
   };
+  const assignmentError = taskAssignmentError(base, D().members, D().projects, m.edit ? null : me());
+  if (assignmentError) { toast(assignmentError, { kind: 'err' }); return; }
   if (m.edit) {
     const t = task(m.edit);
     if (workflowBlocksStatus(t, base.status)) return;
@@ -755,24 +771,25 @@ A.submitTask = () => {
     return;
   }
   let t;
-  if (
-    !mutate(() => {
-      t = createTask({ ...base, desc: f.desc ? `<p>${esc(f.desc)}</p>` : '', attachments: files });
-      files.forEach(x => D().files.unshift({ ...x, project: t.project, task: t.id }));
-    })
-  )
-    return;
+  m.busy = true; render();
+  const committed = await commitTaskWrite(() => {
+    t = createTask({ ...base, id:f.id || (f.id=uid('t')), desc: f.desc ? `<p>${esc(f.desc)}</p>` : '', attachments: files });
+    files.forEach(x => D().files.unshift({ ...x, project: t.project, task: t.id }));
+  });
+  m.busy = false;
+  if (!committed) { render(); return; }
+  t = task(t.id) || t;
   if (f.more) {
-    Object.assign(f, { title: '', desc: '', subtasks: [], files: [] });
+    Object.assign(f, { id:uid('t'), title: '', desc: '', subtasks: [], files: [] });
     render();
     setTimeout(() => $('#f-title')?.focus(), 0);
-    toast(`Created ${t.key}`, { ms: 2000 });
+    toast(`${t.title} (${t.key}) oluşturuldu.`, { ms: 3000 });
     return;
   }
   S.ui.modals.pop();
   fxSet({ added: t.id });
   render();
-  toast(`${t.key} ${proj(t.project).name} içinde oluşturuldu`, { action: 'Aç', onAction: () => A.openTask({ dataset: { id: t.id } }) });
+  toast(`${t.title} (${t.key}) · ${proj(t.project).name} içinde oluşturuldu`, { action: 'Aç', onAction: () => A.openTask({ dataset: { id: t.id } }) });
 };
 
 /* inline composer */
@@ -787,19 +804,28 @@ A.cancelComposer = () => {
   render();
 };
 KEY.commitComposer = () => A.commitComposer();
-A.commitComposer = () => {
+A.commitComposer = async () => {
   const c = S.ui.composer;
   const el = $('#composer-in');
   const v = el?.value.trim();
   if (!c) return;
+  if (c.busy || S.ui.commitBusy) return;
   if (!v) {
     A.cancelComposer();
     return;
   }
+  if (v.length > 500) { toast('Görev adı en fazla 500 karakter olabilir.', { kind:'err' }); return; }
   const f = { title: v, ...c.gb };
   f.project = f.project || projectFromKey(c.ctx) || curProjectId() || 'p1';
   if (c.ctx === 'mytasks') f.assignee = D().me;
-  mutate(() => createTask(f));
+  c.busy = true; c.value = v; f.id = c.draftId || (c.draftId=uid('t'));
+  const error = taskAssignmentError(f, D().members, D().projects, me());
+  if (error) { c.busy=false; toast(error, {kind:'err'}); return; }
+  const saved = await commitTaskWrite(() => createTask(f));
+  c.busy = false;
+  if (saved) { c.value = ''; c.draftId = null; }
+  render();
+  if (!saved && $('#composer-in')) $('#composer-in').value = v;
   setTimeout(() => $('#composer-in')?.focus(), 0);
 };
 KEY.commitTitle = el => DBL._commitTitle(el);
@@ -990,6 +1016,7 @@ A.postComment = el => {
     return;
   }
   const t = task(id);
+  if (!canWriteTask(t)) return toast('Bu göreve yorum yazma yetkiniz yok.', { kind:'err' });
   if (
     mutate(() => {
       D().comments.push({ id: uid('c'), task: id, by: D().me, at: Date.now(), text: txt, re: {} });

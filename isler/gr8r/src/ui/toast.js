@@ -2,7 +2,6 @@
 import { $, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { S, me, save } from '../core/store.js';
-import { isMemberDemo } from '../data/member-demo.js';
 import { render } from '../shell/render.js';
 
 export function toast(msg, opt = {}) {
@@ -28,7 +27,8 @@ export function toast(msg, opt = {}) {
 }
 /* guarded mutation: simulates offline failures for the "Failed to save" state */
 export function mutate(fn, label) {
-  if (isMemberDemo && me()?.role === 'Guest') {
+  if (S.ui.commitBusy) { toast('Önce devam eden görev kaydının tamamlanmasını bekleyin.', { kind: 'info' }); return false; }
+  if (me()?.role === 'Guest' || me()?.status === 'inactive' || me()?.status === 'deactivated') {
     toast('İzleyici rolü görev ve proje değişikliği yapamaz.', { kind: 'err' });
     return false;
   }
@@ -36,8 +36,9 @@ export function mutate(fn, label) {
     toast("Your changes couldn't be saved. You're offline.", { kind: 'err', action: 'Try again', onAction: () => mutate(fn, label) });
     return false;
   }
+  const before = structuredClone(S.data);
   fn();
-  save();
+  if (!save()) { S.data = before; render(); return false; }
   render();
   return true;
 }

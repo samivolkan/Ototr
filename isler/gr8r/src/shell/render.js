@@ -2,7 +2,7 @@
    SHELL: render loop, router, sidebar, topbar, skeletons, filter engine
    ===================================================================== */
 import { $, $$ } from '../core/utils.js';
-import { D, S, mem, proj, team } from '../core/store.js';
+import { D, S, mem, proj, team, task, canWriteTask } from '../core/store.js';
 import { applyPrefs } from '../core/theme.js';
 import { enhanceSelects, selectMenu } from '../ui/select.js';
 import { renderShell } from './layout.js';
@@ -129,6 +129,23 @@ export function pageTitle() {
 }
 /* Anything clickable is keyboard-reachable: non-native [data-a] controls get a role and a tab stop. */
 export function makeFocusable() {
+  const dr = document.querySelector('.drawer');
+  if (dr && !canWriteTask(task(S.ui.drawer))) {
+    const safe = new Set(['closeDrawer','toggleDrawerFull','toggleDrawerAdvanced','employeeCard','openTask','copyTask','copyText','copyEmail','go','set','readAssignmentReceipt','readTaskDelivery','readTaskHandoff','previewFile','downloadFile','filePreview']);
+    dr.querySelectorAll('button[data-a],input,textarea,[contenteditable]').forEach(el => {
+      // These panels expose only the current actor's permitted workflow actions;
+      // their own handlers enforce independent review and server authorization.
+      if (el.closest('[data-delivery-panel],[data-handoff-panel],[data-flow-task]')) return;
+      if (el.matches('textarea')) el.readOnly = true;
+      else if (el.hasAttribute('contenteditable')) el.setAttribute('contenteditable','false');
+      else if (!safe.has(el.dataset.a)) el.disabled = true;
+    });
+    if (!dr.querySelector('.task-readonly-note')) {
+      const note = document.createElement('p'); note.className='task-readonly-note alert'; note.textContent='Bu görevi görüntüleyebilirsiniz. Değişiklik yapma yetkiniz yok.';
+      dr.querySelector('.drawer-b')?.prepend(note);
+    }
+  }
+  document.querySelectorAll('[data-a="toggleDone"],.task-assignee-edit').forEach(el => { const t=task(el.dataset.id); if(t && !canWriteTask(t)) el.disabled=true; });
   for (const el of document.querySelectorAll('[data-a]:not(button):not(a):not(input):not(label):not(select):not(textarea):not([tabindex])')) {
     if (el.matches('.scrim,.modal-wrap,.drawer-scrim,.side-scrim')) continue;
     el.tabIndex = 0;

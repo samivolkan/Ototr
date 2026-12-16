@@ -5,6 +5,7 @@ import { PCOLORS, TEAMS_SEED } from './constants.js';
 import { seed } from '../data/seed.js';
 import { isHostedDemo, isMemberDemo, isTaskScenario } from '../data/member-demo.js';
 import { enrichTask } from '../features/agent-registry.js';
+import { directProjectAccess, mayReadTask, mayWriteTask } from './task-permissions.mjs';
 
 export const STORE_KEY = 'gr8r.v2';
 const activeStoreKey = isTaskScenario ? 'ototr.isler.task-list-sample.v1' : isHostedDemo ? 'ototr.isler.public-task-demo.v1' : isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
@@ -131,14 +132,17 @@ export const visibleProjects = () =>
   D()
     .projOrder.map(proj)
     .filter(Boolean)
-    .filter(p => !p.archived && (!isMemberDemo || canSee(p)));
-export const canSee = p => !!p && (canManageDemo() || !p.private || p.members.includes(D().me));
-export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived);
-export const allTasks = () => D().tasks.filter(t => !t.archived && canSee(proj(t.project)));
+    .filter(p => !p.archived && canSee(p));
+export const canCreateInProject = p => !!p && directProjectAccess(p, me()) && !p.archived;
+export const canReadTask = t => mayReadTask(t, proj(t?.project), me());
+export const canWriteTask = t => mayWriteTask(t, proj(t?.project), me());
+export const canSee = p => !!p && (directProjectAccess(p, me()) || D().tasks.some(t => t.project === p.id && canReadTask(t)));
+export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived && canReadTask(t));
+export const allTasks = () => D().tasks.filter(t => !t.archived && canReadTask(t));
 export const isOver = t => t.due && t.status !== 'done' && (diffD(parse(t.due), TODAY) < 0 || timedDeadlinePassed(t));
 export const commentsOf = tid => D().comments.filter(c => c.task === tid);
 export const visibleNotifications = () => D().notifs.filter((n) => (!n.recipient || n.recipient === D().me) &&
-  (!n.task || (task(n.task) && canSee(proj(task(n.task).project)))));
+  (!n.task || canReadTask(task(n.task))));
 export function progressOf(pid) {
   const ts = tasksOf(pid);
   if (!ts.length) return 0;

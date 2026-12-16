@@ -33,14 +33,22 @@ Deno.serve(
       const actor = workspace.data.identity;
       const projects = (workspace.data.data?.projects || []).filter(
         (p: { archived?: boolean; private?: boolean; members: string[] }) =>
-          !p.archived && (!p.private || p.members.includes(actor.id)),
+          !p.archived &&
+          (actor.role === "yonetici" ||
+            !p.private ||
+            p.members.includes(actor.id)),
       );
       return {
         role: actor.role,
-        members: (people.data || []).map((p: { id: string; name: string }) => ({
-          id: p.id,
-          name: p.name,
-        })),
+        members: (workspace.data.directory || people.data || [])
+          .filter(
+            (p: { role?: string; status?: string }) =>
+              p.role !== "Guest" && (!p.status || p.status === "active"),
+          )
+          .map((p: { id: string; name: string }) => ({
+            id: p.id,
+            name: p.name,
+          })),
         projects: projects.map((p: { id: string; name: string }) => ({
           id: p.id,
           name: p.name,

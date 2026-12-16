@@ -61,7 +61,7 @@ function context(data, actor) {
 }
 function canProject(data, task, actor) {
   const p = data.projects.find((p) => p.id === task.project && !p.archived);
-  return !!p && (manager(person(data, actor)) || !p.private || p.members.includes(actor));
+  return !!p && (manager(person(data, actor)) || !p.private || p.members.includes(actor) || task.assignee === actor || task.reviewerId === actor || task.observers?.includes(actor));
 }
 export function flowVisible(data, task, actor) {
   if (person(data, actor)?.status !== 'active') return false;

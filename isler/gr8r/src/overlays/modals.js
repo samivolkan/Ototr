@@ -28,7 +28,7 @@ export function openModal(m) {
   }, 30);
 }
 export function closeModal() {
-  if (['taskCommand', 'profilePhoto'].includes(S.ui.modals.at(-1)?.type) && S.ui.modals.at(-1).busy) return;
+  if (['task', 'taskCommand', 'profilePhoto'].includes(S.ui.modals.at(-1)?.type) && S.ui.modals.at(-1).busy) return;
   if (S.ui.modals.at(-1)?.type === 'profilePhoto') disposePhotoEditor(S.ui.modals.at(-1));
   S.ui.modals.pop();
   S.ui.pop = null;
@@ -105,7 +105,7 @@ export function taskModal(m, H) {
     </button>
   </div>`;
   return `${H(m.edit ? 'Görevi düzenle' : 'Yeni görev', byline)}
-  <form class="modal-b task-form" data-submit="submitTask">
+  <form class="modal-b task-form" data-submit="submitTask" ${m.busy ? 'inert aria-busy="true"' : ''}>
     <div class="field">
       <label class="label" for="f-title">Görev adı</label>
       <input class="input input-lg ${err ? 'is-error' : ''}" id="f-title" data-in="form" data-f="title" value="${esc(f.title)}" placeholder="Görev adı" autofocus aria-required="true" aria-invalid="${!!err}" ${err ? 'aria-describedby="f-title-err"' : ''}>
@@ -136,7 +136,7 @@ export function taskModal(m, H) {
   </form>
   <div class="modal-f task-form-actions">${m.edit ? '' : `<label class="row"><input type="checkbox" class="toggle" id="f-more" data-in="formMore" ${f.more ? 'checked' : ''}>Bir görev daha oluştur</label>`}<span class="sp"></span>
     <span class="faint hide-m" style="font-size:11.5px"><kbd>${MOD}</kbd> <kbd>↵</kbd></span>
-    <button class="btn btn-secondary" data-a="closeModal">Cancel</button><button class="btn btn-primary" data-a="submitTask" id="f-submit">${m.edit ? 'Save changes' : 'Create task'}</button></div>`;
+    <button class="btn btn-secondary" data-a="closeModal" ${m.busy ? 'disabled' : ''}>Vazgeç</button><button class="btn btn-primary" data-a="submitTask" id="f-submit" ${m.busy ? 'disabled' : ''}>${m.busy ? 'Kaydediliyor…' : m.edit ? 'Değişiklikleri kaydet' : 'Görev oluştur'}</button></div>`;
 }
 export const TEMPLATES = [
   { id: 'blank', name: 'Blank project', icon: 'file', desc: 'Start from scratch', tasks: [] },

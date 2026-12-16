@@ -1,6 +1,6 @@
 import { ic } from "../core/icons.js";
 import { esc, uid } from "../core/utils.js";
-import { D, S, me, canSee, visibleProjects, save } from "../core/store.js";
+import { D, S, me, canCreateInProject, visibleProjects, save } from "../core/store.js";
 import { A, IN, createTask } from "../actions/actions.js";
 import { openModal } from "../overlays/modals.js";
 import { render } from "../shell/render.js";
@@ -22,8 +22,8 @@ import "./task-command.css";
 
 const allowed = () => me()?.status === "active" && me().role !== "Guest";
 const catalog = () => ({
-  members: D().members.filter((m) => m.status === "active"),
-  projects: visibleProjects().filter(canSee),
+  members: D().members.filter((m) => m.status === "active" && m.role !== 'Guest'),
+  projects: visibleProjects().filter(canCreateInProject),
 });
 const current = () => {
   const c = S.ui.modals.at(-1);
@@ -64,12 +64,6 @@ function problem(t, c) {
   if (!p) return "Bir proje seçin.";
   const member = members.find((x) => x.id === t.assignee);
   if (!member) return "Sorumlu kişiyi seçin.";
-  if (
-    p.private &&
-    !p.members.includes(member.id) &&
-    !["Owner", "Admin"].includes(member.role)
-  )
-    return "Sorumlunun bu projeye erişimi yok. Proje üyesi bir kişi seçin.";
   if (t.due ? !validCommandDate(t.due) : !c.noDeadline)
     return "Son tarih belirtin veya son tarih olmadan oluşturmayı seçin.";
   return "";

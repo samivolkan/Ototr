@@ -1,0 +1,47 @@
+name: Task module regression tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'isler/gr8r/**'
+      - 'isler/app/**'
+      - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+      - 'tests/isler/**'
+      - 'tests/task-agent-workflows.test.mjs'
+      - 'tests/task-demo-directory.test.mjs'
+      - '.github/workflows/task-module-tests.yml'
+  pull_request:
+    paths:
+      - 'isler/**'
+      - 'supabase/**'
+      - 'tests/isler/**'
+      - 'tests/task-agent-workflows.test.mjs'
+      - 'tests/task-demo-directory.test.mjs'
+      - '.github/workflows/task-module-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  task-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install isolated test dependencies
+        run: npm ci --prefix tests/isler --ignore-scripts --no-audit --no-fund
+      - name: Verify roles, persistence, visibility, commands and concurrency
+        run: npm test --prefix tests/isler
+      - name: Verify department workflows and directory migration
+        run: npm run test:workflow --prefix tests/isler
+      - name: Install application dependencies
+        run: npm ci --prefix isler/gr8r --ignore-scripts --no-audit --no-fund
+      - name: Lint and build task module
+        run: |
+          npm run lint --prefix isler/gr8r
+          npm run build --prefix isler/gr8r

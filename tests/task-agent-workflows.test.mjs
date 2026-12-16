@@ -15,6 +15,14 @@ const input = (data, plan = 'franchise', extra = {}) => ({ plan, sourceRef: 'ERP
   owners: defaultFlowOwners(data, plan, 'admin'), reviewer: 'admin', observers: ['observer'], ...extra });
 const act = (data, task, action, actor, note = 'Kanıt: işlem tamamlandı') => advanceFlow(data, task.id, action, { version: task.workflowMeta.version, note }, actor, 1800000000000);
 
+test('Özel projeye üye olmayan bağımsız çalışan onay görevini görür ve sonraki adımı başlatır',()=>{
+  const d=makeData(); const {task}=startFlow(d,input(d,'franchise',{reviewer:'vekil'}),'admin');
+  const project=d.projects.find(p=>p.id===task.project); project.private=true;project.members=project.members.filter(id=>id!=='vekil');
+  act(d,task,'accept',task.assignee);act(d,task,'agentResult',task.assignee);
+  assert.equal(flowVisible(d,task,'vekil'),true);assert.ok(flowActions(d,task,'vekil').includes('approve'));
+  const r=act(d,task,'approve','vekil');assert.equal(task.status,'done');assert.notEqual(r.next.id,task.id);assert.equal(r.next.workflowMeta.step,1);
+});
+
 for (const plan of Object.keys(FLOW_PLANS)) {
   test(`${plan}: ajan → çalışan → bağımsız onay → sonraki birim → kapanış`, () => {
     let data = makeData();

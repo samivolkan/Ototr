@@ -3,7 +3,7 @@ import { taskDueTime } from '../core/task-time.js';
 import { $, MOD, MONL, TODAY, addD, esc, fmtDate, iso, parse } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
 import { LABELS, PRIOS, PSTAT, STATUSES } from '../core/constants.js';
-import { D, S, allTasks, canSee, me, mem, pColor, proj, task, visibleProjects } from '../core/store.js';
+import { D, S, allTasks, canCreateInProject, me, mem, pColor, proj, task, visibleProjects } from '../core/store.js';
 import { av, avStack, prIcon, stIcon } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
 import { hubMenuHtml } from '../features/task-hub.js';
@@ -83,7 +83,7 @@ export function popList(items, opt = {}) {
 function assigneeList(pop, selected) {
   const branches = new Map((S.ui.assigneeBranches || []).map(branch => [branch.id, branch.name]));
   const unknown = '__unknown__';
-  const contacts = D().members.filter(person => person.status !== 'deactivated').map(person => ({
+  const contacts = D().members.filter(person => person.status === 'active' && person.role !== 'Guest').map(person => ({
     id: person.id,
     name: person.name + (person.id === D().me ? ' (Siz)' : ''),
     html: av(person.id, 'sm', false),
@@ -220,7 +220,7 @@ export function popHtml(p) {
     case 'project':
       inner = popList(
         visibleProjects()
-          .filter(q => canSee(q) && q.status !== 'complete')
+          .filter(q => canCreateInProject(q) && q.status !== 'complete')
           .map(q => ({ id: q.id, name: q.name, html: `<span class="pdot" style="--c:${pColor(q)}"></span>`, on: t?.project === q.id })),
         { search: 'Proje ara', searchKey: assigneeSearchKey, empty: 'Proje bulunamadı' },
       );

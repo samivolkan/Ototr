@@ -38,7 +38,13 @@ export function ensureWorkflowDemo(data) {
     if (!data.teams.some((t) => t.id === unit)) data.teams.push({ id: unit, name: unitName, kind: 'department', icon: 'briefcase', c: '#407c71', desc: unitName });
     if (!data.members.some((p) => p.id === id)) data.members.push({ id, name: employee.name, team: unit, demoTeams: [unit], branchId: 'hq', managerId: 'demo-coord',
       role: 'Member', title: employee.title, status: 'active', email: '', c: '#4e68b6', tz: 'Europe/Istanbul' });
+    if (!data.demoSnapshot.departmentTaskProjects && !data.projects.some(p => !p.archived && (!p.private || p.members.includes(id))) && !data.projects.some(p => p.id === 'ornek-' + unit)) {
+      const project = { id:'ornek-' + unit, key:unit === 'sales' ? 'SAT' : 'PAZ', name:unitName + ' · Demo', team:unit, lead:id,
+        members:[id], desc:'Birim görevlerini oluşturmak ve takip etmek için örnek proje.', sample:true, icon:'folder-kanban', color:'teal', status:'active', access:'private', private:true, milestones:[], last:Date.now() };
+      data.projects.push(project); data.projOrder.push(project.id);
+    }
   }
+  data.demoSnapshot.departmentTaskProjects = 1;
   data.tasks = data.tasks.map(enrichTask);
   reconcileFlowPeople(data);
 }

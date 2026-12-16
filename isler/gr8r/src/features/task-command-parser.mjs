@@ -84,17 +84,21 @@ export function interpretTaskCommand(
   if (!text) throw new Error("Önce oluşturmak istediğiniz görevleri yazın.");
   if (text.length > 12000)
     throw new Error("Talimat en fazla 12.000 karakter olabilir.");
-  const directives = text
-    .split(/\r?\n/)
-    .filter((s) =>
-      /^(?:codex talimati|talimat|sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?|(?:bu\s+)?\d+\s+gorevi)(?=\s|:|$)/.test(
-        foldCommand(clean(s)),
-      ),
-    )
-    .join("\n");
   const ownerPattern =
     /(?:sorumlu(?:su)?|atanan kisi)\s*[:=]?\s*([^\n,;.]+?)(?=\s+(?:onceli[kg]i?|proje)|[,;.\n]|$)/;
   const projectPattern = /proje(?:si)?\s*[:=]\s*([^\n,;.]+)/i;
+  const isDirective = (value) => {
+    const key = foldCommand(clean(value));
+    return (
+      /^(?:codex talimati(?=\s|:|$)|(?:talimat|sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?|ek aciklama)\s*[:=]|(?:bu\s+)?\d+\s+gorevi\s)/.test(
+        key,
+      ) ||
+      (/^(?:sorumlu(?:su)?|atanan kisi)\s+/.test(key) &&
+        !!named(value, ownerPattern, members)) ||
+      (/^onceli[kg]i?\s+/.test(key) && !!priorityOf(value))
+    );
+  };
+  const directives = text.split(/\r?\n/).filter(isDirective).join("\n");
   const assignee = named(directives, ownerPattern, members);
   const project = named(directives, projectPattern, projects);
   const priority = priorityOf(directives) || "none";
@@ -110,16 +114,7 @@ export function interpretTaskCommand(
   for (const original of text.split(/\r?\n/)) {
     let line = clean(original);
     if (!line) continue;
-    if (
-      /^(?:codex talimati|talimat|sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?|ek aciklama)\s*:/.test(
-        foldCommand(line),
-      ) ||
-      /^(?:sorumlu(?:su)?|atanan kisi|onceli[kg]i?)(?:\s|[:=])/.test(
-        foldCommand(line),
-      ) ||
-      /^(?:bu\s+)?\d+\s+gorevi\s/.test(foldCommand(line))
-    )
-      continue;
+    if (isDirective(line)) continue;
     let match = foldCommand(line).match(
       /^(\d{1,2})\s+(ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)(?:\s+(\d{4}))?(?:\s+(?:pazartesi|sali|carsamba|persembe|cuma|cumartesi|pazar))?\s*[:–—-]?\s*/,
     );
@@ -174,9 +169,21 @@ export function interpretTaskCommand(
     const rowAssignee = named(line, ownerPattern, members),
       rowProject = named(line, projectPattern, projects),
       rowPriority = priorityOf(line);
-    const tail = foldCommand(line).match(
-      /[,;.]?\s+(?:sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?)(?:\s*[:=]\s*|\s+).*/,
-    );
+    const folded = foldCommand(line);
+    const tails = [
+      folded.match(
+        /[,;.]?\s+(?:sorumlu(?:su)?|atanan kisi|onceli[kg]i?|proje(?:si)?)\s*[:=]\s*.*/,
+      ),
+      rowAssignee
+        ? folded.match(/[,;.]?\s+(?:sorumlu(?:su)?|atanan kisi)\s+.*/)
+        : null,
+      rowPriority
+        ? folded.match(
+            /[,;.]?\s+onceli[kg]i?\s+(?:yuksek|dusuk|orta|acil|yok)(?=\s|[.,;]|$).*/,
+          )
+        : null,
+    ].filter(Boolean);
+    const tail = tails.sort((a, b) => a.index - b.index)[0];
     if (tail) line = line.slice(0, tail.index).trim();
     if (
       !line ||

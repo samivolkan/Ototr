@@ -137,6 +137,11 @@ test("Turkish capital letters, ASCII directives and possessive priority labels r
     assert.equal(p.tasks[0].project, "p1");
   }
 });
+test('project and responsibility words in an ordinary task title are never treated as metadata',()=>{
+  const titles=['Özel proje ataması','Yeni proje planını hazırla','Öncelik listesini düzenle','Sorumlu kişileri belirle','Proje koordinasyon toplantısını yap'];
+  const plan=interpretTaskCommand('18 Aralık 2026\n'+titles.join('\n')+'\nSorumlu: Sami Volkan Korkmaz\nÖncelik: yüksek',choices);
+  assert.deepEqual(plan.tasks.map(t=>t.title),titles);assert.ok(plan.tasks.every(t=>t.assignee==='ceo'&&t.priority==='high'));
+});
 
 let db, workspace;
 before(async () => {

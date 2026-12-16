@@ -4,7 +4,7 @@ import { actors } from './fixture.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('playwright');
 const adminToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:actors.admin,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
 const workerToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:actors.worker,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
-const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
 const errors=[];
 async function verifyTaskLifecycle(page, name) {
   const task = page.locator('[data-a="openTask"]').filter({ hasText: name }).first();
@@ -68,6 +68,7 @@ async function verifyTaskLifecycle(page, name) {
   assert.equal(await archived.count(), 0);
 }
 try {
+  console.log('CHECK classic demo and mobile task creation');
   const demo=await browser.newPage({viewport:{width:1440,height:950}});
   demo.on('pageerror',e=>errors.push(e.message));
   await demo.goto('http://127.0.0.1:43824/isler/app/?demo=1');
@@ -77,7 +78,7 @@ try {
   assert.equal(await demo.locator('.home-stats .stat').count(),2,'Ana sayfada yalnızca temel görev özetleri kalmalı');
   assert.equal(await demo.locator('.panel-h h2', {hasText:'Proje ilerlemesi'}).count(),0,'Proje özeti ana sayfada yinelenmemeli');
   assert.equal(await demo.locator('.panel-h h2', {hasText:'Son etkinlikler'}).count(),0,'Etkinlik özeti ana sayfada yinelenmemeli');
-  for(const label of ['Görevler','Takvim','Zaman Çizelgesi']){
+  for(const label of ['Görevler','Takvim','Zaman çizelgesi']){
     await demo.getByRole('button',{name:label,exact:true}).first().click();
     await demo.waitForTimeout(120);
     assert.ok((await demo.locator('#app').innerText()).length>100,`${label} görünümü açılmalı`);
@@ -86,7 +87,7 @@ try {
   await demo.getByRole('button',{name:'Yeni görev'}).first().click();
   await demo.getByPlaceholder('Görev adı').fill('TASK2 demo görev testi <img src=x onerror=alert(1)>');
   await demo.getByPlaceholder(/Açıklama ekle/).fill('Demo verisiyle görev oluşturma ve düzenleme');
-  await demo.getByRole('button',{name:'Görev oluştur'}).click();
+  await demo.locator('#f-submit').click();
   await demo.waitForFunction(()=>document.body.innerText.includes('TASK2 demo görev testi'));
   assert.doesNotMatch(await demo.locator('#app').innerText(),/Every task across|\bManual\b/,'Kontrol etiketleri Türkçe olmalı');
   assert.equal(await demo.locator('img[src="x"],svg[onload],img[onerror]').count(),0,'Kullanıcı metni HTML olarak çalışmamalı');
@@ -120,7 +121,7 @@ try {
     await mobile.evaluate(()=>document.querySelector('[data-a=go][data-r=timeline]')?.click());
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width,`${width}px zaman çizelgesi taşmamalı`);
     await mobile.evaluate(()=>document.querySelector('[data-a=go][data-r=tasks]')?.click());
-    await mobile.locator('[data-a=openTask]').first().click();
+    await mobile.locator('[data-a=openTask]:visible').first().click();
     await mobile.waitForTimeout(400);
     const drawer=await mobile.evaluate(()=>{const r=document.querySelector('.drawer').getBoundingClientRect();return{left:r.left,right:r.right,width:r.width,viewport:innerWidth}});
     assert.equal(drawer.left,0,'mobil görev paneli ekranın soluna yaslanmalı');
@@ -139,16 +140,20 @@ try {
 
   const erp=await browser.newPage({viewport:{width:1440,height:950}});
   erp.on('pageerror',e=>errors.push(e.message));
-  await erp.goto('http://127.0.0.1:43824/');
-  await erp.evaluate(token=>localStorage.setItem('ototr-dealer-supabase-session-v1',JSON.stringify({access_token:token,refresh_token:'admin',email:'admin@example.invalid',expires_at:Date.now()+3600000})),adminToken);
-  await erp.goto('http://127.0.0.1:43824/isler/');
+  erp.on('response',async r=>{
+    if(r.url().includes('/api/workspace')&&!r.ok()) console.error('ERP save rejection',r.status(),await r.text());
+  });
+  console.log('CHECK authenticated app and PWA');
+  await erp.addInitScript(token=>localStorage.setItem('ototr-dealer-supabase-session-v1',JSON.stringify({access_token:token,refresh_token:'admin',email:'admin@example.invalid',expires_at:Date.now()+3600000})),adminToken);
+  await erp.goto('http://127.0.0.1:43824/isler/app/');
   await erp.getByRole('button',{name:'Ana Sayfa'}).first().waitFor({timeout:10000});
-  const pwa=await erp.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;const link=document.querySelector('link[rel="manifest"]').href;const manifest=await (await fetch(link)).json();return {scope:reg.scope,shortName:manifest.short_name,iconOk:(await fetch(new URL(manifest.icons[0].src,link))).ok}});
+  const pwa=await erp.evaluate(async()=>{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA kaydı 10 saniyede tamamlanmadı')),10000))]);const link=document.querySelector('link[rel="manifest"]').href;const manifest=await (await fetch(link)).json();return {scope:reg.scope,shortName:manifest.short_name,iconOk:(await fetch(new URL(manifest.icons[0].src,link))).ok}});
   assert.match(pwa.scope,/\/isler\//);assert.equal(pwa.shortName,'OTOTR TASK');assert.equal(pwa.iconOk,true);
   const cachePaths=await erp.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>(await (await caches.open(key)).keys()).map(request=>new URL(request.url).pathname))).then(groups=>groups.flat()));
   assert.equal(cachePaths.some(path=>path.includes('/api/')),false,'API yanıtları önbelleğe alınmamalı');
   assert.doesNotMatch(await erp.locator('body').innerText(),/Website Redesign|Tanjim Islam|Sarah Chen/,'Demo üyeleri ve demo projeleri ERP oturumunda görünmemeli');
   await erp.locator('[data-r="settings"]').first().click();
+  console.log('CHECK all settings surfaces');
   const settings = erp.getByRole('navigation', { name: 'Ayarlar' });
   const expectedSettings = {
     workspace:'Çalışma alanı', appearance:'Görünüm', language:'Dil', datetime:'Tarih ve saat',
@@ -177,28 +182,42 @@ try {
   await erp.getByRole('button',{name:'Kapat'}).last().click();
   const worker=await browser.newPage({viewport:{width:1280,height:850}});
   worker.on('pageerror',e=>errors.push(e.message));
-  await worker.goto('http://127.0.0.1:43824/');
-  await worker.evaluate(token=>localStorage.setItem('ototr-dealer-supabase-session-v1',JSON.stringify({access_token:token,refresh_token:'worker',email:'worker@example.invalid',expires_at:Date.now()+3600000})),workerToken);
-  await worker.goto('http://127.0.0.1:43824/isler/');
+  console.log('CHECK separate employee session and archive lifecycle');
+  await worker.addInitScript(token=>localStorage.setItem('ototr-dealer-supabase-session-v1',JSON.stringify({access_token:token,refresh_token:'worker',email:'worker@example.invalid',expires_at:Date.now()+3600000})),workerToken);
+  await worker.goto('http://127.0.0.1:43824/isler/app/');
   await worker.getByRole('button',{name:'Ana Sayfa'}).first().waitFor({timeout:10000});
   await worker.getByRole('button',{name:'Görevler',exact:true}).first().click();
   await worker.waitForFunction(()=>document.body.innerText.includes('Yerel kontrol işi'),undefined,{timeout:10000});
   await erp.getByRole('button',{name:'Yeni görev'}).first().click();
   await erp.getByPlaceholder('Görev adı').fill('TASK2 ERP ortak kayıt');
-  await erp.getByRole('button',{name:'Görev oluştur'}).click();
-  await erp.waitForFunction(()=>document.body.innerText.includes('TASK2 ERP ortak kayıt'));
-  await erp.waitForTimeout(500);
+  await erp.locator('#f-submit').click();
+  // The typed form title is already in the DOM. Wait for acknowledgement and
+  // modal closure before checking persistence or refreshing another session.
+  await erp.locator('#f-submit').waitFor({state:'detached',timeout:20000});
+  const createdWorkspace = await erp.request.get('http://127.0.0.1:43824/api/workspace', {
+    headers: { Authorization: 'Bearer ' + adminToken, 'X-Kokpit-Request': '1' },
+  });
+  assert.equal(createdWorkspace.status(),200);
+  assert.ok((await createdWorkspace.json()).data.tasks.some(t=>t.title==='TASK2 ERP ortak kayıt'),'Başarı sonrası görev sunucuda bulunmalı');
   assert.equal(await erp.evaluate(()=>localStorage.getItem('gr8r.v2')),null,'ERP iş verisi localStorage içine yazılmamalı');
   await erp.reload();
-  await erp.waitForFunction(()=>document.body.innerText.includes('TASK2 ERP ortak kayıt'),{timeout:10000});
+  await erp.waitForFunction(()=>document.body.innerText.includes('TASK2 ERP ortak kayıt'),undefined,{timeout:10000});
   await worker.bringToFront();
   await worker.evaluate(()=>window.dispatchEvent(new Event('online')));
   await worker.waitForFunction(()=>document.body.innerText.includes('TASK2 ERP ortak kayıt'),undefined,{timeout:5000});
   await worker.close();
   await erp.locator('.sitem[data-r="tasks"]').click();
   await verifyTaskLifecycle(erp, 'TASK2 ERP ortak kayıt');
+  // Reloaded, filtered history must not block work after permanent deletion.
+  await erp.locator('.sitem[data-r="tasks"]').click();
+  await erp.getByRole('button',{name:'Yeni görev'}).first().click();
+  await erp.getByPlaceholder('Görev adı').fill('TASK2 kalıcı silme sonrası kayıt');
+  await erp.locator('#f-submit').click();
+  await erp.locator('#f-submit').waitFor({state:'detached',timeout:20000});
+  await erp.reload();
+  await erp.locator('[data-a="openTask"]').filter({hasText:'TASK2 kalıcı silme sonrası kayıt'}).first().waitFor();
   await erp.locator('.sitem[data-r="inbox"]').click();
-  await erp.getByText(/Otomatik bildirimler bu çalışma alanında etkin değil/).waitFor();
+  await erp.getByText('Gelen Kutusu boş',{exact:true}).waitFor();
   await erp.getByRole('button', { name: 'Görevlerim’i aç' }).click();
   await erp.getByRole('heading', { name: 'Görevlerim', exact: true }).waitFor();
   assert.deepEqual(errors,[]);

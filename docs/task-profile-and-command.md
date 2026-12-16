@@ -16,6 +16,12 @@ Gerekli sunucu değişiklikleri:
 
 - `20261216003931_task2_profile_photos_and_command_budget.sql`
 - `20261216003944_task2_workspace_client_identity.sql`
+- `20261216014248_task2_roles_and_assignment_integrity.sql`
+- `20261216014305_task2_private_visibility_and_preferences.sql`
+- `20261216014713_task2_pending_account_assignment_guard.sql`
+- `20261216020019_task2_preserve_filtered_history_on_write.sql`
 - `supabase/functions/task-command-plan` (JWT doğrulaması açık)
+
+Kişi bazlı kayıt, özel görev erişimi, eşzamanlı işlemler ve kullanıcı kabul kontrolleri [Görev oluşturma ve kullanıcı testleri](task-user-acceptance.md) belgesindedir.
 
 Kontrol komutları: `isler/gr8r` altında `npm run lint` ve `npm run build`; `tests/isler` altında `npm test`, `npm run test:workflow`, `npm run browser:profile-command`, `npm run browser:directory`, `npm run browser:workflow`. Tarayıcı kontrolleri `node local-server.mjs` ile açılan ayrı PGlite veritabanını kullanır; gerçek ERP çalışanlarına test görevi veya test fotoğrafı yazmaz. Model soru/yanıt akışı izole yanıtlara karşı denenir; gerçek kullanıcı oturumuyla OpenAI çağrısı bu testin kapsamı dışındadır.
