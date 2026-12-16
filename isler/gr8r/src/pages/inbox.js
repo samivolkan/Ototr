@@ -1,10 +1,11 @@
 /* ---------- INBOX ---------- */
 import { MOD, ago, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { D, S, commentsOf, mem, pColor, proj, task } from '../core/store.js';
+import { S, commentsOf, mem, pColor, proj, task, visibleNotifications } from '../core/store.js';
 import { av, empty, fmtComment } from '../ui/helpers.js';
 import { cellAssignee, cellDue, cellPrio, cellStatus } from '../components/task-list.js';
 import { commentHtml } from '../overlays/drawer.js';
+import { isMemberDemo } from '../data/member-demo.js';
 
 export function pageInbox() {
   const cats = [
@@ -15,13 +16,17 @@ export function pageInbox() {
     ['update', 'Updates'],
   ];
   const cat = S.ui.inboxCat;
-  let ns = D()
-    .notifs.slice()
+  let ns = visibleNotifications().slice()
     .sort((a, b) => b.at - a.at);
   const count = k => ns.filter(n => (k === 'all' || n.type === k) && !n.read).length;
   ns = ns.filter(n => cat === 'all' || n.type === cat);
   if (S.ui.inboxUnread) ns = ns.filter(n => !n.read);
-  const sel = D().notifs.find(n => n.id === S.ui.inboxSel) || null;
+  const sel = visibleNotifications().find(n => n.id === S.ui.inboxSel) || null;
+  const task2Workspace = isMemberDemo || !new URLSearchParams(location.search).has('demo');
+  const emptyInbox = task2Workspace
+    ? empty('inbox', 'Gelen Kutusu boş', 'Size atanan akışlar, teslimler ve onay bildirimleri burada görünür.',
+      '<button class="btn btn-secondary btn-sm" data-a="go" data-r="mytasks">Görevlerim’i aç</button>', 'sm')
+    : empty('inbox', "You're all caught up.", S.ui.inboxUnread ? 'No unread notifications in this category.' : 'New mentions, assignments, and comments will show up here.', '', 'sm');
   return `<div class="page flush">
     <div style="display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);flex:1;min-height:0" class="inbox-grid">
       <style>@media(max-width:900px){.inbox-grid{grid-template-columns:minmax(0,1fr)!important}.inbox-prev{display:${sel ? 'flex' : 'none'}!important;position:fixed;inset:0;z-index:48;background:var(--surface)}}</style>
@@ -31,7 +36,7 @@ export function pageInbox() {
           <button class="ibtn ibtn-sm" data-a="markAllRead" data-tip="Mark all as read" aria-label="Mark all as read">${ic('check-check', 15)}</button></div>
         <div class="tabs inbox-tabs" role="tablist">${cats.map(([k, n]) => `<button role="tab" class="tab ${cat === k ? 'on' : ''}" data-a="set" data-k="inboxCat" data-v="${k}">${n}${count(k) ? `<span class="cnt">${count(k)}</span>` : ''}</button>`).join('')}</div>
         <div class="inbox-list" data-keep="inbox-list">
-          ${ns.length ? ns.map(n => inboxItem(n, sel && sel.id === n.id)).join('') : empty('inbox', "You're all caught up.", S.ui.inboxUnread ? 'No unread notifications in this category.' : 'New mentions, assignments, and comments will show up here.', '', 'sm')}
+          ${ns.length ? ns.map(n => inboxItem(n, sel && sel.id === n.id)).join('') : emptyInbox}
         </div>
       </div>
       <div class="inbox-prev" style="display:flex;flex-direction:column;min-height:0;overflow-y:auto">${sel ? inboxPreview(sel) : `<div class="fullstate"><div class="box"><div class="empty-state" style="padding:0"><div class="glyph">${ic('mail-open', 20)}</div><h2 class="es-h">Select a notification</h2><p>Read the conversation and reply without leaving your inbox.</p></div></div></div>`}</div>
@@ -78,9 +83,9 @@ export function inboxPreview(n) {
       <button class="btn btn-sm btn-secondary" data-a="openTask" data-id="${t.id}">${ic('panel-right-open', 14)}Open task</button></div>
     <div style="padding:24px 28px;max-width:720px;width:100%">
       <h2 style="font-size:var(--fs-xl);margin:0 0 10px;font-weight:600;letter-spacing:-.015em">${esc(t.title)}</h2>
-      <div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:18px">${cellStatus(t)}${cellAssignee(t)}${cellPrio(t)}${cellDue(t)}</div>
+      <div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:18px">${cellStatus(t)}${cellAssignee(t, 'inbox')}${cellPrio(t)}${cellDue(t)}</div>
       <div class="eyebrow" style="margin-bottom:4px">Conversation</div>
-      ${cs.length ? cs.map(commentHtml).join('') : `<p class="muted">${esc(n.snippet)}</p>`}
+      ${cs.length ? cs.map(c => commentHtml(c)).join('') : `<p class="muted">${esc(n.snippet)}</p>`}
       <div class="cbox" style="margin-top:10px"><textarea id="inbox-reply" data-in="draft" data-id="${t.id}" data-key-mod-enter="postComment" placeholder="Reply… use @ to mention" aria-label="Reply">${esc(S.ui.drafts[t.id] || '')}</textarea>
       <div class="row"><span class="faint" style="font-size:11.5px">${MOD}+Enter to send</span><span class="sp"></span><button class="btn btn-primary btn-sm" data-a="postComment" data-id="${t.id}">Reply</button></div></div>
     </div>`;

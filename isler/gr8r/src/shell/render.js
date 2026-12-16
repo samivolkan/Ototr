@@ -2,7 +2,7 @@
    SHELL: render loop, router, sidebar, topbar, skeletons, filter engine
    ===================================================================== */
 import { $, $$ } from '../core/utils.js';
-import { D, S, mem, proj, team } from '../core/store.js';
+import { D, S, mem, proj, team, task, canWriteTask } from '../core/store.js';
 import { applyPrefs } from '../core/theme.js';
 import { enhanceSelects, selectMenu } from '../ui/select.js';
 import { renderShell } from './layout.js';
@@ -14,26 +14,28 @@ import { renderAuth } from '../pages/auth.js';
 import { translateTree } from '../i18n-tr.js';
 
 export const ROUTE_NAMES = {
-  home: 'Home',
-  inbox: 'Inbox',
-  mytasks: 'My Tasks',
-  favorites: 'Favorites',
-  notifications: 'Notifications',
-  search: 'Search',
-  overview: 'Overview',
-  projects: 'Projects',
-  tasks: 'Tasks',
-  calendar: 'Calendar',
-  timeline: 'Timeline',
-  members: 'Members',
-  member: 'Member',
-  teams: 'Teams',
-  team: 'Team',
-  activity: 'Activity',
-  settings: 'Settings',
-  system: 'Design system',
-  states: 'System states',
-  archive: 'Archive',
+  home: 'Ana Sayfa',
+  inbox: 'Gelen Kutusu',
+  mytasks: 'Görevlerim',
+  favorites: 'Favoriler',
+  notifications: 'Bildirimler',
+  search: 'Ara',
+  overview: 'Genel Bakış',
+  projects: 'Projeler',
+  tasks: 'Görevler',
+  'agent-center': 'Ajan ve iş akışları',
+  calendar: 'Takvim',
+  timeline: 'Zaman çizelgesi',
+  organization: 'Organizasyon',
+  members: 'Yetkiler',
+  member: 'Çalışan',
+  teams: 'Ekipler',
+  team: 'Ekip',
+  activity: 'Etkinlik',
+  settings: 'Ayarlar',
+  system: 'Tasarım sistemi',
+  states: 'Sistem durumları',
+  archive: 'Arşiv',
 };
 export const ROUTE_ICONS = {
   home: 'house',
@@ -45,8 +47,10 @@ export const ROUTE_ICONS = {
   overview: 'layout-dashboard',
   projects: 'folder-kanban',
   tasks: 'list-checks',
+  'agent-center': 'workflow',
   calendar: 'calendar',
   timeline: 'chart-gantt',
+  organization: 'network',
   members: 'users',
   activity: 'activity',
   teams: 'users',
@@ -61,6 +65,14 @@ export function go(route, params = {}, opt = {}) {
   if (!opt.back) S.ui.history.push({ route: S.ui.route, params: S.ui.params });
   const same = S.ui.route === route && JSON.stringify(S.ui.params) === JSON.stringify(params);
   S.ui.route = route;
+  if (Object.hasOwn(ROUTE_NAMES, route)) {
+    const routeUrl = new URL(location.href);
+    routeUrl.hash = route;
+    routeUrl.searchParams.delete('gorev');
+    if (route === 'project' && params.id) routeUrl.searchParams.set('proje', params.id);
+    else routeUrl.searchParams.delete('proje');
+    window.history.replaceState(null, '', routeUrl.href);
+  }
   S.ui.params = params;
   S.ui.mnav = false;
   S.ui.sel.clear();
@@ -117,12 +129,31 @@ export function pageTitle() {
 }
 /* Anything clickable is keyboard-reachable: non-native [data-a] controls get a role and a tab stop. */
 export function makeFocusable() {
+  const dr = document.querySelector('.drawer');
+  if (dr && !canWriteTask(task(S.ui.drawer))) {
+    const safe = new Set(['closeDrawer','toggleDrawerFull','toggleDrawerAdvanced','employeeCard','openTask','copyTask','copyText','copyEmail','go','set','readAssignmentReceipt','readTaskDelivery','readTaskHandoff','previewFile','downloadFile','filePreview']);
+    dr.querySelectorAll('button[data-a],input,textarea,[contenteditable]').forEach(el => {
+      // These panels expose only the current actor's permitted workflow actions;
+      // their own handlers enforce independent review and server authorization.
+      if (el.closest('[data-delivery-panel],[data-handoff-panel],[data-flow-task]')) return;
+      if (el.matches('textarea')) el.readOnly = true;
+      else if (el.hasAttribute('contenteditable')) el.setAttribute('contenteditable','false');
+      else if (!safe.has(el.dataset.a)) el.disabled = true;
+    });
+    if (!dr.querySelector('.task-readonly-note')) {
+      const note = document.createElement('p'); note.className='task-readonly-note alert'; note.textContent='Bu görevi görüntüleyebilirsiniz. Değişiklik yapma yetkiniz yok.';
+      dr.querySelector('.drawer-b')?.prepend(note);
+    }
+  }
+  document.querySelectorAll('[data-a="toggleDone"],.task-assignee-edit').forEach(el => { const t=task(el.dataset.id); if(t && !canWriteTask(t)) el.disabled=true; });
   for (const el of document.querySelectorAll('[data-a]:not(button):not(a):not(input):not(label):not(select):not(textarea):not([tabindex])')) {
     if (el.matches('.scrim,.modal-wrap,.drawer-scrim,.side-scrim')) continue;
     el.tabIndex = 0;
     if (!el.hasAttribute('role')) el.setAttribute('role', el.dataset.a === 'go' ? 'link' : 'button');
   }
 }
+import { notifyAssignedTasks } from '../features/task-app.js';
+
 export function render() {
   applyPrefs();
   const prevOv = render._ov || {};
@@ -155,6 +186,7 @@ export function render() {
   $('#layer').innerHTML = renderLayer();
   translateTree($('#app'));
   translateTree($('#layer'));
+  notifyAssignedTasks();
   makeFocusable();
   keep.forEach(([k, t, l]) => {
     const el = document.querySelector(`[data-keep="${CSS.escape(k)}"]`);

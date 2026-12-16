@@ -16,8 +16,73 @@ const words = new Map(Object.entries({
 
 for (const [en, tr] of Object.entries({ Task: 'Görev', Manual: 'Elle', 'Sort:': 'Sırala:', 'Group:': 'Grupla:', 'No tasks match these filters.': 'Bu filtrelerle eşleşen görev yok.', 'No tasks found': 'Görev bulunamadı', 'Add a task': 'Görev ekle', 'Create a task': 'Görev oluştur', 'Member since': 'Üyelik tarihi', 'Open task': 'Görevi aç', 'Task options': 'Görev seçenekleri', 'Project options': 'Proje seçenekleri', 'No status': 'Durum yok', 'No labels': 'Etiket yok', 'No comments yet': 'Henüz yorum yok', 'Start the conversation.': 'Sohbeti başlatın.', 'No activity yet': 'Henüz etkinlik yok', 'Settings saved': 'Ayarlar kaydedildi', 'Save settings': 'Ayarları kaydet', 'View all tasks': 'Tüm görevleri gör', 'New task': 'Yeni görev', 'Task details': 'Görev ayrıntıları', 'Due date': 'Bitiş tarihi', 'Created by': 'Oluşturan', 'No due date': 'Bitiş tarihi yok', 'Repeats': 'Tekrarlar', 'Does not repeat': 'Tekrarlama yok', 'Daily': 'Günlük', 'Weekly': 'Haftalık', 'Monthly': 'Aylık', 'Complete task': 'Görevi tamamla', 'Reopen task': 'Görevi yeniden aç', 'Add a subtask': 'Alt görev ekle', 'Add a comment': 'Yorum ekle', Comment: 'Yorum ekle', 'Leave a comment… type @ to mention': 'Yorum yazın… kişiden bahsetmek için @ kullanın', Upload: 'Yükle', 'Task created': 'Görev oluşturuldu', You: 'Siz', 'Search tasks…': 'Görev ara…', 'No results found': 'Sonuç bulunamadı', 'Filters cleared': 'Filtreler temizlendi', 'Blocked by': 'Engelleyen', Estimate: 'Tahmin', 'Add estimate': 'Tahmin ekle', 'Drop Files or click to attach': 'Dosyaları buraya bırakın veya eklemek için tıklayın', 'Add a description...': 'Açıklama ekleyin...', More: 'Daha fazla' })) words.set(en, tr);
 
+// Translate complete UI phrases before the legacy single-word fallback.
+// This prevents mixed sentences such as “Nothing Bitiş” or “Siz're ...”.
+for (const [en, tr] of Object.entries({
+  All: 'Tümü', Everyone: 'Herkes', Unread: 'Okunmamış', People: 'Kişiler',
+  Owner: 'Hesap sahibi', Admin: 'Yönetici', Guest: 'İzleyici',
+  'Nothing due': 'Yaklaşan son tarih yok', 'Workspace overview': 'Çalışma alanı özeti',
+  'across all projects': 'Tüm projeler genelinde', 'pending invite': 'bekleyen davet',
+  'Open tasks per person': 'Çalışan başına açık görevler', 'No upcoming milestones': 'Yaklaşan kilometre taşı yok',
+  'Completion rate': 'Tamamlanma oranı', 'Tasks by status': 'Duruma göre görevler',
+  Portfolio: 'Proje portföyü', Workload: 'İş yükü', Lead: 'Proje sorumlusu', Progress: 'İlerleme',
+  'Upcoming milestones': 'Yaklaşan kilometre taşları', 'All statuses': 'Tüm durumlar',
+  'Filter by status': 'Duruma göre filtrele', 'Filter by person': 'Kişiye göre filtrele',
+  'No favorites yet': 'Henüz favori yok', 'No favorite projects.': 'Favori proje yok.',
+  'Star a project or task to pin it here.': 'Burada görmek için bir proje veya görevi favorilere ekleyin.',
+  'Browse projects': 'Projeleri incele', 'Open a task and click the star to add it here.': 'Bir görevi açıp yıldız simgesine tıklayın.',
+  "Projects and tasks you've starred for quick access.": 'Hızlı erişim için favorilere eklediğiniz proje ve görevler.',
+  'No archived tasks': 'Arşivlenen görev yok', 'No archived projects': 'Arşivlenen proje yok',
+  'Archive finished or abandoned tasks to keep boards focused. They wait here until you restore them.': 'Tamamlanan veya bırakılan görevleri arşivleyin. Geri yükleyene kadar burada saklanırlar.',
+  'Archived projects disappear from the sidebar and project lists but keep every task, file, and comment.': 'Arşivlenen projeler listelerden gizlenir. Görev, dosya ve yorumları korunur.',
+  'Open archive': 'Arşivi aç', 'Delete permanently': 'Kalıcı olarak sil', 'Delete task permanently?': 'Görev kalıcı olarak silinsin mi?',
+  'Select a notification': 'Bir bildirim seçin', 'Read the conversation and reply without leaving your inbox.': 'Gelen kutusundan ayrılmadan yazışmayı okuyup yanıtlayın.',
+  "You're all caught up.": 'Tüm bildirimleri gördünüz.', 'No unread notifications in this category.': 'Bu kategoride okunmamış bildirim yok.',
+  'New mentions, assignments, and comments will show up here.': 'Yeni bahsetmeler, atamalar ve yorumlar burada görünür.',
+  "No unread notifications. We'll let you know when something needs you.": 'Okunmamış bildirim yok. İşlem gerektiren bir durum olduğunda burada görünecek.',
+  'Mark all as read': 'Tümünü okundu işaretle', 'Mark as unread': 'Okunmamış işaretle', 'Mark as read': 'Okundu işaretle',
+  'Toggle read': 'Okunma durumunu değiştir', 'Show all': 'Tümünü göster',
+  'Updates on tasks and projects you follow.': 'Takip ettiğiniz görev ve projelerdeki güncellemeler.',
+  'Notification preferences': 'Bildirim tercihleri', Mentions: 'Bahsetmeler', Updates: 'Güncellemeler',
+  Back: 'Geri', Conversation: 'Yazışma', Reply: 'Yanıtla', 'Reply… use @ to mention': 'Yanıt yazın… kişiden bahsetmek için @ kullanın',
+  'Open project': 'Projeyi aç', 'New comment': 'Yeni yorum',
+  'Task title': 'Görev başlığı', Formatting: 'Biçimlendirme', Bold: 'Kalın', Italic: 'İtalik', Heading: 'Başlık',
+  'Bulleted list': 'Madde işaretli liste', 'Numbered list': 'Numaralı liste', Link: 'Bağlantı',
+  'Copy link': 'Bağlantıyı kopyala', 'Link copied': 'Bağlantı kopyalandı', 'Copied to clipboard': 'Panoya kopyalandı',
+  'Copy email': 'E-postayı kopyala', 'Email copied': 'E-posta kopyalandı',
+  'Side panel': 'Yan panel', 'Full page': 'Tam sayfa', 'Toggle full page': 'Tam sayfa görünümünü değiştir',
+  'Close  Esc': 'Kapat  Esc', 'Add labels': 'Etiket ekle', 'Set date': 'Tarih belirle', None: 'Yok',
+  'Add estimate': 'Süre tahmini ekle', 'Every 2 weeks': 'İki haftada bir', 'Add dependency': 'Bağımlılık ekle',
+  'No description yet.': 'Henüz açıklama yok.', 'Edit description': 'Açıklamayı düzenle',
+  'Give the task a name': 'Görev başlığı girin', 'Added to favorites': 'Favorilere eklendi', 'Removed from favorites': 'Favorilerden çıkarıldı',
+  Undo: 'Geri al', Copied: 'Kopyalandı', 'No matching tasks': 'Eşleşen görev yok',
+  'This week’s progress': 'Bu haftanın ilerlemesi', 'Next 7 days': 'Önümüzdeki 7 gün',
+  'Nothing to show in this list.': 'Bu listede gösterilecek görev yok.', Assigned: 'Atananlar',
+  'Last active': 'Son etkinlik', 'Member since': 'Üyelik tarihi', 'No projects': 'Proje yok', 'No teams yet': 'Henüz ekip yok',
+  'Groups of people who work on projects together.': 'Projelerde birlikte çalışan ekipler.',
+  'Invite to workspace': 'Çalışma alanına davet et', 'Edit team': 'Ekibi düzenle', 'Create team': 'Ekip oluştur',
+  'Delete team': 'Ekibi sil', 'Teams group the people who work on projects together.': 'Ekipler, aynı projede çalışan kişileri bir araya getirir.',
+  'Everyone belongs to one primary team. Adding someone here moves them from their current team.': 'Her çalışanın bir ana ekibi vardır. Buraya eklenen çalışan ana ekibini değiştirir.',
+  'Project status': 'Proje durumu', 'Project views': 'Proje görünümleri', 'Save view': 'Görünümü kaydet',
+  'Save current filters as a view': 'Geçerli filtreleri görünüm olarak kaydet', 'Saved view': 'Kayıtlı görünüm',
+  'Table columns': 'Tablo sütunları', 'Weeks': 'Haftalar', 'Months': 'Aylar', 'Week': 'Hafta', 'Month': 'Ay',
+  'No events': 'Etkinlik yok', 'No files yet': 'Henüz dosya yok', 'Upload files': 'Dosya yükle',
+  'Drop files here': 'Dosyaları buraya bırakın', 'File name': 'Dosya adı', 'File type': 'Dosya türü',
+  'Add milestone': 'Kilometre taşı ekle', 'No milestones yet': 'Henüz kilometre taşı yok', 'Project activity': 'Proje etkinliği',
+  'Switch workspace': 'Çalışma alanını değiştir', 'Collapse sidebar': 'Yan menüyü daralt', 'Expand sidebar': 'Yan menüyü genişlet',
+  'Skip to content': 'İçeriğe geç', 'Loading': 'Yükleniyor', Choose: 'Seçin',
+  'Page not found': 'Sayfa bulunamadı', 'Go back': 'Geri dön', 'Go to Home': 'Ana sayfaya git',
+  'Something went wrong.': 'Bir hata oluştu.', 'This page failed to load. Your data is safe — try again in a moment.': 'Sayfa yüklenemedi. Kısa bir süre sonra tekrar deneyin.',
+  "The page you're looking for was moved, deleted, or never existed. Check the link or head back home.": 'Aradığınız sayfa bulunamadı. Bağlantıyı kontrol edin veya ana sayfaya dönün.',
+  'Your changes couldn\'t be saved.': 'Değişiklikler kaydedilemedi.', 'Reconnected. All changes are synced.': 'Bağlantı kuruldu. Değişiklikler eşitlendi.',
+  'Enable': 'Etkinleştir', 'Disabled': 'Devre dışı', 'Enabled': 'Etkin', 'Deactivate': 'Pasife al', 'Remove member': 'Çalışanı kaldır',
+  'Private': 'Özel', 'Public': 'Genel', 'Private project': 'Özel proje', 'Public project': 'Genel proje',
+  'Member permissions': 'Çalışan yetkileri', 'Role': 'Rol', 'Invited': 'Davet edildi', 'Deactivated': 'Pasif',
+})) words.set(en, tr);
+
 const replacements = [...words].sort((a,b)=>b[0].length-a[0].length);
 export function translateText(value) {
+  if (value.includes('OTOTR TASK')) return value;
   const text=value.trim();
   const across=text.match(/^Every task across (\d+) Projects?\.?$/i);
   if(across) return value.replace(text,`${across[1]} projedeki tüm görevler.`);
@@ -30,14 +95,34 @@ export function translateText(value) {
   return result;
 }
 
+// Vite injects styles after startup. Never translate CSS, executable text or opted-out UI.
+const skipTranslation = 'style, script, [translate="no"]';
+
+function translateNode(node) {
+  if (!node.nodeValue.trim() || node.parentElement?.closest(skipTranslation)) return;
+  node.nodeValue = translateText(node.nodeValue);
+}
+
 export function translateTree(root) {
-  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-  let node; while((node=walker.nextNode())) { if(node.nodeValue.trim()) node.nodeValue=translateText(node.nodeValue); }
-  root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>{
-    for(const attr of ['placeholder','title','aria-label']) if(el.hasAttribute(attr)) el.setAttribute(attr,translateText(el.getAttribute(attr)));
+  if (root.closest?.(skipTranslation)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) translateNode(node);
+  root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el => {
+    if (el.closest(skipTranslation)) return;
+    for (const attr of ['placeholder', 'title', 'aria-label']) {
+      if (el.hasAttribute(attr)) el.setAttribute(attr, translateText(el.getAttribute(attr)));
+    }
   });
 }
 
-const observer=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE){n.nodeValue=translateText(n.nodeValue)}else if(n.nodeType===Node.ELEMENT_NODE)translateTree(n)})));
+const observer = new MutationObserver(records => {
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      if (node.nodeType === Node.TEXT_NODE) translateNode(node);
+      else if (node.nodeType === Node.ELEMENT_NODE) translateTree(node);
+    }
+  }
+});
 observer.observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',()=>translateTree(document.body),{once:true});

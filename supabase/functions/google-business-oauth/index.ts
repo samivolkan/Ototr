@@ -2,6 +2,7 @@ import { officeReviewTeam, observeOfficeBranch, officeNotifications } from '../_
 import { assertReplyDelay, officeReviewAction } from '../_shared/review-agent-office.ts';
 import { handleReviewGoals, ReviewGoalError } from '../_shared/review-goals.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
+import { reviewAiModel } from '../_shared/review-ai-model.ts';
 import { handleReviewManagement, loadReviewAccess, assertReviewLifecycle } from '../_shared/review-management.ts';
 import { verifyAiGeneration, recordAiOutcome, AiTelemetryError } from '../_shared/google-review-ai-telemetry.ts';
 
@@ -430,9 +431,12 @@ async function readManagement(db: any, user: any, body: any, connection: any, cl
   ]);
   for (const result of results) databaseFailure(result.error);
   if (!results[0].data) throw new RequestError('Google yorum politikası bulunamadı.', 503);
-  const registry = branchId === managementBranchId ? null : await db.from('google_review_branch_registry').select('sla_hours,lifecycle,active,updated_at').eq('connection_id', connectionId).eq('id', branchId).maybeSingle();
+  const registry = branchId === managementBranchId ? null : await db.from('google_review_branch_registry').select('sla_hours,lifecycle,active,updated_at,mode,google_verified_at,onboarding').eq('connection_id', connectionId).eq('id', branchId).maybeSingle();
   if (registry) databaseFailure(registry.error);
-  const policy = registry?.data ? { ...results[0].data, default_sla_hours: registry.data.sla_hours, updated_at: registry.data.updated_at } : results[0].data;
+  const setting=await db.from('google_review_branch_reply_settings').select('auto_reply_enabled,updated_at').eq('branch_id',branchId).maybeSingle();
+  databaseFailure(setting.error);
+  const policy = { ...(registry?.data ? { ...results[0].data, default_sla_hours: registry.data.sla_hours, updated_at: registry.data.updated_at } : results[0].data),
+    auto_reply_enabled: setting.data?.auto_reply_enabled === true, auto_reply_updated_at: setting.data?.updated_at || null };
   const allowedUsers = new Set([connection.connected_by, ...(Deno.env.get('GOOGLE_BUSINESS_ADMIN_USER_IDS') || '').split(',').map(value => value.trim()).filter(Boolean)]);
   return {
     branch_id: branchId,
@@ -440,8 +444,8 @@ async function readManagement(db: any, user: any, body: any, connection: any, cl
     audit: results[1].data || [],
     users: (results[2].data || []).map((row: any) => ({ id: row.id, full_name: row.full_name, role: row.role, is_active: row.is_active, branch_id: row.branch_id, google_management_enabled: allowedUsers.has(row.auth_user_id) })),
     jobs: results[3].data || [], notifications: results[4].data || [], templates: [], escalations: [],
-    capabilities: { policy_sla: true, task_status: true, legal_hold: true, reject_draft: true, audit: true, users_read: true, users_write: false, templates: false, escalation_rules: false, notifications_read: true, notification_rules: false, auto_reply: false },
-    settings: { google_connected: clientMatches, connected_at: connection.connected_at || null, manual_approval_required: true, openai_configured: Boolean(Deno.env.get('OPENAI_API_KEY')), openai_model: Deno.env.get('OPENAI_MODEL') || 'gpt-5-mini', lifecycle: registry?.data?.lifecycle || 'live', branch_active: registry?.data?.active !== false },
+    capabilities: { policy_sla: true, task_status: true, legal_hold: true, reject_draft: true, audit: true, users_read: true, users_write: false, templates: false, escalation_rules: false, notifications_read: true, notification_rules: false, auto_reply: branchId===managementBranchId || Boolean(registry?.data && branchCanSync(registry.data) && registry.data.google_verified_at) },
+    settings: { google_connected: clientMatches, connected_at: connection.connected_at || null, manual_approval_required: true, openai_configured: Boolean(Deno.env.get('OPENAI_API_KEY')), openai_model: reviewAiModel(), lifecycle: registry?.data?.lifecycle || 'live', branch_active: registry?.data?.active !== false },
   };
 }
 async function replyLegalHold(db: any, user: any, task: any, hold: boolean) {
@@ -535,6 +539,7 @@ async function getWork(db: any, body: any) {
   databaseFailure(error);
   if (!data) throw new RequestError('Yorum görevi bulunamadı.', 404);
   managementScope(data);
+  if (body.branch_id && data.branch_id !== branchIdOf(body)) throw new RequestError('Yorum seçili şubeye ait değil.', 403);
   if (data.version !== expectedVersion(body)) throw new RequestError('Kayıt başka bir oturumda değişti. Listeyi yenileyin.', 409);
   return data;
 }
@@ -744,7 +749,7 @@ const sentPendingMessage = 'Yanıt gönderildi, kontrol ediliyor. Google’ın y
 const outcomePendingMessage = 'Gönderim sonucu kontrol ediliyor.';
 async function assertAutomaticReply(db: any, item: any) {
   assertReplyDelay(item);
-  const policy=await db.from('google_review_policies').select('auto_reply_enabled').eq('connection_id',connectionId).maybeSingle();databaseFailure(policy.error);
+  const policy=await db.from('google_review_branch_reply_settings').select('auto_reply_enabled').eq('branch_id',item.branch_id).maybeSingle();databaseFailure(policy.error);
   const snapshot=item.review_snapshot||{}, analysis=snapshot.ai_analysis||{};
   const unsafe=/avukat|dava|hukuk|mahkeme|tazminat|dolandır|kişisel veri|ayrımcılık|güvenlik|can güven|ücret iade|ciddi teknik/i.test(String(snapshot.comment||''));
   if(policy.data?.auto_reply_enabled!==true || item.kind!=='reply' || item.draft_source!=='openai' || ![4,5].includes(Number(snapshot.rating)) || analysis.requires_human_review!==false || !analysis.generation_id || unsafe || snapshot.legal_hold || snapshot.rejection || snapshot.reply_conflict || snapshot.manual_replacement) throw new RequestError('Yorum otomatik yayın koşullarını karşılamıyor; insan onayı gerekli.',409);
@@ -770,7 +775,7 @@ async function notifyEditedReview(db: any, item: any, published: boolean) {
 }
 async function publishWork(db: any, user: any, body: any, token: string) {
   const item = await getWork(db, body), verifyOnly = body.action === 'verify_reply';
-  const preserveExisting = item.branch_id === managementBranchId;
+  const preserveExisting = item.branch_id === managementBranchId || body.action === 'auto_publish_safe';
   if (item.kind !== 'reply') throw new RequestError('Bu kayıt yanıt taslağı değil.', 400);
   if (!verifyOnly && item.review_snapshot?.rejection) throw new RequestError('Taslak reddedilmiş. Düzenleyip yeniden kaydetmeden yayımlanamaz.', 409);
   if (!verifyOnly) await assertNoLegalHold(db, item);
@@ -913,6 +918,7 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     await assertNoLegalHold(db, item);
     await assertReviewLifecycle({db,connection:{id:connectionId},branchId:item.branch_id});
     await authorizedGoogleRole(db,user.id,'publish_reply',item.branch_id);
+    if (body.action === 'auto_publish_safe') await assertAutomaticReply(db,item);
     writeStarted = true;
     try {
       const receipt = await googleJson(`${reviewUrl(item)}/reply`, token, { method: 'PUT', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comment: item.reply_text }) }, true);
@@ -937,6 +943,16 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const url = new URL(req.url);
+    // Isolated Search Console consent uses the registered redirect, never the review token.
+    if (req.method === 'GET' && url.searchParams.get('state')?.startsWith('seo_')) {
+      const result = await fetch(env('SUPABASE_URL') + '/functions/v1/seo-search', {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(32000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'exchange', state: url.searchParams.get('state'), code: url.searchParams.get('code') })
+      });
+      const target = 'https://samivolkan.github.io/Ototr/index.html?seo_auth=' + (result.ok ? 'ok' : 'failed') + '#seo-visibility';
+      return new Response(null, { status: 303, headers: { 'Location': target, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' } });
+    }
     if (req.method === 'GET' && url.searchParams.has('code')) {
       const userId = await verifyState(url.searchParams.get('state') || '');
       const db = admin();
@@ -952,13 +968,18 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json({ error: 'Desteklenmeyen yöntem.' }, 405);
     const body = await req.json();
     const db = admin();
-    if(body.action==='automation_tick') return json(await runAutomation(db,req.headers.get('x-ototr-worker-token')||'',{
-      connection:async()=>{const r=await db.from('google_business_connections').select('*').eq('id',connectionId).maybeSingle();databaseFailure(r.error);if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID'))throw new RequestError('Google bağlantısı yenilenmeli.',409);return {connection:r.data,user:{id:r.data.connected_by}};},
-      observe:async(branch:any)=>observeOfficeBranch(db,branch),
+    if(body.action==='automation_tick') {
+      const automationBranch=String(body.branch_id||managementBranchId);
+      if(!managedBranchId(automationBranch)) throw new RequestError('Geçersiz otomasyon şubesi.',400);
+      let automationRegistry: BranchRegistryRow[]=[];
+      return json(await runAutomation(db,req.headers.get('x-ototr-worker-token')||'',{
+      connection:async()=>{automationRegistry=await loadBranchRegistry(db); const row=registryRow(automationRegistry,automationBranch); if(automationBranch!==managementBranchId && (!row || !branchCanSync(row) || !row.google_verified_at || !row.account_id || !row.location_id)) throw new RequestError('Şube canlı Google doğrulaması gerektirir.',409); const r=await db.from('google_business_connections').select('*').eq('id',connectionId).maybeSingle();databaseFailure(r.error);if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID'))throw new RequestError('Google bağlantısı yenilenmeli.',409);return {connection:r.data,user:{id:r.data.connected_by}};},
+      observe:async(branch:any)=>automationBranch===managementBranchId ? observeOfficeBranch(db,branch) : undefined,
       preserveReplies: true,
       recover: async () => {
         const cutoff = Date.now() + 42_000;
-        const claimed = await db.rpc('google_review_ops_claim', { p_kind: 'verify' });
+        const claimed = automationBranch===managementBranchId ? await db.rpc('google_review_ops_claim', { p_kind: 'verify' }) :
+          await db.from(workTable).select('*').eq('connection_id',connectionId).eq('branch_id',automationBranch).eq('status','publish_unknown').not('approved_at','is',null).lt('updated_at',new Date(Date.now()-300000).toISOString()).limit(2);
         databaseFailure(claimed.error);
         const rows = claimed.data || [];
         if (rows.length) {
@@ -969,12 +990,15 @@ Deno.serve(async (req) => {
           for (const item of rows) {
             if (Date.now() > cutoff - 20_000) break;
             try {
-              const result = await publishWork(db,user,{action:'verify_reply',branch_id:managementBranchId,item_id:item.id,expected_version:item.version},token);
+              const result = await publishWork(db,user,{action:'verify_reply',branch_id:automationBranch,item_id:item.id,expected_version:item.version},token);
               if (result.item?.status === 'published') await recordAiOutcome(db,{item:result.item,actorId:user.id,action:'published'});
             } catch (_) { /* The attempt remains recorded and the next check is scheduled. */ }
           }
         }
         if (Date.now() > cutoff - 35_000) return;
+        const setting=await db.from('google_review_branch_reply_settings').select('auto_reply_enabled').eq('branch_id',automationBranch).maybeSingle();
+        databaseFailure(setting.error);
+        if(!setting.data?.auto_reply_enabled || automationBranch!==managementBranchId) return;
         const drafts = await db.rpc('google_review_ops_claim', { p_kind: 'draft' });
         databaseFailure(drafts.error);
         for (const item of drafts.data || []) {
@@ -982,18 +1006,18 @@ Deno.serve(async (req) => {
           databaseFailure(connection.error);
           const user = { id: connection.data.connected_by };
           const result = await prepareDraft(db,user,{
-            action:'prepare_draft',branch_id:managementBranchId,account_id:item.account_id,location_id:item.location_id,
+            action:'prepare_draft',branch_id:automationBranch,account_id:item.account_id,location_id:item.location_id,
             review_id:item.review_id,retry:true,item_id:item.id,expected_version:item.version,
           },connection.data,'Worker '+(req.headers.get('x-ototr-worker-token')||''));
           if (result.item?.status === 'approval_pending') await recordAiOutcome(db,{item:result.item,actorId:user.id,action:'saved'});
         }
       },
-      lifecycle:async(connection:any)=>assertReviewLifecycle({db,connection,branchId:managementBranchId}),
-      sync:async(connection:any)=>syncReviews([managementBranchId],await accessToken(await decrypt(connection.refresh_token_encrypted)),AbortSignal.timeout(25000)),
-      find:async(review:any,branch:any)=>preparationItem(db,workIdentity({branch_id:managementBranchId,account_id:branch.account_id,location_id:branch.location_id,review_id:review.reviewId})),
+      lifecycle:async(connection:any)=>assertReviewLifecycle({db,connection,branchId:automationBranch}),
+      sync:async(connection:any)=>syncReviews([automationBranch],await accessToken(await decrypt(connection.refresh_token_encrypted)),AbortSignal.timeout(25000),{}, automationBranch===managementBranchId ? {} : {[automationBranch]:{account_id:registryRow(automationRegistry,automationBranch)?.account_id||undefined,location_id:registryRow(automationRegistry,automationBranch)?.location_id||undefined,store_code:registryRow(automationRegistry,automationBranch)?.store_code||undefined}}),
+      find:async(review:any,branch:any)=>preparationItem(db,workIdentity({branch_id:automationBranch,account_id:branch.account_id,location_id:branch.location_id,review_id:review.reviewId})),
       prepare:async(user:any,connection:any,review:any,branch:any,token:string,replacement:any)=>{
         const r=await prepareDraft(db,user,{
-          branch_id:managementBranchId,account_id:branch.account_id,location_id:branch.location_id,review_id:review.reviewId,
+          branch_id:automationBranch,account_id:branch.account_id,location_id:branch.location_id,review_id:review.reviewId,
           ...(replacement ? {edited_review:true,item_id:replacement.id,expected_version:replacement.version} : {})
         },connection,'Worker '+token);
         if(r.item?.status==='approval_pending'){
@@ -1003,8 +1027,9 @@ Deno.serve(async (req) => {
         return r;
       },
       safe:async(item:any)=>assertAutomaticReply(db,item),
-      publish:async(user:any,item:any,connection:any)=>{await assertReviewLifecycle({db,connection,branchId:managementBranchId});const r=await publishWork(db,user,{action:'auto_publish_safe',branch_id:managementBranchId,item_id:item.id,expected_version:item.version,approved:true},await accessToken(await decrypt(connection.refresh_token_encrypted)));await writeGoogleAudit(db,{userId:user.id,role:'ADMIN',action:'auto_publish_safe',entityType:'review_work_item',entityId:item.id,afterState:{status:r.item?.status},detail:'Sunucu otomasyonu: risksiz 4–5 yıldız.'});if(r.item?.status==='published')await recordAiOutcome(db,{item:r.item,actorId:user.id,action:'published'});return r;}
-    }));
+      publish:async(user:any,item:any,connection:any)=>{await assertReviewLifecycle({db,connection,branchId:automationBranch});const r=await publishWork(db,user,{action:'auto_publish_safe',branch_id:automationBranch,item_id:item.id,expected_version:item.version,approved:true},await accessToken(await decrypt(connection.refresh_token_encrypted)));await writeGoogleAudit(db,{userId:user.id,role:'ADMIN',action:'auto_publish_safe',entityType:'review_work_item',entityId:item.id,afterState:{status:r.item?.status},detail:'Sunucu otomasyonu: risksiz 4–5 yıldız.'});if(r.item?.status==='published')await recordAiOutcome(db,{item:r.item,actorId:user.id,action:'published'});return r;}
+    },automationBranch));
+    }
     const user = await currentUser(req);
     if (['goal_plan_read','goal_plan_transition','goal_plan_list'].includes(body.action)) {
       const connection = await loadGoogleConnection(db);
@@ -1211,8 +1236,23 @@ Deno.serve(async (req) => {
     if (['prepare_draft', 'save_draft', 'create_task'].includes(body.action)) workIdentity(body);
     if (['publish_reply', 'verify_reply'].includes(body.action)) { await getWork(db, body); await authorizedGoogleRole(db,user.id,body.action,requestedBranch); }
     if (body.action === 'auto_publish_safe') await authorizedGoogleRole(db,user.id,'publish_reply',requestedBranch);
-    if (body.action === 'automation_status') return json(await automationStatus(db));
+    if (body.action === 'automation_status') return json(await automationStatus(db,requestedBranch));
     if (body.action === 'management_read') return json(await readManagement(db, user, body, connection, clientMatches));
+    if (body.action === 'branch_auto_reply_update') {
+      managementScope(body);
+      if (access.role!=='admin' || access.source==='delegation') throw new RequestError('Şube otomatik yanıt ayarı için yönetici yetkisi gerekli.',403);
+      if (typeof body.enabled!=='boolean' || (body.expected_updated_at!==null && (typeof body.expected_updated_at!=='string' || !Number.isFinite(Date.parse(body.expected_updated_at))))) throw new RequestError('Geçerli ayar ve sürüm gerekli.',400);
+      const before=await db.from('google_review_branch_reply_settings').select('auto_reply_enabled,updated_at').eq('branch_id',requestedBranch).maybeSingle();
+      databaseFailure(before.error);
+      const saved=await db.rpc('set_google_review_branch_auto_reply',{p_branch:requestedBranch,p_enabled:body.enabled,p_expected:body.expected_updated_at,p_actor:user.id});
+      if(saved.error) {
+        if (String(saved.error.message).includes('SETTING_CHANGED')) throw new RequestError('Ayar başka oturumda değişti. Yenileyin.',409);
+        if (String(saved.error.message).includes('BRANCH_NOT_LIVE')) throw new RequestError('Şube canlı ve Google doğrulamalı olmalı.',409);
+        databaseFailure(saved.error);
+      }
+      await writeGoogleAudit(db,{userId:user.id,role:'ADMIN',action:'policy_update',entityType:'google_review_branch_reply_settings',entityId:requestedBranch,beforeState:before.data||{auto_reply_enabled:false},afterState:saved.data,detail:'Şube otomatik AI yanıt ayarı güncellendi.',requestId:req.headers.get('x-request-id')||undefined});
+      return json({setting:saved.data});
+    }
     if (body.action === 'management_update') return json(await updateManagement(db, user, body, req.headers.get('x-request-id') || undefined));
     if (body.action === 'reject_draft') {
       const result=await rejectDraft(db,user,body,req.headers.get('x-request-id') || undefined);

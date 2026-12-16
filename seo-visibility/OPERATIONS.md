@@ -1,24 +1,35 @@
-# SEO ajan işletim kuralları
+# SEO ve Görünürlük
 
-## Günlük Nilüfer taraması ve Search Console
+## Performans, şube bağlantıları ve kontroller · 14 Aralık 2026
 
-`ototr-nilufer-seo-daily` her gün 06.30 TSİ'de kurumsal Nilüfer sayfasını,
-Bursa sayfasını, paketleri, SSS'yi, randevu bağlantısını ve sitemap kaydını
-salt okunur kontrol eder. Sonuç özel önbellekte ve ERP'nin Günlük SEO ve
-Search Console sekmesinde görünür. Kurallar ücretli model çağrısı yapmaz.
+- Genel bakış ve otomatik kontroller günlük 28 günlük kayıtla çalışır. Performans ekranı Google'a aynı salt okunur bağlantı üzerinden anlık sorgu gönderir. Kesinleşmiş veriyi ve önceki eşit dönemi ayrı alır. Sorgu, ülke, sayfa, cihaz, görünüm ve tarih satırları sayfa başına 1.000 kayıtla listelenir. Google tüm düşük hacimli sorguları döndürmeyebilir. CSV görüntülenen bölüm içindir.
+- Şube ekle ekranı bağlantı sahibinin izinli mülklerini Google'dan okur. Manuel kayıt ekleme, düzenleme ve kaldırma yalnız bağlantı sahibine açıktır. Uygulama yalnız sayfa URL'sini ve Google mülkünü ilişkilendirir. Google mülkü, web sitesi veya İşletme Profili oluşturmaz. Bağımsız alan adı toplamlarını ototr.com ile birleştirmez. İlk sürümde ek izleme kapasitesi 15 bağlantıdır. Şube listesi güncellediğinde yinelemeler gizlenir. Hata alan manuel kayıtta önceki rapor ve tarih korunur.
+- URL denetimi son Google kaydını döndürür. Tek seferlik sorgu günlük envanterin üzerine yazmaz. Canlı test ve dizin talebi için Google bağlantısı kullanılır.
+- Bulgular yeni veri geldiğinde hesaplanır. Durum ve güncelleme saati ekip için saklanır. Yüzde 2 ve 100 gösterim sınırı ile yüzde 25 kayıp ve 5 önceki tıklama sınırı kurum içi önceliklendirme tercihleridir. Değişen dönem yeni bir performans değerlendirmesi açar.
+- Model raporu bağlantı sahibinin isteğiyle sunucudan alınır. Varsayılan anahtar ve model sunucu ortamındadır. Google kimliği, URL, şube adı ve sorgu metni modele gönderilmez. Girdi yalnızca dönem, sayısal toplamlar ve kodlu şube durumlarıdır. Son rapor kayıtlı kalır. Beş dakika içinde ikinci istek engellenir. Kural denetimi model erişimi olmadan da çalışır.
+- Yetki testi ve hazırlık için prototipte `node --test tests/*.test.mjs` ve `vite build --base=/Ototr/seo-visibility/` kullanılır. Yayında ERP kimlik kapısı Pages iş akışında eklenir. Bağlantı ve model raporları statik pakete konmaz.
 
-Search Console için Google Cloud projesinde Search Console API etkin olmalı.
-Yalnız bu ERP okuması için ayrılan hizmet hesabına `sc-domain:ototr.com`
-mülkünde rapor okuma yetkisi verin. Hizmet hesabı JSON dosyasını ERP'nin bağlı
-Supabase projesine `SEO_GSC_SERVICE_ACCOUNT` Edge Function sırrı olarak yükleyin.
-Yönetim arayüzü, kod veya iş kayıtları üzerinden JSON'u paylaşmayın.
-Search Console sorguları yalnız kurumsal Nilüfer URL'sine filtrelenir. GA4 ayrı
-kaynaktır. Bir sonraki çalışmada ilk başarılı Google alımı doğrulanmalıdır.
+Günlük model incelemesi ilk kurulumda kapalıdır. Yalnız bağlantı sahibi açabilir. Mevcut sabah çalışmasında yeni bir kesinleşmiş dönem, başarılı envanter ve dizin aktarımı varsa model çağrılır. Manuel ve otomatik istekler aynı kilidi kullanır. Başarısız denemelerde 90 saniye sonra yeniden deneme mümkün olur. Model sadece yorum metnini üretir. Kartlardaki sayıları sunucu ilgili raporla eşleştirir. Mevcut model erişimini sunucudan denetler ve yalnız desteklenen mini veya nano modelleri seçer.
 
-Günlük takibi durdurmak için `ototr-nilufer-seo-daily` zamanlayıcısını kapatın.
-Saatlik İşletme Profili işine dokunmayın.
+Şubeler ekranındaki Profil bağla işlemi bağlı hesaptan yönetilebilen OTOTR işletmelerini listeler. Bir şubeye elle bağlanan profil diğerleri için ayrılır. Bağlantı sahibi ad ve adresi karşılaştırdıktan sonra metrikler Google'dan okunabiliyorsa kayıt kabul edilir. Bu işlem yalnız ERP içindeki rapor seçimini değiştirir. Google İşletme Profili ve Haritalar üzerinde yazma işlemi yoktur.
 
-24 Kasım 2026 · v1.0 · Nilüfer
+## Alan adı, şubeler ve dizin
+
+14 Aralık 2026 itibarıyla ERP, `seo-search` işlevinin korumalı raporunu gösterir. İşlev yalnız ERP bağlantı sahibi ve yetkili yöneticilere rapor döndürür. Google bağlantısını yalnız hesap sahibi başlatır. Search Console ve Analytics okuma izinleri ayrı ve şifreli tutulur. İşletme Profili yetkisi bunlardan bağımsızdır.
+
+- `ototr-search-daily` her gün 06.45 TSİ'de çalışır. Son başarılı alım her kaynak için Bağlantılar sekmesinde görünür. Zamanlayıcı kaydı tek başına veri alımını kanıtlamaz. İş bitiminde `seo_search_private` tablosunda yalnız tarih, hata kodu ve toplam alanlarını denetleyin. Bağlantı bilgilerini ve özel raporları paylaşmayın.
+- Şube adresleri ototr.com/subeler üzerinden alınır. Şube metrikleri kesin URL eşleşmesiyle hesaplanır. İl sayfaları ve diğer adresler genel toplamda kalır. Dizin takibi site haritası ve aktif şube bağlantılarının birleşimini kapsar. 250 adresi aşan sitelerde toplu denetimi bölmek gerekir.
+- Arama raporu kesinleşmiş son veri gününde biter. Önceki 28 gün kıyas için kullanılır. GA4 organik oturumları ve Search Console tıklamaları ayrı ölçümlerdir. GA4 mülkü sunucuda seçilir.
+- URL Denetimi, Google dizinindeki en son kaydı gösterir. PASS dizinde, NEUTRAL ve FAIL dizin dışında, yanıtsız ve tanımsız sonuçlar doğrulanamadı olarak sayılır. Kısmi hatalarda son bilinen durum ayrıca gösterilir. Tüm kaynağın alımı başarısızsa önceki kayıt ve zaman damgası korunur.
+- Günlük işten bağımsız olarak ERP'deki Verileri şimdi al işlemi aynı kontrolü çalıştırır. En az beş dakika arayla kullanılabilir. Yalnız bu alanın günlük işini durdurmak için `ototr-search-daily` zamanlayıcısını devre dışı bırakın.
+
+## Şube bazlı işletme etkileşimleri
+
+İşletme Profili için mevcut ERP bağlantısından yalnız okuma yapılır. OTOTR işletme kaydının şube URL’si veya telefon ve konum bilgileri eşleşmelidir. Birden fazla aday varsa seçim yapılmaz. Eksik gün veya metrik halinde son geçerli kayıt tarihiyle korunur. Bu rapor Google arama tıklamalarına eklenmez. Yalnızca son üç günü hariç tutan 28 günlük dönem gösterilir.
+
+## Ayrı Nilüfer teknik ve yerel raporları
+
+`ototr-nilufer-seo-daily` her gün 06.30 TSİ'de Nilüfer ve destek sayfalarını kontrol eder. Eski tek şubeli hizmet hesabı yapılandırması, alan adı raporuna kaynak sağlamaz. ERP'de İşletme profili ve reklamlar bölümündeki Teknik takip sekmesi ayrı HTTP kontrolünü gösterir.
 
 ## Gerçekte çalışan kapsam
 

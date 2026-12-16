@@ -20,12 +20,12 @@ A.restoreTask = el => {
 A.purgeTask = el => {
   const t = task(el.dataset.id);
   confirmDlg({
-    title: 'Delete task permanently?',
+    title: 'Görev kalıcı olarak silinsin mi?',
     body: `<b>${esc(t.title)}</b>, its subtasks, comments, and attachments will be deleted for everyone. This can't be undone.`,
-    ok: 'Delete permanently',
+    ok: 'Kalıcı olarak sil',
     danger: true,
     run: () => {
-      if (mutate(() => deleteTasks([t.id]))) toast(`Deleted “${t.title}”`);
+      if (mutate(() => deleteTasks([t.id]))) toast(`“${t.title}” silindi`);
     },
   });
 };

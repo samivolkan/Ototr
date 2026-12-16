@@ -1,0 +1,193 @@
+#org-assignment {
+  color-scheme: light;
+  color: #19364a;
+  background: white;
+  border: 1px solid #d9e6ed;
+  width: min(530px, calc(100vw - 26px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 21px;
+  box-shadow: 0 22px 80px #123e5040;
+  font: inherit;
+}
+#org-assignment::backdrop {
+  background: #102f4161;
+  backdrop-filter: blur(3px);
+}
+#org-assignment [hidden] {
+  display: none !important;
+}
+#org-assignment form {
+  margin: 0;
+}
+#org-assignment :is(header, footer, aside, button, .oa-logo) {
+  display: flex;
+  align-items: center;
+}
+#org-assignment header {
+  gap: 13px;
+  padding: 19px 23px;
+  border-bottom: 1px solid #e4edef;
+  background: linear-gradient(100deg, #f0fbfc, white);
+}
+#org-assignment h2 {
+  margin: 2px 0 0;
+  line-height: 1.3;
+  font-size: 20px;
+  letter-spacing: -0.45px;
+  font-weight: 680;
+}
+#org-assignment small {
+  font-size: 12px;
+  color: #526d7b;
+}
+#org-assignment .oa-logo {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  color: #036e78;
+  background: #d8f5f4;
+  border-radius: 14px;
+}
+#org-assignment section {
+  display: grid;
+  gap: 13px;
+  padding: 18px 24px;
+}
+#org-assignment label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#org-assignment select {
+  width: 100%;
+  min-width: 0;
+  appearance: auto;
+  height: 40px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 430;
+  padding: 7px 11px;
+  background: white;
+  color: #18374b;
+  border: 1px solid #cbdbe3;
+  border-radius: 9px;
+}
+#org-assignment :is(select, button):focus-visible {
+  outline: 3px solid #168e9661;
+  outline-offset: 2px;
+}
+#org-assignment .oa-preview {
+  display: grid;
+  gap: 7px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #f1f8fa;
+  color: #2b4b60;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#org-assignment .oa-preview small {
+  display: block;
+}
+#org-assignment .oa-preview strong {
+  color: #006d70;
+  font-weight: 650;
+}
+#org-assignment .oa-preview b {
+  color: #00737c;
+  margin: 0 5px;
+}
+#org-assignment .oa-preview p {
+  padding-top: 8px;
+  border-top: 1px solid #d7e7ec;
+  font-size: 12px;
+}
+#org-assignment p {
+  margin: 0;
+}
+#org-assignment aside {
+  align-items: flex-start;
+  color: #536b7d;
+  font-size: 12px;
+  line-height: 1.5;
+  gap: 8px;
+}
+#org-assignment aside svg {
+  color: #00737c;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+#org-assignment [role='alert'],
+#org-assignment .oa-warning {
+  font-size: 13px;
+  color: #a62e32;
+  line-height: 1.45;
+}
+#org-assignment footer {
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 1px solid #e4edef;
+  padding: 14px 23px;
+}
+#org-assignment button {
+  appearance: none;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 13px;
+  background: #f2f6f8;
+  color: #305065;
+  font-size: 13px;
+  font-weight: 580;
+  border: 0;
+  border-radius: 10px;
+}
+#org-assignment button.oa-x {
+  margin-left: auto;
+  padding: 9px;
+  background: transparent;
+}
+#org-assignment button[data-undo] {
+  margin-right: auto;
+  color: #006d70;
+  background: transparent;
+}
+#org-assignment button:not(:disabled):hover {
+  background: #e4eef2;
+}
+#org-assignment button.oa-save {
+  color: white;
+  background: #00777c;
+  min-width: 92px;
+}
+#org-assignment button.oa-save:not(:disabled):hover {
+  background: #006067;
+}
+#org-assignment button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 480px) {
+  #org-assignment :is(header, section, footer) {
+    padding: 14px 16px;
+  }
+  #org-assignment h2 {
+    font-size: 17px;
+  }
+  #org-assignment select {
+    font-size: 16px;
+    height: 44px;
+  }
+  #org-assignment button[data-undo] {
+    flex: 1 0 100%;
+  }
+}

@@ -1,0 +1,248 @@
+/* TASK2 table shares its typography, gutters and palette with the existing list. */
+.task-table tr[data-ctx='task'] td {
+  height: max(48px, var(--row-h));
+}
+.task-table .thi,
+.task-table .task-cell {
+  width: 100%;
+  min-height: 32px;
+  text-align: left;
+}
+.task-table .task-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.task-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+}
+.task-table .task-title {
+  min-width: 0;
+  flex: 1;
+  font-weight: 500;
+}
+.task-name {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.task-name .trunc,
+.task-project .trunc {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.25;
+}
+.task-table .task-title:hover,
+.task-project:not(:disabled):hover {
+  color: var(--accent);
+}
+.task-table .task-title .mono {
+  font-size: var(--fs-2xs);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.task-table button:focus-visible {
+  outline-offset: -1px;
+}
+.task-pin,
+.task-checklist {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 4px;
+  border-radius: var(--r-sm);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  min-width: 27px;
+  min-height: 27px;
+  scroll-margin-block-start: 42px;
+  color: var(--text-3);
+}
+.task-checklist:not(.empty-list) {
+  border: 1px solid var(--border);
+  padding-inline: 6px;
+  color: var(--text-2);
+  border-radius: 20px;
+}
+.task-checklist.complete:not(.empty-list) {
+  border-color: var(--green-soft);
+  background: var(--green-soft);
+  color: var(--green);
+}
+.task-checklist:not(:disabled):hover,
+.task-pin:hover,
+.task-pin[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.task-pin[aria-pressed='true'] .i {
+  fill: currentColor;
+}
+.task-table tr:has(.task-pin[aria-pressed='true']) td:first-child,
+.task-mobile-card:has(.task-pin[aria-pressed='true']) {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.task-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  text-align: left;
+}
+.task-project:disabled {
+  cursor: default;
+}
+.task-project > .i {
+  margin-left: auto;
+  color: var(--text-3);
+}
+.task-project-filter {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 25px;
+  height: 25px;
+  border-radius: var(--r-sm);
+}
+.task-project-filter:is(:hover, .selected, [aria-expanded='true']) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.task-date {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.task-date .faint {
+  font-size: var(--fs-2xs);
+}
+.task-due {
+  color: color-mix(in srgb, var(--blue) 88%, var(--text));
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 20px;
+}
+.task-due.late {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.task-due.finished {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.task-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  padding: 3px 7px;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+}
+.task-status-progress {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+.task-status-review {
+  color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 9%, transparent);
+}
+.task-status-done {
+  color: var(--green);
+  background: var(--green-soft);
+}
+.task-mobile-table {
+  padding: 8px var(--gutter) 90px;
+}
+.task-mobile-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.task-mobile-card {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  text-align: start;
+  padding: var(--s-3);
+  margin-bottom: var(--s-2);
+  font-size: var(--fs-xs);
+}
+.task-mobile-open {
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+/* Keep the rest of the card tappable without nesting its person controls. */
+.task-mobile-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.task-mobile-card :is(.task-assignee-edit, .task-person, .task-pin, .task-project, .task-checklist, .task-mobile-date) {
+  position: relative;
+  z-index: 2;
+  min-height: 36px;
+}
+.task-mobile-card :is(.task-assignee-edit.ibtn, .task-pin, .task-checklist) {
+  min-width: 36px;
+}
+.task-mobile-card .task-mobile-date .task-date {
+  align-items: flex-end;
+}
+.task-mobile-card > .row {
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.task-mobile-card > .row:not(:first-child) {
+  flex-wrap: wrap;
+}
+.task-mobile-card > .row:empty {
+  display: none;
+}
+.task-mobile-card > .row + .row:not(:empty) {
+  margin-top: var(--s-2);
+}
+.task-mobile-card strong {
+  font-size: var(--fs);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.task-table .task-person .trunc {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  font-size: var(--fs-sm);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}

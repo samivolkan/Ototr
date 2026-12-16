@@ -110,6 +110,20 @@ test('TASK2 birim ataması, erişim, alt iş, teslim ve bağımsız kapanış', 
     job = await call('admin', 'close', { id: job.id, version: 5 });
     assert.equal(job.status, 'closed');
     assert.deepEqual(job.events.map(event => event.action), ['create','accept','submit','return','submit','close']);
+    await assert.rejects(call('admin', 'cancel', { id: job.id, version: job.version, note: 'Kapanmış iş' }), forbidden);
+
+    const withdrawal = await call('admin', 'create', payload(hq, dealer));
+    const cancel = { id: withdrawal.id, version: 1, note: 'İhtiyaç ortadan kalktı' };
+    await assert.rejects(call('worker', 'cancel', cancel), forbidden);
+    await assert.rejects(call('viewer', 'decline', { ...cancel, note: 'İzleyici reddi' }), forbidden);
+    await assert.rejects(call('admin', 'cancel', { ...cancel, note: '  ' }), { code: '22023' });
+    const declined = await call('worker', 'decline', { ...cancel, note: 'Alıcı kapsamı dışında' });
+    assert.equal(declined.status, 'declined');
+    await assert.rejects(call('admin', 'cancel', cancel), { code: '40001' });
+    const cancelled = await call('admin', 'cancel', { ...cancel, version: declined.version });
+    assert.equal(cancelled.status, 'cancelled');
+    assert.deepEqual(cancelled.events.map(event => event.action), ['create', 'decline', 'cancel']);
+    assert.deepEqual((await call('worker', 'read', { id: withdrawal.id })).actions, []);
     await assert.rejects(db.transaction(async tx => {
       await tx.exec('set local role authenticated');
       await tx.query('select * from app_private.task2_org_tasks');

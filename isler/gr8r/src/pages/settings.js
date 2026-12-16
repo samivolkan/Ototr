@@ -8,6 +8,7 @@ import { av, pIcon } from '../ui/helpers.js';
 import { permsTable, roleName, teamsGrid } from './members.js';
 import { page404 } from './errors.js';
 import { SHORTCUTS } from '../overlays/modals.js';
+import { profilePhotoButton } from '../features/profile-photo.js';
 
 export const SET_NAV = [
   [
@@ -104,7 +105,7 @@ export function settingsBody(sec, title) {
       <form data-submit="saveWorkspace">
       <div class="sblock" style="margin-top:0"><div class="row" style="gap:14px;margin-bottom:18px">${wsLogo(d.ws, 52)}<div><div class="label" style="margin-bottom:6px">Çalışma alanı simgesi</div><div class="swatches">${['#2F2E2A', '#5A67D8', '#3B82C4', '#23918A', '#C54B78', '#C48A1E'].map(c => `<button type="button" class="sw ${d.ws.c === c ? 'on' : ''}" style="--c:${c};width:22px;height:22px" data-a="wsColor" data-v="${c}" aria-label="Renk ${c}"></button>`).join('')}</div></div></div>
       <div class="col" style="gap:14px;max-width:440px"><div class="field"><label class="label" for="ws-name">Çalışma alanı adı</label><input class="input" id="ws-name" value="${esc(d.ws.name)}"></div>
-      <div class="field"><label class="label" for="ws-url">Çalışma alanı adresi</label><div class="row" style="gap:0"><span class="input" style="width:auto;background:var(--surface-2);border-right:0;border-radius:6px 0 0 6px;display:flex;align-items:center;color:var(--text-2)">gr8rstudio.com/</span><input class="input" id="ws-url" value="${esc(d.ws.url)}" style="border-radius:0 6px 6px 0"></div><span class="hint">Adresi değiştirirseniz mevcut bağlantılar çalışmaz.</span></div>
+<div class="field"><label class="label" for="ws-url">Çalışma alanı adresi</label><input class="input" id="ws-url" value="${esc(location.origin + location.pathname)}" readonly></div>
       <div><button class="btn btn-primary" data-a="saveWorkspace" id="ws-save">Değişiklikleri kaydet</button></div></div></div></form>
       <div class="sblock"><h2 style="color:var(--red)">Kalıcı işlemler</h2>${srow('Çalışma alanını sil', 'Çalışma alanı ve içindeki projeler, görevler ve dosyalar kalıcı olarak silinir.', `<button class="btn btn-danger-ghost" style="border:1px solid color-mix(in srgb,var(--red) 35%,transparent)" data-a="delWorkspace">Çalışma alanını sil</button>`)}</div>`
       );
@@ -303,6 +304,7 @@ export function settingsBody(sec, title) {
         H('Çalışma alanında diğer üyelere nasıl göründüğünüzü düzenleyin.') +
         `<form data-submit="saveProfile" class="col" style="gap:16px;max-width:440px">
       <div class="row" style="gap:14px">${av(d.me, 'xl', false)}<div><div class="label" style="margin-bottom:6px">Profil simgesi rengi</div><div class="swatches">${['#5A67D8', '#C54B78', '#3B82C4', '#23918A', '#C48A1E', '#8662C9'].map(c => `<button type="button" class="sw ${me().c === c ? 'on' : ''}" style="--c:${c};width:22px;height:22px" data-a="avColor" data-v="${c}" aria-label="Renk"></button>`).join('')}</div></div></div>
+      <div>${profilePhotoButton(d.me)}</div>
       <div class="field"><label class="label" for="pf-name">Ad soyad</label><input class="input ${err ? 'is-error' : ''}" id="pf-name" value="${esc(P.name)}">${err ? `<span class="err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
       <div class="field"><label class="label" for="pf-title">Unvan</label><input class="input" id="pf-title" value="${esc(P.title)}"></div>
       <div class="field"><label class="label" for="pf-email">E-posta</label><input class="input" id="pf-email" value="${esc(me().email)}" disabled><span class="hint">Giriş e-postanızı değiştirmek için çalışma alanı yöneticisine başvurun.</span></div>

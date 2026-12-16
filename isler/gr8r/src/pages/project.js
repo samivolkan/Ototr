@@ -5,6 +5,7 @@ import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { PSTAT } from '../core/constants.js';
 import { D, S, canSee, proj, tasksOf } from '../core/store.js';
+import { isMemberDemo } from '../data/member-demo.js';
 import { avStack, empty, pIcon } from '../ui/helpers.js';
 import { applyView, groupTasks, viewOf, viewToolbar } from '../shell/view-engine.js';
 import { listHtml } from '../components/task-list.js';
@@ -17,14 +18,14 @@ import { timelineHtml, tlControls } from '../views/timeline.js';
 import { filesHtml } from '../views/files.js';
 
 export const PTABS = [
-  ['overview', 'Overview', 'layout-dashboard'],
-  ['board', 'Board', 'square-kanban'],
-  ['list', 'List', 'list'],
-  ['table', 'Table', 'table-2'],
-  ['calendar', 'Calendar', 'calendar'],
-  ['timeline', 'Timeline', 'chart-gantt'],
-  ['files', 'Files', 'paperclip'],
-  ['activity', 'Activity', 'activity'],
+  ['overview', 'Genel bakış', 'layout-dashboard'],
+  ['board', 'Pano', 'square-kanban'],
+  ['list', 'Liste', 'list'],
+  ['table', 'Tablo', 'table-2'],
+  ['calendar', 'Takvim', 'calendar'],
+  ['timeline', 'Zaman çizelgesi', 'chart-gantt'],
+  ['files', 'Dosyalar', 'paperclip'],
+  ['activity', 'Etkinlik', 'activity'],
 ];
 
 export function pageProject() {
@@ -58,12 +59,12 @@ export function pageProject() {
         ${pIcon(p, 'lg', 18)}
         <h1>${esc(p.name)}</h1>
         <button class="ibtn ibtn-sm" data-a="toggleFavProj" data-id="${p.id}" data-tip="${p.fav ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${p.fav}" aria-label="Favorite" style="${p.fav ? 'color:var(--amber)' : ''}">${ic('star', 15)}</button>
-        <button class="pillbtn bordered" data-a="pop" data-pop="pstatus" data-id="${p.id}" aria-label="Project status" style="height:24px"><span class="pdot" style="--c:${PSTAT[p.status].c};border-radius:50%;width:7px;height:7px"></span>${PSTAT[p.status].name}${ic('chevron-down', 12)}</button>
+        <button class="pillbtn bordered" data-a="pop" data-pop="pstatus" data-id="${p.id}" aria-label="Project status" style="height:24px"><span class="pdot" style="--c:${(PSTAT[p.status] || PSTAT.active).c};border-radius:50%;width:7px;height:7px"></span>${(PSTAT[p.status] || PSTAT.active).name}${ic('chevron-down', 12)}</button>
         <span class="sp"></span>
         <div class="row" style="gap:4px">
-          <button class="row" data-a="share" data-id="${p.id}" aria-label="Members" style="gap:0">${avStack(p.members, 5, 'md')}</button>
+          ${isMemberDemo ? `<button class="btn btn-secondary btn-sm" data-a="share" data-id="${p.id}">${ic('users', 14)}Proje üyeleri</button>` : `<button class="row" data-a="share" data-id="${p.id}" aria-label="Members" style="gap:0">${avStack(p.members, 5, 'md')}</button>
           <button class="ibtn ibtn-sm" data-a="share" data-id="${p.id}" data-tip="Add member" aria-label="Add member">${ic('user-plus', 15)}</button>
-          <button class="btn btn-secondary btn-sm hide-m" data-a="share" data-id="${p.id}">${ic('share-2', 13)}Share</button>
+          <button class="btn btn-secondary btn-sm hide-m" data-a="share" data-id="${p.id}">${ic('share-2', 13)}Share</button>`}
           <button class="ibtn ibtn-sm" data-a="editProject" data-id="${p.id}" data-tip="Project settings" aria-label="Project settings">${ic('settings', 15)}</button>
           <button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="project" data-id="${p.id}" aria-label="More">${ic('ellipsis', 15)}</button>
         </div>
@@ -79,19 +80,19 @@ export function pageProject() {
 }
 export function taskViewBody(type, ts, key, p) {
   const v = viewOf(key);
-  const addBtn = `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 13)}New task</button>`;
+  const addBtn = `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 13)}Yeni görev</button>`;
   const noTasks = !tasksOf(p.id).length;
   const emptyAll = empty(
     'list-checks',
-    'No tasks here',
-    'Add a task to get things moving.',
-    `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 14)}Add task</button>`,
+    'Burada görev yok',
+    'İş akışını başlatmak için bir görev ekleyin.',
+    `<button class="btn btn-primary btn-sm" data-a="newTask" data-project="${p.id}">${ic('plus', 14)}Görev ekle</button>`,
   );
   const emptyFilter = empty(
     'search-x',
-    'No results found',
-    'No tasks match these filters.',
-    `<button class="btn btn-secondary btn-sm" data-a="clearFilters" data-key="${key}">Clear filters</button>`,
+    'Sonuç bulunamadı',
+    'Bu filtrelerle eşleşen görev yok.',
+    `<button class="btn btn-secondary btn-sm" data-a="clearFilters" data-key="${key}">Filtreleri temizle</button>`,
   );
   if (type === 'board') return viewToolbar(key, { group: false, right: addBtn }) + (noTasks ? emptyAll : boardHtml(ts, key, { project: p.id }));
   if (type === 'list')

@@ -1,9 +1,14 @@
+import { timedDeadlinePassed } from './task-time.js';
 /* ---------- store ---------- */
 import { TODAY, diffD, iso, parse, uid } from './utils.js';
 import { PCOLORS, TEAMS_SEED } from './constants.js';
 import { seed } from '../data/seed.js';
+import { isHostedDemo, isMemberDemo, isTaskScenario } from '../data/member-demo.js';
+import { enrichTask } from '../features/agent-registry.js';
+import { directProjectAccess, mayReadTask, mayWriteTask } from './task-permissions.mjs';
 
 export const STORE_KEY = 'gr8r.v2';
+const activeStoreKey = isTaskScenario ? 'ototr.isler.task-list-sample.v1' : isHostedDemo ? 'ototr.isler.public-task-demo.v1' : isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
 export const DEFAULT_PREFS = {
   theme: 'system',
   accent: 'indigo',
@@ -22,7 +27,7 @@ export const DEFAULT_PREFS = {
 export function load() {
   if (!new URLSearchParams(location.search).has('demo')) return null;
   try {
-    const raw = localStorage.getItem(STORE_KEY);
+    const raw = localStorage.getItem(activeStoreKey);
     if (raw) {
       const j = JSON.parse(raw);
       if (j && j.data && j.data.tasks) return j;
@@ -52,6 +57,8 @@ export const S = {
     drawer: null,
     drawerFull: false,
     drawerAdvanced: {},
+    audienceTask: null,
+    audienceKind: null,
     drawerTab: 'comments',
     modals: [],
     pop: null,
@@ -84,25 +91,39 @@ export const S = {
     drafts: {},
   },
 };
+// Eski görev kayıtlarını da ortak çalışan/ajan sözleşmesine yükselt.
+S.data.tasks = (S.data.tasks || []).map(enrichTask);
 export let _saveT;
 export function save() {
   clearTimeout(_saveT);
+  // Demo transitions must survive an immediate reload after a delivery/approval.
+  if (new URLSearchParams(location.search).has('demo')) {
+    try {
+      localStorage.setItem(activeStoreKey, JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed }));
+      return true;
+    } catch {
+      window.dispatchEvent(new CustomEvent('task2-save-error', { detail: 'Demo verisi tarayıcıya kaydedilemedi.' }));
+      return false;
+    }
+  }
   _saveT = setTimeout(() => {
     if (window.__TASK2_PERSIST__) {
       window.__TASK2_PERSIST__();
       return;
     }
     if (new URLSearchParams(location.search).has('demo')) try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed }));
+      localStorage.setItem(activeStoreKey, JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed }));
     } catch {
       window.dispatchEvent(new CustomEvent('task2-save-error', { detail: 'Demo verisi tarayıcıya kaydedilemedi.' }));
     }
   }, 150);
+  return true;
 }
 
 /* ---------- lookups ---------- */
 export const D = () => S.data;
 export const me = () => D().members.find(m => m.id === D().me);
+export const canManageDemo = () => isMemberDemo && ['Owner', 'Admin'].includes(me()?.role);
 export const mem = id => D().members.find(m => m.id === id);
 export const proj = id => D().projects.find(p => p.id === id);
 export const task = id => D().tasks.find(t => t.id === id);
@@ -111,12 +132,17 @@ export const visibleProjects = () =>
   D()
     .projOrder.map(proj)
     .filter(Boolean)
-    .filter(p => !p.archived);
-export const canSee = p => !p.private || p.members.includes(D().me);
-export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived);
-export const allTasks = () => D().tasks.filter(t => !t.archived && canSee(proj(t.project)));
-export const isOver = t => t.due && t.status !== 'done' && diffD(parse(t.due), TODAY) < 0;
+    .filter(p => !p.archived && canSee(p));
+export const canCreateInProject = p => !!p && directProjectAccess(p, me()) && !p.archived;
+export const canReadTask = t => mayReadTask(t, proj(t?.project), me());
+export const canWriteTask = t => mayWriteTask(t, proj(t?.project), me());
+export const canSee = p => !!p && (directProjectAccess(p, me()) || D().tasks.some(t => t.project === p.id && canReadTask(t)));
+export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived && canReadTask(t));
+export const allTasks = () => D().tasks.filter(t => !t.archived && canReadTask(t));
+export const isOver = t => t.due && t.status !== 'done' && (diffD(parse(t.due), TODAY) < 0 || timedDeadlinePassed(t));
 export const commentsOf = tid => D().comments.filter(c => c.task === tid);
+export const visibleNotifications = () => D().notifs.filter((n) => (!n.recipient || n.recipient === D().me) &&
+  (!n.task || canReadTask(task(n.task))));
 export function progressOf(pid) {
   const ts = tasksOf(pid);
   if (!ts.length) return 0;

@@ -122,12 +122,37 @@ test('Şikâyet, finans ve franchise: test kaydı ayrımı, gecikme ve ekip sın
     assert.ok(Date.parse(dispute.response_due)>Date.now());
     await assert.rejects(call('route',{id:finance.id,target_id:u.franchise}),{code:'42501'});
     await assert.rejects(call('submit',{category:'finance',source_ref:finance.source_ref}),{code:'42501'});
-    assert.equal((await call('route',{id:finance.id,target_id:u.finance})).task_id.length,36);
+    await db.exec("create table public.branches(id uuid primary key,name text,is_active boolean,manager_user_id uuid)");
+    await apply('20261212163500_hr_personnel_organization.sql');
+    await db.query("update public.app_users set role='CEO',branch_id=null where id=$1",[actors.admin]);
+    await db.query("update app_private.task2_org_members set user_id=$1 where unit_id=$2 and user_id=$3",
+      [actors.worker,u.franchise,actors.other]);
+    const roster=async()=> (await db.query('select public.hr_personnel_organization($1) data',[actors.admin])).rows[0].data.people;
+    const employees=await roster();
+    assert.ok(employees.find(p=>p.name==='Çalışan').units.some(m=>m.path.at(-1)==='Franchise'));
+    assert.ok(employees.find(p=>p.name==='other').units.some(m=>m.path.at(-1)==='Finans'));
+    const financeTask=(await call('route',{id:finance.id,target_id:u.finance})).task_id;
     for(const item of records.filter(r=>r.category==='franchise')){
       assert.equal(item.target_unit,u.franchise);
       assert.match(agentReport(list.find(row=>row.id===item.id)).state,/gecikti/);
       await assert.rejects(call('route',{id:item.id,target_id:u.service}),{code:'42501'});
     }
+    const application=records.find(item=>item.source_ref.startsWith('FRA-'));
+    const franchiseTask=(await call('route',{id:application.id,target_id:u.franchise})).task_id;
+    for(const [id,owner,unauthorized,name] of [
+      [financeTask,'other','worker','other'],
+      [franchiseTask,'worker','other','Çalışan'],
+    ]){
+      await assert.rejects(orgCall(db,unauthorized,'read',{id}),{code:'42501'});
+      const accepted=await orgCall(db,owner,'accept',{id,version:1});
+      assert.equal(accepted.owner_name,name);
+      const submitted=await orgCall(db,owner,'submit',{id,version:2,note:'Sentetik doğrulama tamamlandı'});
+      assert.equal(submitted.status,'submitted');
+      assert.equal((await orgCall(db,'admin','close',{id,version:3})).status,'closed');
+    }
+    await db.query('update public.app_users set is_active=false where id=$1',[actors.worker]);
+    assert.equal((await roster()).some(p=>p.name==='Çalışan'),false);
+    await assert.rejects(orgCall(db,'worker','read',{id:franchiseTask}),{code:'42501'});
     await db.exec("update public.public_complaints set status='resolved'; update public.support_tickets set status='RESOLVED';");
     await sync();
     assert.equal((await call('list')).filter(row=>row.category==='complaint').length,0);

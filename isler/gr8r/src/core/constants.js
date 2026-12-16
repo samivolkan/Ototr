@@ -3,7 +3,7 @@ export const STATUSES = [
   { id: 'backlog', name: 'Backlog' },
   { id: 'todo', name: 'To Do' },
   { id: 'progress', name: 'In Progress' },
-  { id: 'review', name: 'Review' },
+  { id: 'review', name: 'İncelemede' },
   { id: 'done', name: 'Done' },
 ];
 export const ST = Object.fromEntries(STATUSES.map(s => [s.id, s]));
@@ -31,7 +31,7 @@ export const PSTAT = {
   active: { name: 'In Progress', c: 'var(--blue)' },
   risk: { name: 'At Risk', c: 'var(--red)' },
   hold: { name: 'On Hold', c: 'var(--amber)' },
-  complete: { name: 'Completed', c: 'var(--green)' },
+  complete: { name: 'Tamamlandı', c: 'var(--green)' },
 };
 export const PCOLORS = {
   indigo: '#5A67D8',

@@ -1,5 +1,6 @@
 /* ---------------- CONTEXT MENUS ---------------- */
 import { ic } from '../core/icons.js';
+import { columnPreview } from '../features/column-scope.js';
 import { ST } from '../core/constants.js';
 import { D, mem, proj, task, visibleProjects } from '../core/store.js';
 
@@ -47,12 +48,15 @@ export function ctxMenu(p) {
     );
   }
   if (p.ctx === 'column') {
+    const count = columnPreview(p)?.length;
     return (
       `<div class="mh">${ST[p.id].name}</div>` +
       I('colAdd', 'plus', 'Add task') +
       I('colCollapse', 'fold-horizontal', 'Collapse column') +
-      (p.id !== 'done' ? I('colDoneAll', 'check-check', 'Mark all as done') : I('colArchive', 'archive', 'Archive completed')) +
-      I('colSortPrio', 'arrow-down-wide-narrow', 'Sort by priority')
+      (count
+        ? (p.id !== 'done' ? I('colDoneAll', 'check-check', `${count} görevi tamamla`) : I('colArchive', 'archive', `${count} görevi arşivle`)) +
+          (count > 1 ? I('colSortPrio', 'arrow-down-wide-narrow', 'Sort by priority') : '')
+        : `<div class="mh">${count === 0 ? '0 uygun görev' : 'Liste değişti. Menüyü yeniden açın.'}</div>`)
     );
   }
   if (p.ctx === 'member') {

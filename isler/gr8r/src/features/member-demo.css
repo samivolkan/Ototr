@@ -1,0 +1,40 @@
+.demo-persona { display:flex; flex:0 0 auto; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 18px; padding:10px 22px; background:var(--bg-sunken, var(--surface)); border-bottom:1px solid var(--border); }
+.demo-persona strong { display:block; font-size:13px; }
+.demo-persona span, .demo-persona label { color:var(--text-2); font-size:12px; }
+.demo-persona-controls, .demo-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.demo-persona select, .demo-filters select { width:auto; max-width:100%; }
+.demo-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.demo-filters input { width:min(100%, 240px); }
+.demo-roster .perm-t :is(th,td) { padding:10px 12px; text-align:left; vertical-align:middle; }
+.member-identity { min-width:0; flex:1; justify-content:space-between; }
+.member-identity .member-card-trigger { min-width:0; gap:9px; text-align:left; border-radius:var(--r-sm); }
+.member-card-trigger > [aria-hidden] { display:flex; }
+.member-card-trigger .col { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+.member-card-trigger b { font-weight:600; }
+.member-card-trigger small { font-size:var(--fs-xs); }
+.member-card-trigger:is(:hover,:focus-visible) b { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+.member-identity .member-profile-link { min-width:30px; min-height:30px; }
+@media (pointer:coarse) {
+  .member-identity .member-profile-link { min-width:40px; min-height:40px; }
+}
+.demo-user small { display:block; color:var(--text-2); }
+.demo-links .badge { white-space:normal; height:auto; padding-block:4px; text-align:left; }
+.demo-links .badge:hover { border-color:var(--text-2); }
+.demo-delete, .demo-form-error { color:var(--red); }
+.demo-membership-modal > form { display:flex; flex-direction:column; min-height:0; }
+.demo-membership-modal .modal-b { overflow-y:auto; }
+.demo-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 12px; min-width:0; max-height:174px; overflow:auto; border:1px solid var(--border); border-radius:8px; margin:10px 0; padding:8px 12px 12px; }
+.demo-choices legend { font-weight:600; padding-inline:4px; }
+.demo-check { display:flex; gap:6px; align-items:baseline; padding:3px 0; font-size:13px; }
+.demo-project-people { list-style-position:inside; }
+@media (max-width:730px) {
+  .demo-persona { padding:8px 12px; }
+  .demo-persona-controls { width:100%; }
+  .demo-persona-controls label { width:100%; }
+  .demo-persona-controls select { flex:1; min-width:0; }
+  .demo-table thead { position:absolute; clip-path:inset(50%); }
+  .demo-table, .demo-table tbody, .demo-table tr, .demo-table td { display:block; }
+  .demo-roster .demo-table tr { border-bottom:1px solid var(--border); padding:9px 0; }
+  .demo-roster .demo-table td { border:0; padding:5px 12px; }
+  .demo-table td[data-label]:not(:first-child)::before { content:attr(data-label); display:block; font-size:11px; color:var(--text-2); margin-bottom:2px; }
+}

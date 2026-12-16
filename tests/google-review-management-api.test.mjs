@@ -22,6 +22,7 @@ function fixture(options = {}) {
     google_business_connections: [{ id: CONNECTION, connected_by: OWNER, oauth_client_id: 'client', connected_at: STAMP, refresh_token_encrypted: 'must-not-leak' }],
     branches: [{id:LEGAL, name:'Nilüfer', city:'Bursa', district:'Nilüfer', region:'Marmara', is_active:true}],
     google_review_policies: [{ connection_id: CONNECTION, auto_reply_enabled: false, default_sla_hours: 24, approver_roles: ['GENERAL_MANAGER'], admin_user_ids: [OWNER], updated_at: STAMP }],
+    google_review_branch_reply_settings: [{branch_id:BRANCH,auto_reply_enabled:false,updated_at:STAMP}],
     google_review_audit_log: [],
     app_users: [{ id: ITEM, auth_user_id: OWNER, full_name: 'Test Owner', role: 'GENERAL_MANAGER', is_active: true, branch_id: null, email: 'private@example.invalid', phone: 'must-not-leak' }],
     google_review_bulk_jobs: [],
@@ -38,7 +39,14 @@ function fixture(options = {}) {
   };
   const writes = [], remote = [];
   let beforeUpdate = null, afterWrite = null;
-  const db = { from(table) {
+  const db = { async rpc(name,args) {
+    if(name!=='set_google_review_branch_auto_reply') throw new Error('Unexpected RPC '+name);
+    const rows=tables.google_review_branch_reply_settings, current=rows.find(r=>r.branch_id===args.p_branch);
+    if((current?.updated_at||null)!==args.p_expected)return {data:null,error:{message:'SETTING_CHANGED'}};
+    const row={branch_id:args.p_branch,auto_reply_enabled:args.p_enabled,updated_at:'2026-12-17T00:00:00Z',updated_by:args.p_actor};
+    if(current)Object.assign(current,row);else rows.push(row);
+    return {data:clone(row),error:null};
+  }, from(table) {
     assert.ok(Object.hasOwn(tables, table), `Unexpected table ${table}`);
     const predicates = [];
     let fields = '*', operation = 'select', values, single = false, maximum = Infinity, conflict;
@@ -151,14 +159,14 @@ test('custom branch SLA has its own revision, survives reread and cannot overwri
 });
 
 test('automatic publication requires enabled policy and exact verified safe AI output',async()=>{
- const f=fixture();f.tables.google_review_policies[0].auto_reply_enabled=true;
+ const f=fixture();f.tables.google_review_branch_reply_settings[0].auto_reply_enabled=true;
  const reply='Doğrulanmış örnek AI yanıtı';
  const hash=Array.from(new Uint8Array(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(reply))),b=>b.toString(16).padStart(2,'0')).join('');
  f.tables.google_review_ai_generations.push({id:LEGAL,connection_id:CONNECTION,branch_id:BRANCH,review_id:'review',context:'generate',status:'succeeded',reply_sha256:hash,requires_human_review:false});
  const item=f.item({draft_ready_at:'2026-01-01T00:00:00Z',auto_send_after:'2026-01-01T02:00:00Z',draft_source:'openai',reply_text:reply,review_snapshot:{rating:5,comment:'Memnunum.',ai_analysis:{generation_id:LEGAL,requires_human_review:false}}});
  await f.context.api.assertAutomaticReply(f.db,item);
  for(const patch of [{draft_source:'manual'},{reply_text:'Sonradan değiştirilen metin'},{review_snapshot:{...item.review_snapshot,rating:3}},{review_snapshot:{...item.review_snapshot,comment:'Avukatım dönüş yapacak.'}},{review_snapshot:{...item.review_snapshot,ai_analysis:{requires_human_review:false}}},{review_snapshot:{...item.review_snapshot,legal_hold:true}}])await assert.rejects(f.context.api.assertAutomaticReply(f.db,{...item,...patch}));
- f.tables.google_review_policies[0].auto_reply_enabled=false;
+ f.tables.google_review_branch_reply_settings[0].auto_reply_enabled=false;
  await assert.rejects(f.context.api.assertAutomaticReply(f.db,item));
  assert.equal(f.remote.length,0);assert.equal(f.writes.length,0);
 });
@@ -328,7 +336,7 @@ test('read returns real safe policy/users/outbox and declares absent capabilitie
   assert.equal(result.data.settings.google_connected, false);
   assert.equal(result.data.settings.openai_model, 'fixture-model');
   assert.equal(result.data.capabilities.templates, false);
-  assert.equal(result.data.capabilities.auto_reply, false);
+  assert.equal(result.data.capabilities.auto_reply, true);
   assert.equal(result.data.users[0].google_management_enabled, true);
   assert.equal(result.data.notifications[0].status, 'pending');
   const encoded = JSON.stringify(result.data);
@@ -465,4 +473,15 @@ test('reject refuses published, uncertain, concurrent or reasonless draft', asyn
   f.race(() => { reply.status = 'publishing'; });
   assert.equal((await f.request(reject)).status, 409);
   assert.ok(!reply.review_snapshot.rejection);
+});
+
+test('branch auto reply setting is admin-only, versioned and audited',async()=>{
+ const f=fixture(), action={action:'branch_auto_reply_update',branch_id:BRANCH,enabled:true,expected_updated_at:STAMP};
+ assert.equal((await f.request(action)).status,200);
+ assert.equal(f.tables.google_review_branch_reply_settings[0].auto_reply_enabled,true);
+ assert.equal(f.tables.google_review_audit_log.at(-1).action,'policy_update');
+ assert.equal((await f.request(action)).status,409);
+ assert.equal((await f.request({...action,enabled:'true'})).status,400);
+ const viewer=fixture({user:ITEM});grant(viewer,'viewer');
+ assert.equal((await viewer.request(action)).status,403);
 });

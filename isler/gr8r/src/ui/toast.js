@@ -1,14 +1,14 @@
 /* ---------- toasts ---------- */
 import { $, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { S, save } from '../core/store.js';
+import { S, me, save } from '../core/store.js';
 import { render } from '../shell/render.js';
 
 export function toast(msg, opt = {}) {
   const host = $('#toasts');
   if (!host) return;
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = opt.className ? 'toast ' + opt.className : 'toast';
   el.setAttribute('role', 'status');
   const icon = opt.kind === 'err' ? ic('circle-alert', 15, 'bad') : opt.kind === 'info' ? ic('info', 15) : ic('circle-check', 15, 'ok');
   el.innerHTML = `${icon}<span class="grow">${esc(msg)}</span>${opt.action ? `<button class="ta">${esc(opt.action)}</button>` : ''}<button class="ibtn ibtn-xs" aria-label="Dismiss" style="color:inherit;opacity:.6">${ic('x', 13)}</button>`;
@@ -27,12 +27,18 @@ export function toast(msg, opt = {}) {
 }
 /* guarded mutation: simulates offline failures for the "Failed to save" state */
 export function mutate(fn, label) {
+  if (S.ui.commitBusy) { toast('Önce devam eden görev kaydının tamamlanmasını bekleyin.', { kind: 'info' }); return false; }
+  if (me()?.role === 'Guest' || me()?.status === 'inactive' || me()?.status === 'deactivated') {
+    toast('İzleyici rolü görev ve proje değişikliği yapamaz.', { kind: 'err' });
+    return false;
+  }
   if (S.ui.offline) {
     toast("Your changes couldn't be saved. You're offline.", { kind: 'err', action: 'Try again', onAction: () => mutate(fn, label) });
     return false;
   }
+  const before = structuredClone(S.data);
   fn();
-  save();
+  if (!save()) { S.data = before; render(); return false; }
   render();
   return true;
 }

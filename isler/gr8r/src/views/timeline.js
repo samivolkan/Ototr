@@ -8,20 +8,20 @@ import { startOfWeek } from './calendar.js';
 
 export function tlControls() {
   return `<div class="seg" style="margin-left:4px">${[
-    ['week', 'Weeks'],
-    ['month', 'Months'],
+    ['week', 'Haftalar'],
+    ['month', 'Aylar'],
   ]
     .map(([k, n]) => `<button class="${S.ui.tlZoom === k ? 'on' : ''}" data-a="set" data-k="tlZoom" data-v="${k}">${n}</button>`)
     .join('')}</div>
   <select class="select" style="height:26px;width:auto;font-size:12px;margin-left:4px" data-in="tlGroup" aria-label="Group by">${[
-    ['status', 'Group: Status'],
-    ['assignee', 'Group: Assignee'],
-    ['project', 'Group: Project'],
-    ['none', 'No grouping'],
+    ['status', 'Grupla: Durum'],
+    ['assignee', 'Grupla: Sorumlu'],
+    ['project', 'Grupla: Proje'],
+    ['none', 'Gruplama yok'],
   ]
     .map(([k, n]) => `<option value="${k}" ${S.ui.tlGroup === k ? 'selected' : ''}>${n}</option>`)
     .join('')}</select>
-  <button class="btn btn-ghost" data-a="tlToday">${ic('crosshair', 14)}Today</button>`;
+  <button class="btn btn-ghost" data-a="tlToday">${ic('crosshair', 14)}Bugün</button>`;
 }
 export function timelineHtml(ts, key, p) {
   const dw = S.ui.tlZoom === 'week' ? 32 : 11;
@@ -125,18 +125,18 @@ export function timelineHtml(ts, key, p) {
   if (!rows.length)
     return empty(
       'chart-gantt',
-      'Nothing on the timeline',
-      'Give tasks a start and due date to see them here.',
-      `<button class="btn btn-primary btn-sm" data-a="newTask" ${p ? `data-project="${p.id}"` : ''}>${ic('plus', 14)}New task</button>`,
+      'Zaman çizelgesinde kayıt yok',
+      'Görevlerin burada görünmesi için başlangıç ve son tarih ekleyin.',
+      `<button class="btn btn-primary btn-sm" data-a="newTask" ${p ? `data-project="${p.id}"` : ''}>${ic('plus', 14)}Yeni görev</button>`,
     );
   const todayX = diffD(TODAY, rs) * dw;
   return `<div class="tl" data-tl-today="${todayX}" data-tl-key="${key}">
-    <div class="tl-left"><div class="tl-head">Task</div><div class="tl-rows" id="tl-rows">${left}<div style="height:40px"></div></div></div>
+    <div class="tl-left"><div class="tl-head">Görev</div><div class="tl-rows" id="tl-rows">${left}<div style="height:40px"></div></div></div>
     <div class="tl-right" id="tl-right" data-keep="tl:${key}:${S.ui.tlZoom}">
       <div class="tl-head" style="width:${W}px"><div class="tl-months">${months.map(m => `<div style="width:${m.n * dw}px"><span>${MONL[m.d.getMonth()]} ${m.d.getFullYear()}</span></div>`).join('')}</div><div class="tl-days">${days}</div></div>
       <div class="tl-grid" style="width:${W}px;height:${H + 40}px">
         ${weekend}${glines}
-        <div class="tl-today" style="left:${todayX + dw / 2}px" title="Today"></div>
+        <div class="tl-today" style="left:${todayX + dw / 2}px" title="Bugün"></div>
         ${bars}
         <svg class="tl-deps" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${deps}</svg>
       </div>
@@ -185,6 +185,6 @@ export function pageWsTimeline() {
     S.ui._tlWsInit = 1;
     S.ui.tlGroup = 'project';
   }
-  return `<div class="page flush"><div class="ph"><div><h1>Timeline</h1><p>Schedules, dependencies, and milestones across projects.</p></div></div>
+  return `<div class="page flush"><div class="ph"><div><h1>Zaman çizelgesi</h1><p>Projeler arasındaki planları, bağımlılıkları ve kilometre taşlarını izleyin.</p></div></div>
   ${viewToolbar(key, { group: false, extra: tlControls(key) })}${timelineHtml(applyView(allTasks(), v), key, null)}</div>`;
 }

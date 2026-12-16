@@ -1,0 +1,451 @@
+#ops-create {
+  --oc-blue: #1165ce;
+  --oc-ink: #162d47;
+  --oc-muted: #526981;
+  --oc-line: #dee6ef;
+  --oc-soft: #f2f6fa;
+  color-scheme: light;
+  width: min(992px, calc(100vw - 40px));
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--oc-ink);
+  padding: 0;
+  font: 400 14px/1.45 var(--font);
+  box-shadow:
+    0 25px 90px #132e5040,
+    0 4px 18px #0a284814;
+}
+#ops-create::backdrop {
+  background: #142c4766;
+  backdrop-filter: blur(3px);
+}
+#ops-create form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+  margin: 0;
+  overflow: hidden;
+}
+#ops-create :is(h2, h3, p, ol) {
+  margin: 0;
+}
+#ops-create :is(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+#ops-create
+  :is(
+    button,
+    .oc-section-title,
+    header,
+    footer,
+    .oc-links,
+    .oc-note,
+    .oc-options,
+    .oc-evidence,
+    .oc-branch label,
+    .oc-replace:not([hidden])
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#ops-create :is(button, [type='checkbox'], select, .oc-branch label, .oc-evidence) {
+  cursor: pointer;
+}
+#ops-create button {
+  justify-content: center;
+  font-weight: 550;
+  border-radius: 8px;
+  min-height: 30px;
+  line-height: 1.25;
+}
+#ops-create :is(button, input, select):disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+#ops-create :focus-visible {
+  outline: 2px solid var(--oc-blue);
+  outline-offset: 2px;
+}
+#ops-create header {
+  border-bottom: 1px solid var(--oc-line);
+  padding: 19px 26px;
+  gap: 14px;
+}
+#ops-create .oc-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #eaf3ff;
+  color: var(--oc-blue);
+  flex-shrink: 0;
+}
+#ops-create h2 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.45px;
+  line-height: 1.25;
+}
+#ops-create header p {
+  font-size: 13px;
+  color: var(--oc-muted);
+  margin-top: 2px;
+}
+#ops-create header p span {
+  margin: 0 3px;
+}
+#ops-create .oc-icon {
+  color: var(--oc-muted);
+  width: 28px;
+  flex-shrink: 0;
+}
+#ops-create header .oc-icon {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+}
+#ops-create .oc-icon:enabled:hover {
+  background: var(--oc-soft);
+  color: var(--oc-blue);
+}
+#ops-create [data-action='delete']:hover {
+  color: #b93837;
+  background: #fff0f0;
+}
+#ops-create .oc-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(368px, 1fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#ops-create section {
+  padding: 21px 26px 22px;
+  min-width: 0;
+}
+#ops-create section + section {
+  border-left: 1px solid var(--oc-line);
+  background: #fafcfe;
+}
+#ops-create .oc-field,
+#ops-create .oc-heading,
+#ops-create h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+#ops-create .oc-options {
+  margin: 8px 0 17px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#ops-create .oc-options button {
+  gap: 6px;
+  font-size: 12.5px;
+  padding: 7px 10px;
+  background: white;
+  color: #354e69;
+  border: 1px solid var(--oc-line);
+  box-shadow: 0 1px 2px #132d4810;
+}
+#ops-create .oc-options svg {
+  color: var(--oc-blue);
+}
+#ops-create .oc-options :is(button:hover, [aria-pressed='true']) {
+  background: #eaf4ff;
+  border-color: #a5c9f6;
+  color: #0c57b0;
+}
+#ops-create .oc-replace {
+  background: var(--oc-soft);
+  padding: 12px;
+  margin: -6px 0 14px;
+  border-radius: 9px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#ops-create .oc-replace p {
+  flex: 1 0 100%;
+}
+#ops-create .oc-field {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+#ops-create :is(input:not([type='checkbox']), textarea, select) {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--oc-ink);
+  background: white;
+  border: 1px solid #d2deeb;
+  border-radius: 8px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  height: 40px;
+}
+#ops-create :is(input, textarea)::placeholder {
+  color: #6c7f95;
+}
+#ops-create textarea {
+  height: 74px;
+  min-height: 66px;
+  resize: vertical;
+}
+#ops-create :is(input:not([type='checkbox']), textarea, select):focus {
+  outline: none;
+  border-color: var(--oc-blue);
+  box-shadow: 0 0 0 3px #1165ce18;
+}
+#ops-create .oc-section-title {
+  justify-content: space-between;
+  margin: 0 0 6px;
+}
+#ops-create :is([data-count], [data-selected]) {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: #e7f1ff;
+  color: #1155a9;
+  margin-left: 4px;
+}
+#ops-create :is(.oc-links, .oc-section-title, .oc-replace) button {
+  color: var(--oc-blue);
+  font-size: 13px;
+  gap: 4px;
+}
+#ops-create :is(.oc-links, .oc-section-title, .oc-replace) button:enabled:hover {
+  text-decoration: underline;
+}
+#ops-create ol {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+#ops-create ol li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) repeat(3, 28px);
+  align-items: center;
+}
+#ops-create ol li span {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--oc-muted);
+}
+#ops-create ol input[name='checklist'] {
+  padding: 6px 9px;
+  font-size: 13px;
+  height: 34px;
+}
+#ops-create .oc-evidence {
+  align-items: flex-start;
+  padding-top: 15px;
+  margin-top: 16px;
+  border-top: 1px solid var(--oc-line);
+  gap: 10px;
+  font-weight: 550;
+}
+#ops-create [type='checkbox'] {
+  flex-shrink: 0;
+  height: 17px;
+  width: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--oc-blue);
+}
+#ops-create small {
+  display: block;
+  color: var(--oc-muted);
+  font-weight: 400;
+  margin-top: 2px;
+  font-size: 12px;
+}
+#ops-create .oc-plan {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 12px;
+}
+#ops-create .oc-plan label {
+  min-width: 0;
+  margin: 0;
+}
+#ops-create .oc-dates {
+  margin-bottom: 24px;
+}
+#ops-create .oc-dates button {
+  padding: 6px 8px;
+  flex: auto;
+}
+#ops-create .oc-links {
+  gap: 16px;
+  margin-bottom: 8px;
+}
+#ops-create .oc-branches {
+  display: grid;
+  gap: 8px;
+}
+#ops-create .oc-branch {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid var(--oc-line);
+  border-radius: 10px;
+  background: white;
+}
+#ops-create .oc-branch:has(input:checked) {
+  background: #eef6ff;
+  border-color: #abcdf3;
+}
+#ops-create .oc-branch label {
+  font-size: 13px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  min-height: 34px;
+}
+#ops-create .oc-branch select {
+  padding: 6px;
+  height: 35px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+#ops-create .oc-note {
+  color: var(--oc-muted);
+  font-size: 12.5px;
+  margin-top: 16px;
+  align-items: flex-start;
+}
+#ops-create .oc-note svg {
+  margin-top: 1px;
+}
+#ops-create .oc-error {
+  max-height: 17dvh;
+  overflow: auto;
+  padding: 9px 25px;
+  color: #a72c2e;
+  background: #fff1ef;
+  font-weight: 550;
+}
+#ops-create [aria-invalid='true'] {
+  border-color: #b3373a;
+}
+#ops-create footer {
+  border-top: 1px solid var(--oc-line);
+  padding: 15px 26px;
+}
+#ops-create output {
+  margin-right: auto;
+  color: var(--oc-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+#ops-create footer button {
+  padding: 10px 17px;
+  min-height: 40px;
+}
+#ops-create .oc-cancel {
+  border: 1px solid var(--oc-line);
+}
+#ops-create .oc-cancel:hover {
+  background: var(--oc-soft);
+}
+#ops-create [type='submit'] {
+  color: white;
+  background: var(--oc-blue);
+}
+#ops-create [type='submit']:enabled:hover {
+  background: #0758b7;
+}
+@media (max-width: 900px) {
+  #ops-create section {
+    padding: 18px;
+  }
+  #ops-create .oc-main {
+    grid-template-columns: minmax(0, 1.18fr) minmax(334px, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  #ops-create {
+    width: min(570px, 100vw);
+    border-radius: 12px;
+  }
+  #ops-create form {
+    max-height: 100dvh;
+  }
+  #ops-create .oc-main {
+    display: block;
+  }
+  #ops-create section + section {
+    border: 0;
+    border-top: 1px solid var(--oc-line);
+  }
+  #ops-create :is(header, footer) {
+    padding: 14px 18px;
+  }
+}
+@media (max-width: 570px) {
+  #ops-create {
+    border-radius: 0;
+  }
+  #ops-create form {
+    height: 100dvh;
+  }
+  #ops-create :is(header, section, footer) {
+    padding: 14px 15px;
+  }
+  #ops-create .oc-symbol {
+    display: none;
+  }
+  #ops-create h2 {
+    font-size: 18px;
+  }
+  #ops-create .oc-branch {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  #ops-create .oc-branch select {
+    min-height: 40px;
+  }
+  #ops-create .oc-plan {
+    grid-template-columns: minmax(0, 1fr) 108px;
+    gap: 7px;
+  }
+  #ops-create .oc-dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #ops-create ol li {
+    grid-template-columns: 20px minmax(0, 1fr) repeat(3, 32px);
+  }
+  #ops-create ol li .oc-icon {
+    width: 32px;
+    min-height: 38px;
+  }
+  #ops-create .oc-section-title {
+    flex-wrap: wrap;
+  }
+  #ops-create footer {
+    flex-wrap: wrap;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  #ops-create footer output {
+    flex: 1 0 100%;
+    font-size: 12px;
+  }
+  #ops-create footer button {
+    flex: 1;
+    padding-inline: 8px;
+    min-height: 44px;
+  }
+}
