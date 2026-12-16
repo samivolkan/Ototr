@@ -121,6 +121,8 @@ const sampleUnits = [
     'Osmangazi şubesinin ekspertiz kayıtlarını ve şube teslimlerini yönetir.',
   ],
   ['hr', 'hq', 'İnsan Kaynakları', 'hr', 'İşe alım, eğitim ve çalışanların gelişim süreçlerini yönetir.'],
+  ['sales', 'hq', 'Satış', 'sales', 'Satış fırsatlarını, müşteri temaslarını ve teklif süreçlerini yönetir.'],
+  ['marketing', 'hq', 'Pazarlama', 'marketing', 'Pazarlama planını, içerik hazırlığını ve kanal takibini yönetir.'],
   [
     'reviews',
     'hq',

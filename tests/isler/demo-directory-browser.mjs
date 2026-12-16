@@ -13,6 +13,9 @@ try {
   const text = await page.locator('#demo-persona').innerText();
   for (const name of ['Sami Volkan Korkmaz', 'Nezire Hanım', 'Yusuf Esen', 'OTOTR Franchise Müdürü', 'OTOTR İK Müdürü']) assert.ok(text.includes(name), name);
   await page.locator('.og-card[data-id="hq"]').filter({ hasText: 'Sami Volkan Korkmaz' }).waitFor();
+  assert.equal(await page.locator('.og-card[data-id="__org__"]').count(), 0, 'CEO genel merkezi organizasyonun kökü olmalı');
+  await page.locator('.og-card[data-id="sales"]').filter({ hasText: 'OTOTR Satış Müdürü' }).waitFor();
+  await page.locator('.og-card[data-id="marketing"]').filter({ hasText: 'OTOTR Pazarlama Müdürü' }).waitFor();
   await page.locator('.og-card[data-id="gebze"]').filter({ hasText: 'Yusuf Esen' }).waitFor();
   await page.locator('.og-card[data-id="nilufer"]').filter({ hasText: 'Nezire Hanım' }).waitFor();
   await page.getByRole('button', { name: /^Çalışanlar/ }).click();
