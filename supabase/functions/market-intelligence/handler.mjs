@@ -1,5 +1,8 @@
 const districts = new Set(['Büyükorhan','Gemlik','Gürsu','Harmancık','İnegöl','İznik','Karacabey','Keles','Kestel','Mudanya','Mustafakemalpaşa','Nilüfer','Orhaneli','Orhangazi','Osmangazi','Yenişehir','Yıldırım']);
 const allowedRoles = new Set(['CEO','GENERAL_MANAGER','FRANCHISE_SALES']);
+export function canReadMarket(user){
+ return user?.is_active===true && ((allowedRoles.has(user.role) && (user.role!=='FRANCHISE_SALES'||!user.branch_id)) || user.market_read===true);
+}
 const fields = 'id,displayName,formattedAddress,location,rating,userRatingCount,googleMapsUri,businessStatus,nationalPhoneNumber,websiteUri,attributions';
 const recordKeys = ['id','brand','branch','province','district','address','phone','company','kind','status','source','source2','site','sourceDate','lat','lon','coordinateSource','certificate','hours','notes','franchise','lastVisit','verification','googlePlaceId','googleMatchStatus','googleMatchSource'];
 const textField=(value,max=5000)=>typeof value==='string'?value.slice(0,max):'';
@@ -35,7 +38,7 @@ export function createHandler({origins,authenticate,actor,snapshot,consume,env,g
    const uid=await authenticate(auth.replace(/^Bearer\s+/i,''));
    if(!uid)return out({error:'ERP oturumu geçersiz.'},401);
    const user=await actor(uid);
-   if(!user||user.is_active!==true||!allowedRoles.has(user.role)||(user.role==='FRANCHISE_SALES'&&user.branch_id))return out({error:'Pazar istihbaratı yetkisi gerekli.'},403);
+   if(!canReadMarket(user))return out({error:'Pazar istihbaratı yetkisi gerekli.'},403);
    const url=new URL(req.url);const prefix='/market-intelligence/';const index=url.pathname.indexOf(prefix);const path=index>=0?url.pathname.slice(index+prefix.length):'';
    if(path==='inventory'&&req.method==='GET'){
     if(url.searchParams.get('province')!=='Bursa')return out({error:'Pilot il Bursa.'},400);
@@ -46,13 +49,13 @@ export function createHandler({origins,authenticate,actor,snapshot,consume,env,g
     const browserKey=env('MARKET_MAPS_BROWSER_KEY');
     const mapId=env('MARKET_MAPS_MAP_ID');
     const mapsReady=Boolean(browserKey&&browserKey!==serverKey&&mapId);
-    return out({...data,maps:{browserKey:mapsReady?browserKey:'',mapId:mapsReady?mapId:'',placesConfigured:Boolean(serverKey),mapsConfigured:mapsReady},permissions:{export:['CEO','GENERAL_MANAGER'].includes(user.role)}});
+    return out({...data,maps:{browserKey:mapsReady?browserKey:'',mapId:mapsReady?mapId:'',placesConfigured:Boolean(serverKey&&serverKey!==browserKey),mapsConfigured:mapsReady},permissions:{export:['CEO','GENERAL_MANAGER'].includes(user.role)}});
    }
    const search=path==='google/search'&&req.method==='POST';
    const detail=path.startsWith('google/place/')&&req.method==='GET';
    if(!search&&!detail)return out({error:'Bilinmeyen işlem.'},404);
    const key=env('MARKET_PLACES_SERVER_KEY');
-   if(!key)return out({error:'Places erişimi yapılandırılmadı.'},503);
+   if(!key||key===env('MARKET_MAPS_BROWSER_KEY'))return out({error:'Ayrı Places sunucu anahtarı yapılandırılmadı.'},503);
    let endpoint,opts,mask;
    if(search){
     if(Number(req.headers.get('content-length')||0)>4096)return out({error:'Sorgu çok uzun.'},413);
@@ -81,3 +84,4 @@ export function createHandler({origins,authenticate,actor,snapshot,consume,env,g
   }catch{return out({error:'ERP hizmeti hazır değil veya geçici hata var.'},503)}
  };
 }
+
