@@ -42,7 +42,11 @@ export function createHandler({origins,authenticate,actor,snapshot,consume,env,g
     const saved=await snapshot();
     if(!saved)return out({error:'Yetkili envanter içe aktarımı bekleniyor.'},503);
     const data=sanitizeSnapshot(saved);
-    return out({...data,maps:{browserKey:env('MARKET_MAPS_BROWSER_KEY')||'',mapId:env('MARKET_MAPS_MAP_ID')||''},permissions:{export:['CEO','GENERAL_MANAGER'].includes(user.role)}});
+    const serverKey=env('MARKET_PLACES_SERVER_KEY');
+    const browserKey=env('MARKET_MAPS_BROWSER_KEY');
+    const mapId=env('MARKET_MAPS_MAP_ID');
+    const mapsReady=Boolean(browserKey&&browserKey!==serverKey&&mapId);
+    return out({...data,maps:{browserKey:mapsReady?browserKey:'',mapId:mapsReady?mapId:'',placesConfigured:Boolean(serverKey),mapsConfigured:mapsReady},permissions:{export:['CEO','GENERAL_MANAGER'].includes(user.role)}});
    }
    const search=path==='google/search'&&req.method==='POST';
    const detail=path.startsWith('google/place/')&&req.method==='GET';
