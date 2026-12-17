@@ -42,4 +42,15 @@ begin
 end $$;
 revoke all on function public.market_intelligence_consume(uuid) from public,anon,authenticated;
 grant execute on function public.market_intelligence_consume(uuid) to service_role;
+-- Explicit, revocable module-level read grant. No user IDs are shipped with code.
+create table if not exists public.market_intelligence_access (
+ auth_user_id uuid primary key references auth.users(id) on delete cascade,
+ enabled boolean not null default true,
+ reason text not null default '',
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+alter table public.market_intelligence_access enable row level security;
+revoke all on public.market_intelligence_access from public, anon, authenticated;
+grant select, insert, update, delete on public.market_intelligence_access to service_role;
 commit;
