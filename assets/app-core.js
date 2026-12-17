@@ -1481,7 +1481,7 @@ function parseAcademyRoute(id){
   return null;
 }
 
-const navGroups = [
+const pageNavGroups = [
   [
     "Yönetim ve Planlama",
     [
@@ -1728,6 +1728,18 @@ const navGroups = [
     ]
   ]
 ];
+const unusedNavOrder = [
+  'actions','github-deneme','project-roadmap','kisa-film','intelligence','looker',
+  'ai','crisis','chronic-issues','gorsel-kontrol','erp-arge'
+];
+const unusedNavIds = new Set(unusedNavOrder);
+const pageNavItems = new Map(pageNavGroups.flatMap(([,items])=>items.map(item=>[item[0],item])));
+const navGroups = [
+  ...pageNavGroups.map(([title,items])=>[title,items.filter(([id])=>!unusedNavIds.has(id))]).filter(([,items])=>items.length),
+  ['Gereksiz',unusedNavOrder.map(id=>pageNavItems.get(id)).filter(Boolean)]
+];
+let unusedNavOpen = false;
+let unusedNavCurrent = '';
 const titles = {radar:'OTOTR Radar','seo-visibility':'SEO ve Görünürlük','finance-v2':'Genel Merkez Finans V2',ruhsat:'Ruhsat Oku',dashboard:'Yönetim Kokpiti','project-roadmap':'Proje Yol Haritası',intelligence:'İş Zekası',looker:'Looker Canlı Panolar',branches:'Bayiler & Şubeler','branch-health':'Şube Sağlık & Erken Uyarı',dealer:'Bayi Portalı','ototr-web':'OTOTR Web',operations:'Operasyon',franchise:'Franchise Satış',crm:'CRM & Randevu','chronic-issues':'Kronik Sorunlar',complaints:'Müşteri Şikayetleri','google-reviews':'Google Haritalar İtibar Merkezi',reputation:'İtibar Radar',finance:'GM Finans',marketing:'Pazarlama',quality:'Kalite & Denetim','report-assurance':'Rapor Güvence Merkezi','report-design':'Ekspertiz Rapor Tasarımı',sunum32:'32 Ekran Sunumu',sunum32v2:'32 Ekran Sunumu V2','vehicle-passport':'Dijital Araç Karnesi',academy:'OTOTR Academy',hr:'İnsan Kaynakları',legal:'Hukuk & Risk','erp-arge':'ERP ARGE',crisis:'Kriz Merkezi',actions:'Aksiyon & Görev',ai:'AI Öneri',growth:'Bayii Büyüme',legacy:'Legacy Room',architecture:'Sistem Mimarisi',settings:'Ayarlar',branchProfile:'Şube Profili',franchiseProfile:'Aday Değerlendirme',customerProfile:'Müşteri 360'};
 titles['kisa-film'] = 'Kısa Film Stüdyosu';
 titles['github-deneme'] = 'GitHub Deneme';
@@ -2847,7 +2859,19 @@ function renderNav(){
     if(id==='erp-arge') return `<div class="nav-node has-sub arge-nav-node">${btn}<div class="nav-sub ${current==='erp-arge'?'open':''}">${sideArgeItems}</div></div>`;
     return id==='hr' ? `<div class="nav-node has-sub">${btn}<div class="nav-sub ${current==='hr'?'open':''}">${sideHrItems}</div></div>` : `<div class="nav-node">${btn}</div>`;
   };
-  nav.innerHTML = navGroups.map(([g,items]) => `<div class="nav-title">${g}</div>` + items.map(navButton).join('')).join('');
+  if(unusedNavCurrent!==current){
+    if(unusedNavIds.has(current)) unusedNavOpen=true;
+    else if(unusedNavIds.has(unusedNavCurrent)) unusedNavOpen=false;
+    unusedNavCurrent=current;
+  }
+  nav.innerHTML = navGroups.map(([g,items]) => g==='Gereksiz'
+    ? `<div class="unused-nav-group"><button type="button" class="unused-nav-toggle" aria-expanded="${unusedNavOpen}" aria-controls="unused-nav-items">${icon('archive')}<span>${g}</span><span class="unused-nav-chevron" aria-hidden="true">▾</span></button><div id="unused-nav-items" class="unused-nav-items" ${unusedNavOpen?'':'hidden'}>${items.map(navButton).join('')}</div></div>`
+    : `<div class="nav-title">${g}</div>` + items.map(navButton).join('')).join('');
+  nav.querySelector('.unused-nav-toggle').addEventListener('click',event=>{
+    unusedNavOpen=!unusedNavOpen;
+    event.currentTarget.setAttribute('aria-expanded',String(unusedNavOpen));
+    nav.querySelector('#unused-nav-items').hidden=!unusedNavOpen;
+  });
   nav.querySelectorAll('[data-nav-route]').forEach(b=>b.addEventListener('click',()=>{
     if(b.dataset.navRoute==='dealer'){
       openDealerPortalWindow();
@@ -2959,7 +2983,7 @@ function pageHeader(id){
   if(id==='dashboard' || id==='sunum32' || id==='sunum32v2') return '';
   if(id==='google-reviews') return `<div class="google-center-page-head"><span class="google-center-eyebrow">Genel Merkez / Müşteri deneyimi</span><div class="google-center-page-actions">${GoogleConnectionHeader()}${moduleHeaderActions(id,'Yorum Merkezi')}</div></div>`;
   const plan=departmentPlans[id], baseTitle=titles[id]||id;
-  const group=(navGroups.find(([,items])=>items.some(x=>x[0]===id))||['Sistem'])[0];
+  const group=(pageNavGroups.find(([,items])=>items.some(x=>x[0]===id))||['Sistem'])[0];
   const owner=plan?.owner || (id==='branchProfile'?'Operasyon Direktörlüğü':'Genel Merkez');
   const meta=moduleHeaderMeta[id] || [`${group} · ${owner}`, `${baseTitle} / Yönetim Room`, plan?.mission || 'Bu modül OTOTR genel merkez yönetim standardına bağlı çalışır.'];
   if(id==='legal') return `<div class="module-page-head legal-room"><div><h1>${meta[1]}</h1><p>${meta[2]}</p></div><div class="module-page-actions">${moduleHeaderActions(id,meta[1])}</div></div>`;
