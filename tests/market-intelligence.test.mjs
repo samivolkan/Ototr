@@ -11,7 +11,7 @@ assert.equal((await req('inventory?province=Bursa',{headers:{authorization:''}})
 assert.equal((await req('inventory?province=Bursa',{headers:{origin:'https://bad.example'}})).status,403);
 role='BRANCH_MANAGER';assert.equal((await req('inventory?province=Bursa')).status,403);
 role='FRANCHISE_SALES';branch='branch-test';assert.equal((await req('inventory?province=Bursa')).status,403);
-branch=null;let res=await req('inventory?province=Bursa');assert.equal(res.status,200);assert.match(res.headers.get('cache-control'),/no-store/);let archived=await res.json();assert.equal(archived.records.length,2);assert.equal(archived.permissions.export,false);assert.equal(archived.records[0].lat,null);assert(!('rating' in archived.records[0]));assert(!JSON.stringify(archived).includes('fixture-secret'));
+branch=null;let res=await req('inventory?province=Bursa');assert.equal(res.status,200);assert.match(res.headers.get('cache-control'),/no-store/);let archived=await res.json();assert.equal(archived.records.length,2);assert.equal(archived.permissions.export,false);assert.equal(archived.records[0].lat,null);assert(!('rating' in archived.records[0]));assert(!JSON.stringify(archived).includes('fixture-secret'));assert.equal(archived.maps.placesConfigured,true);assert.equal(archived.maps.mapsConfigured,false);
 role='CEO';active=false;assert.equal((await req('inventory?province=Bursa')).status,403);active=true;
 missing=true;assert.equal((await req('inventory?province=Bursa')).status,503);missing=false;
 const search=()=>req('google/search',{method:'POST',body:JSON.stringify({query:'oto ekspertiz',district:'Nilüfer'})});
