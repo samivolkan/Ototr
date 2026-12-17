@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OtoTR Market Intelligence — Bursa</title>
+<style>
+:root{--red:#d71932;--red2:#f25a6d;--ink:#172033;--muted:#667085;--line:#e0e5ed;--bg:#f3f5f8;--card:#fff;--side:#151b27;--green:#0b8869;--amber:#b1600e;--blue:#2869b6;--shadow:0 10px 35px #192d4910}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Arial,sans-serif}button,input,select,textarea{font:inherit}button,a,input,select{outline-offset:3px}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid var(--red)}button{border:0;background:none}button:disabled{opacity:.45;cursor:not-allowed}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--side);color:#e7edf4;padding:26px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:26px}.brand{font-size:27px;font-weight:850;letter-spacing:-1.5px;padding:0 12px}.brand b{color:white;background:var(--red);padding:0 5px;letter-spacing:-.7px;margin-left:1px}.brand small{display:block;font-size:10px;letter-spacing:2.2px;font-weight:700;color:#afb8c7;margin-top:5px}.navtitle{letter-spacing:1.2px;font-size:10px;color:#8592a5;padding:0 12px;text-transform:uppercase;margin-bottom:8px}.nav button{width:100%;text-align:left;color:#b9c2d0;padding:11px 12px;margin:3px 0;border-radius:8px;display:flex;align-items:center;gap:11px;font-weight:550}.nav button.active{background:#303549;color:#fff;box-shadow:inset 3px 0 var(--red)}.nav button:hover{background:#252c3c}.nav button span:first-child{width:20px;text-align:center;font-size:16px}.sidefoot{margin-top:auto;padding:13px;border:1px solid #374152;background:#202634;border-radius:9px;font-size:11px;color:#b8c4d2}.sidefoot strong{display:block;color:white;margin-bottom:5px}.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2fbe91;margin-right:6px}
+main{min-width:0}.head{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:15px 28px;gap:16px}.crumb{color:#8793a3;font-size:12px}.crumb b{color:#273248}.head .right{display:flex;gap:8px;align-items:center}.tag{font-size:11px;padding:5px 8px;border-radius:5px;background:#edf0f5;font-weight:650;color:#526173;display:inline-flex;align-items:center;gap:5px}.tag.green{background:#e6f5ef;color:#087b5c}.tag.amber{background:#fff3da;color:#945411}.tag.red{background:#ffebed;color:#b21e36}.tag.blue{background:#e9f2fb;color:#265eab}.tag.gray{background:#eeeff2;color:#667085}.page{padding:24px 28px 36px;max-width:1680px;margin:auto}.titlebar{display:flex;align-items:flex-end;gap:16px;justify-content:space-between;margin:0 0 20px}.titlebar h1{font-size:30px;line-height:1.1;margin:0 0 7px;letter-spacing:-1px}.titlebar p{color:var(--muted);margin:0}.actions{display:flex;flex-wrap:wrap;gap:8px}.btn{padding:10px 13px;background:#fff;border:1px solid var(--line);border-radius:8px;font-weight:650;color:#354154;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}.btn:hover{background:#f5f7fa}.btn.primary{background:var(--red);color:#fff;border-color:var(--red)}.btn.primary:hover{background:#b70e24}.btn.small{padding:6px 10px;font-size:12px}.btn.danger{color:#b21e36}.notice{background:#fff8e7;color:#865710;border:1px solid #f1dcaf;border-radius:10px;padding:10px 14px;display:flex;align-items:flex-start;gap:9px;font-size:12px;margin-bottom:17px}.notice strong{display:block;margin-bottom:1px}.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:19px}.kpi{padding:16px 17px 13px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-width:0}.kpi .label{font-size:11px;color:var(--muted);font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:4px}.kpi .label .symbol{font-size:16px;color:#9ba6b5}.kpi strong{font-size:30px;letter-spacing:-1px;display:block;margin:4px 0 0;font-variant-numeric:tabular-nums}.kpi small{font-size:11px;color:#808b9b}.grid-main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(270px,1fr);gap:14px;margin-bottom:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;min-width:0}.panelhead{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panelhead h2{font-size:15px;margin:0;letter-spacing:-.2px}.panelhead p{font-size:11px;margin:3px 0 0;color:var(--muted)}.panelbody{padding:14px 18px}.mapwrap{position:relative;background:#e6ebed;height:350px;overflow:hidden;touch-action:none;user-select:none;cursor:grab}.mapwrap:active{cursor:grabbing}.tiles{position:absolute;inset:0;overflow:hidden;pointer-events:none}.tile{position:absolute;width:256px;height:256px;display:block;opacity:.95}.gridbg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:linear-gradient(rgba(95,124,151,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(95,124,151,.10) 1px,transparent 1px);background-size:32px 32px}.mapmarks{position:absolute;inset:0;pointer-events:none}.mapmark{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;gap:3px;z-index:2}.mapmark .bubble{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:800;background:#b91c32;border:2px solid white;box-shadow:0 2px 8px #10213850;min-width:27px;height:27px;padding:0}.mapmark .bubble.exact{background:var(--green);min-width:20px;height:20px;font-size:11px}.mapmark .caption{background:#fff;border-radius:4px;padding:2px 5px;box-shadow:0 1px 5px #17203326;color:#3d4657;font-size:10px;font-weight:700;white-space:nowrap}.mapmark:hover .bubble{background:#182b42}.mapcontrols{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:3px;z-index:4}.mapcontrols button{width:34px;height:34px;background:white;border:1px solid #cbd3db;border-radius:6px;font-size:19px;box-shadow:0 2px 7px #20304022;color:#26364b}.mapnote{position:absolute;top:10px;left:10px;z-index:4;background:#fffefa;padding:6px 9px;border-radius:6px;border:1px solid #dfe8ea;font-size:11px;max-width:calc(100% - 66px);color:#405068}.mapattrib{position:absolute;bottom:0;right:0;background:#ffffffe5;font-size:10px;padding:2px 5px;z-index:4}.mapattrib a{color:#245c88;text-decoration:underline}.mapfooter{padding:10px 17px;display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:11px;align-items:center}.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--red);margin-right:5px}.dot.green{background:var(--green)}.barlist{display:flex;flex-direction:column;gap:9px}.barrow{display:grid;grid-template-columns:112px 1fr 30px;align-items:center;font-size:12px;gap:9px;width:100%;text-align:left;padding:3px 0;color:#3b475a}.barrow:hover{color:var(--red)}.bartrack{height:7px;background:#edf0f4;border-radius:6px;overflow:hidden}.bartrack i{display:block;height:100%;background:var(--red);border-radius:6px}.barrow b{font-variant-numeric:tabular-nums;text-align:right}.barrow.zero{color:#98a3b2}.barrow.zero .bartrack i{background:#aab4c1}.split{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.filters{display:grid;grid-template-columns:minmax(190px,2fr) repeat(3,minmax(110px,1fr)) minmax(110px,1fr);gap:8px;margin-bottom:12px}.field{width:100%;border:1px solid #d9e0e9;border-radius:8px;padding:9px 11px;background:#fff;color:#263247;font-size:13px;min-width:0}.field::placeholder{color:#8995a4}.searchwrap{position:relative}.searchwrap .field{padding-left:33px}.searchwrap i{position:absolute;left:11px;top:9px;color:#808b9b;font-style:normal;font-size:16px}.filterhint{font-size:12px;color:#6d7887;margin-bottom:8px}.tablewrap{overflow-x:auto;max-height:600px;overflow-y:auto;scrollbar-color:#c8ced8 transparent}.table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:12px}.table thead{position:sticky;top:0;z-index:3;background:#f6f8fb}.table th{padding:11px 12px;font-size:11px;font-weight:700;color:#697586;border-bottom:1px solid #e4e9ef}.table td{padding:12px;border-bottom:1px solid #e8edf2;vertical-align:middle}.table tbody tr:hover{background:#fbfcfd}.table .branchname{font-weight:750;color:#1d293a;display:block;font-size:13px}.table .sub{font-size:10px;color:#8190a1;display:block;margin-top:3px}.table .addr{white-space:normal;min-width:205px;max-width:260px;color:#4f5b6b}.table .phone{white-space:nowrap;font-variant-numeric:tabular-nums}.detailbtn{border:1px solid #dce3eb;border-radius:7px;background:#fff;padding:6px 9px;color:#475468;font-size:12px}.detailbtn:hover{color:var(--red);border-color:var(--red)}.footerline{display:flex;align-items:center;justify-content:space-between;padding:12px 17px;color:#778391;font-size:12px;border-top:1px solid var(--line)}.pager{display:flex;gap:6px;align-items:center}
+.brandgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.brandtile{padding:19px;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:var(--shadow);text-align:left;min-height:120px}.brandtile:hover{border-color:var(--red)}.brandtile h3{margin:0 0 12px;font-size:17px}.brandtile .number{font-size:28px;font-weight:800;line-height:1}.brandtile p{font-size:11px;color:var(--muted);margin:6px 0 0}.twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qualitybox{padding:19px}.qualitybox h3{margin:0 0 8px;font-size:16px}.qualitybox p{color:var(--muted);font-size:12px;margin:0 0 12px}.issue{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:8px;margin:9px 0}.issue p{margin:3px 0 0;font-size:12px;color:var(--muted)}.sourceitem{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.sourceitem small{color:var(--muted)}.sourceitem a{color:#185c9a;overflow-wrap:anywhere}.hidden{display:none!important}.empty{padding:30px;text-align:center;color:#7b8797}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:100;background:#172033;color:#fff;padding:12px 18px;border-radius:9px;box-shadow:0 8px 30px #101b3340;display:none;font-size:13px}
+.overlay{position:fixed;inset:0;background:#10192865;z-index:20;display:flex;justify-content:flex-end;visibility:hidden;opacity:0;transition:opacity .15s}.overlay.show{visibility:visible;opacity:1}.drawer{width:min(560px,100%);height:100%;background:#fff;overflow:auto;box-shadow:-16px 0 60px #17203335;display:flex;flex-direction:column}.drawerhead{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start;position:sticky;top:0;background:#fff;z-index:2}.drawerhead h2{margin:5px 0 3px;font-size:24px;letter-spacing:-.6px;line-height:1.2}.drawerhead p{margin:0;color:var(--muted);font-size:12px}.close{font-size:25px;line-height:1;color:#7e8995;padding:2px 6px}.drawerbody{padding:20px 22px;flex:1}.drawerbody h3{font-size:14px;margin:18px 0 10px}.keyvals{display:grid;grid-template-columns:125px 1fr;gap:8px 12px;padding:12px 0;line-height:1.5;border-bottom:1px solid var(--line)}.keyvals div:nth-child(odd){font-size:11px;color:var(--muted)}.keyvals div:nth-child(even){font-size:13px;overflow-wrap:anywhere}.fieldgroup{margin:10px 0}.fieldgroup label{font-size:12px;display:block;font-weight:650;margin-bottom:4px;color:#445065}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.area{min-height:75px;resize:vertical}.drawerfoot{padding:15px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:#fff;position:sticky;bottom:0}.inlinealert{color:#9d5d0e;background:#fff5d9;padding:10px;border-radius:6px;font-size:12px;margin:10px 0}.progress{height:8px;background:#e9edf2;border-radius:8px;overflow:hidden}.progress span{display:block;height:100%;background:var(--green)}.mono{font:11px ui-monospace,monospace;color:#637186}.mobiletop{display:none}
+@media(max-width:1250px){.kpis{grid-template-columns:repeat(3,1fr)}.grid-main{grid-template-columns:1.5fr 1fr}.filters{grid-template-columns:2fr 1fr 1fr;gap:8px}.sidebar{padding:24px 13px}.shell{grid-template-columns:205px 1fr}.page{padding:20px}.head{padding:13px 20px}.brandgrid{grid-template-columns:repeat(2,1fr)}}@media(max-width:900px){.shell{grid-template-columns:1fr}.sidebar{position:relative;height:auto;display:none}.sidebar.open{display:flex}.mobiletop{display:inline-flex}.grid-main{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}.head{padding:12px 15px}.page{padding:16px}.titlebar{align-items:flex-start;flex-direction:column}.titlebar h1{font-size:25px}.mapwrap{height:330px}.brandgrid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr);gap:8px}.kpi{padding:12px}.kpi strong{font-size:26px}.page{padding:12px}.head .right .tag{display:none}.filters{grid-template-columns:1fr 1fr}.searchwrap{grid-column:1/-1}.grid-main{gap:12px}.brandgrid,.twocol{grid-template-columns:1fr}.panelhead{padding:13px}.panelbody{padding:12px}.titlebar{gap:9px}.btn{padding:8px 10px}.notice{font-size:11px}.barrow{grid-template-columns:95px 1fr 28px}.tablewrap{max-height:520px}.formgrid{grid-template-columns:1fr}.drawerhead h2{font-size:21px}.mapwrap{height:300px}.mapmark .caption{font-size:9px}.mapmark .bubble{border-width:1.5px}}
+
+[hidden]{display:none!important}
+.shell{display:block!important}.sidebar{position:static!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;padding:10px 20px!important;background:#fff!important;border-bottom:1px solid var(--line);box-shadow:none!important}
+.sidebar .brand,.sidebar .navtitle,.sidebar .sidefoot{display:none!important}.sidebar .nav{display:flex;gap:5px;flex-wrap:wrap;align-items:center}.sidebar .nav button{width:auto!important;color:var(--ink);border:0;padding:9px 11px;margin:0;background:transparent;white-space:nowrap}.sidebar .nav button.active{background:#ffebed;color:#a7152c;box-shadow:none;border-bottom:2px solid var(--red)}.sidebar .nav button:hover{background:#f1f3f7}.sidebar .nav button span:first-child{display:none}.sidebar .nav button span:last-child{display:inline}.head{padding:12px 22px}.head .right{flex-wrap:wrap}.page{padding:18px 22px}.shell:has(#erpMain[hidden])>.sidebar{display:none!important}
+</style>
+<script type="module" src="../saha-satis/erp-access.js"></script>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+ <div class="brand">Oto<b>TR</b><small>MARKET INTELLIGENCE</small></div>
+ <div class="nav"><div class="navtitle">Pazar analizi</div>
+  <button class="active" data-tab="overview"><span>◫</span><span>Genel bakış</span></button>
+  <button data-tab="inventory"><span>▤</span><span>Şube envanteri</span></button>
+  <button data-tab="brands"><span>▥</span><span>Marka analizi</span></button>
+  <button data-tab="prospects"><span>◎</span><span>Franchise adayları</span></button>
+  <div class="navtitle" style="margin-top:20px">Veri yönetimi</div>
+  <button data-tab="coverage"><span>▦</span><span>17 ilçe taraması</span></button><button data-tab="live"><span>⌖</span><span>Google canlı görünüm</span></button><button data-tab="quality"><span>✓</span><span>Veri kalitesi</span></button>
+  <button data-tab="sources"><span>↗</span><span>Veri kaynakları</span></button>
+ </div>
+ <div class="sidefoot"><strong><span class="live-dot"></span>Bursa pilotu</strong>17.12.2026 ilk web envanteri<br>ERP modülü · yetkili veri</div>
+</aside>
+<main><div id="erpGate" class="notice" style="margin:20px"><span id="erpGateMessage" role="status">ERP envanteri yükleniyor…</span><button class="btn small" id="erpRetry">Yeniden dene</button></div><div id="erpMain" hidden>
+ <div class="head"><div style="display:flex;align-items:center;gap:8px"><span class="crumb">Franchise Yönetimi / <b id="crumb">Genel bakış</b></span></div><div class="right"><span class="tag green">● Bursa</span><span class="tag" id="snapshotLabel">ERP arşivi</span><button class="btn small" id="exportTop">⇩ CSV</button></div></div>
+ <div class="page">
+  <div class="titlebar"><div><h1 id="pageTitle">Rakip İstihbarat Merkezi</h1><p id="pageSubtitle">Bursa oto ekspertiz sektöründe fiziksel şube envanteri ve bölgesel görünüm.</p></div><div class="actions"><button class="btn" id="exportJson">⇩ JSON</button></div></div>
+  <div class="notice"><span>ⓘ</span><div><strong>İlk tarama — tam sektör sayımı değildir.</strong> Resmi web listeleri ve sınırlı sektörel kaynaklar kullanılmıştır. Kesin şube koordinatları boş bırakılmış; haritadaki kırmızı sayılar ilçe merkezindeki kayıt kümelerini gösterir. Açık/kapalı durumu saha teyidi gerektirir.</div></div>
+  <div class="kpis" id="kpis"></div>
+  <section id="overview" class="tab">
+   <div class="grid-main">
+    <div class="panel">
+     <div class="panelhead"><div><h2>Coğrafi rakip görünümü</h2><p>İlçe kümeleri ve doğrulanmış nokta katmanı</p></div><button class="btn small" id="baseToggle">Harita altlığı aç</button></div>
+     <div class="mapwrap" id="map"><div class="gridbg"></div><div class="tiles" id="tiles"></div><div class="mapmarks" id="marks"></div><div class="mapnote" id="mapnote">Çevrimdışı coğrafi görünüm · ilçe kümeleri</div>
+      <div class="mapcontrols"><button id="zoomIn" aria-label="Yakınlaştır">+</button><button id="zoomOut" aria-label="Uzaklaştır">−</button><button id="mapReset" aria-label="Bursa görünümüne dön">⌂</button></div>
+      <div class="mapattrib" id="mapattrib">İlçe merkezleri: Munnet / harita.org / HaritaMap</div>
+     </div>
+     <div class="mapfooter"><span><i class="dot"></i>İlçe kümesi (yaklaşık, OtoTR dahil)</span><span><i class="dot green"></i>Doğrulanmış koordinat</span><span>Kayda tıklayarak gerçek adresi aç.</span></div>
+    </div>
+    <div class="panel"><div class="panelhead"><div><h2>İlçelere göre şube görünümü</h2><p>Kaynakta listeli rakipler · OtoTR hariç</p></div><span class="tag" id="districtCount"></span></div><div class="panelbody barlist" id="districtBars"></div></div>
+   </div>
+   <div class="grid-main">
+    <div class="panel"><div class="panelhead"><div><h2>Marka dağılımı</h2><p>Sadece kaynakta listeli fiziksel noktalar</p></div><button class="btn small" data-go="brands">Markaları aç ›</button></div><div class="panelbody barlist" id="brandBars"></div></div>
+    <div class="panel"><div class="panelhead"><div><h2>İncelenecek kayıtlar</h2><p>Aktif rakip sayımına dahil edilmedi</p></div><button class="btn small" data-go="quality">Tümü ›</button></div><div class="panelbody" id="issuePreview"></div></div>
+   </div>
+  </section>
+  <section id="inventory" class="tab hidden"><div class="panel"><div class="panelhead"><div><h2>Fiziksel şube listesi</h2><p>Aynı marka ve aynı ad, farklı adreslerde ayrı şube kimliğine sahiptir.</p></div><button class="btn small" id="exportFiltered">⇩ Filtreli CSV</button></div><div class="panelbody" id="filterContainer"></div><div class="tablewrap" id="tablewrap"></div><div class="footerline"><span id="tableSummary"></span><div class="pager"><button class="btn small" id="prevPage">‹</button><span id="pageLabel"></span><button class="btn small" id="nextPage">›</button></div></div></div></section>
+  <section id="brands" class="tab hidden"><div class="brandgrid" id="brandGrid"></div></section>
+  <section id="prospects" class="tab hidden"><div class="notice"><span>ⓘ</span><div>Yerel olarak keşfedilen veya franchise değerlendirmesi elle işaretlenen kayıtlar. Bağımsızlık, işletmeci isteği ve ticari potansiyel saha görüşmesiyle doğrulanmalı.</div></div><div class="panel" id="prospectsPanel"></div></section>
+  <section id="quality" class="tab hidden"><div class="twocol" id="qualityCards"></div><div class="panel" style="margin-top:14px"><div class="panelhead"><div><h2>Doğrulama kuyruğu</h2><p>Olası eski marka, yetki, adres veya aynı telefon çelişkileri</p></div></div><div class="panelbody" id="qualityList"></div></div></section>
+  <section id="coverage" class="tab hidden">
+  <div class="panel">
+    <div class="panelhead"><div><h2>17 ilçe tarama matrisi</h2><p>İlk arama tamamlandı; tam kapsam kanıtı değildir. TSE, oda ve saha doğrulaması bekleniyor.</p></div><span class="tag green">17 / 17 ilk tur</span></div>
+    <div class="panelbody"><div class="notice">İlçe sonucu boşsa "rakip yok" değil, "doğrulanmış nokta bulunamadı" anlamına gelir. Yakın ilçe sonuçları, TÜVTÜRK, tamirci ve çekici kayıtları rakip sayılmaz.</div></div>
+    <div class="tablewrap" id="coverageTable"></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="panelhead"><div><h2>Arama terimleri kütüphanesi</h2><p>Canlı Google aramasında veya bağımsız kaynak araştırmasında kullanılacak ek ifadeler.</p></div></div><div id="termList" class="panelbody" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+</section>
+<section id="live" class="tab hidden">
+  <div class="panel">
+    <div class="panelhead"><div><h2>Google Maps canlı işletme profilleri</h2><p>Konum, puan, değerlendirme sayısı ve faal/kapalı durumu aynı oturumda.</p></div><span class="tag gray" id="gState">Bağlı değil</span></div>
+    <div class="panelbody">
+      <div class="notice"><div><b>Canlı veri katmanı — kalıcı arşivden ayrı.</b> Google verileri yalnızca kullanıcı sorgusunda, Google haritasıyla birlikte gösterilir. Dışa aktarma ve yerel depolamaya Google puanı, yorum adedi, konum veya adres yazılmaz. Place ID eşleştirmesi yetkili ERP düzenleme akışında yapılır.</div></div>
+      <p class="sub">Google Maps yapılandırması ERP sunucusundan güvenli olarak alınır.</p><div class="notice" id="gSetupStatus" role="status">Yapılandırma kontrol ediliyor…</div><div style="margin:10px 0"><button class="btn primary" id="gConnect">Google bağlantısını başlat</button> <button class="btn small" id="gRefreshConfig">Yapılandırmayı yenile</button></div>
+      <a class="btn small" href="https://supabase.com/dashboard/project/bsjkohwbtrfwrqcyhsfz/functions/secrets" target="_blank" rel="noopener noreferrer">Sunucu yapılandırması ↗</a> <a class="btn small" href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud anahtar yönetimi ↗</a>
+      <a class="btn small" href="https://developers.google.com/maps/documentation/places/web-service/policies" target="_blank" rel="noopener noreferrer">Google kullanım koşulları ↗</a>
+      <p class="sub" id="gMessage">Google Maps bağlantısını başlatarak canlı aramayı kullanın.</p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <div class="panelhead"><div><h2>Canlı arama ve şube eşleştirme</h2><p>Sonuçlar komşu ilçeleri içerebilir; fiziksel adresi kontrol edin. Her tıklama ücretli API isteği oluşturabilir.</p></div></div>
+    <div class="panelbody">
+      <div class="formgrid">
+        <div class="fieldgroup"><label for="gDistrict">İlçe</label><select class="field" id="gDistrict"></select></div>
+        <div class="fieldgroup"><label for="gTerm">Arama terimi</label><select class="field" id="gTerm"></select></div>
+      </div>
+      <div class="fieldgroup"><label for="gQuery">Özel arama (isteğe bağlı)</label><input class="field" id="gQuery" placeholder="Örn. Otorapor Bursa Nilüfer Küçük Sanayi"></div>
+      <div class="fieldgroup"><label for="gRecord">Mevcut yerel envanter şubesi (eşleştirme / detay)</label><select class="field" id="gRecord"></select></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn primary" id="gSearch">Google'da canlı ara</button>
+        <button class="btn" id="gRecordSearch">Seçili şubeyi ara</button>
+        <button class="btn" id="gDetails">Seçili Place ID detayını getir</button>
+        <button class="btn" id="gClear">Canlı sonuçları temizle</button> <label class="sub" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="gKeepResults" checked> Önceki canlı pinleri haritada tut (bu oturum, en fazla 100)</label>
+        <button class="btn" id="gExternal">Google Haritalar'da aç ↗</button>
+      </div>
+      <p class="sub">Canlı veri: <span id="gResultCount">Henüz sorgulanmadı.</span></p>
+    </div>
+    <div id="gMap" style="height:440px;background:#eef1f5;display:flex;align-items:center;justify-content:center;color:#637081">Google bağlantısı kurulduğunda harita açılır.</div>
+    <div class="tablewrap" id="gResults"></div>
+  </div>
+</section>
+
+<section id="sources" class="tab hidden"><div class="panel"><div class="panelhead"><div><h2>Kaynak envanteri</h2><p>Her kaydın dayanak URL'si ve tarihi muhafaza edilir.</p></div></div><div class="panelbody"><div class="notice"><span>ⓘ</span><div>Google Places içerikleri kalıcı arşivde saklanmaz: canlı görünüm ayrı modüldür. 17 ilçe ilk araştırması işlendi; TSE/oda ve bağımsız koordinat veri aşaması bekliyor.</div></div><div id="sourceList"></div></div></div></section>
+ </div>
+</div></main>
+</div>
+<div class="overlay" id="overlay"><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><div class="drawerhead"><div><span class="tag" id="drawerTag">İşletme kaydı</span><h2 id="drawerTitle"></h2><p id="drawerSub"></p></div><button class="close" id="closeDrawer" aria-label="Kapat">×</button></div><div class="drawerbody" id="drawerBody"></div><div class="drawerfoot" id="drawerFoot"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+
+const BASE={"schema_version": "2.0", "district_centers": {"Büyükorhan": [39.77, 28.8861], "Gemlik": [40.4351, 29.1494], "Gürsu": [40.2144, 29.1931], "Harmancık": [39.6774, 29.1552], "İnegöl": [40.0119, 29.5368], "İznik": [40.4289, 29.72], "Karacabey": [40.2228, 28.3667], "Keles": [39.9136, 29.2294], "Kestel": [40.2008, 29.2125], "Mudanya": [40.3752582, 28.8837929], "Mustafakemalpaşa": [40.0353, 28.4117], "Nilüfer": [40.2137, 28.9846], "Orhaneli": [39.9, 28.9833], "Orhangazi": [40.4997, 29.3119], "Osmangazi": [40.2705, 29.0022], "Yenişehir": [40.266521, 29.647018], "Yıldırım": [40.1901, 29.0977]}, "search_terms": ["oto ekspertiz", "oto expertiz", "oto ekspertiz merkezi", "araç ekspertizi", "ikinci el araç ekspertiz", "oto ekspertiz raporu", "oto check up", "dyno test", "oto test merkezi", "kaporta boya ekspertiz", "mobil oto ekspertiz", "4x4 ekspertiz", "oto ekspertiz TSE"], "snapshot_date": "", "records": [], "coverage": [{"district": "Büyükorhan", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Gemlik", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Gürsu", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Harmancık", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "İnegöl", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "İznik", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Karacabey", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Keles", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Kestel", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Mudanya", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Mustafakemalpaşa", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Nilüfer", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Orhaneli", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Orhangazi", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Osmangazi", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Yenişehir", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}, {"district": "Yıldırım", "notes": "Tarama durumu ERP sunucusundan yüklenir.", "sources": []}]};
+const ACTIVE="Kaynakta listeli";
+const statuses=[ACTIVE,"Teyit gerekli","Yetki dışı / araştır","Olası eski kimlik","Planlanan / araştır","Saha doğrulandı","Kapalı / taşındı"];
+const kinds=["Zincir","Yerel / doğrulanacak","OtoTR","Bağımsız doğrulandı","Diğer"];
+const frStates=["Değerlendirilmedi","Aday","İlk temas","Ziyaret planlandı","Görüşülüyor","Uygun değil"];
+const distCenters=BASE.district_centers;
+let records=[];
+let mapsConfig={},inventoryLoaded=false,allowExport=false;
+let tab='overview',filters={search:'',district:'',brand:'',kind:'',status:''},page=1,PAGE=15,selected=null,draft=null;
+const E=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const norm=v=>String(v??'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+const hasCoords=r=>r.lat!=null&&r.lon!=null&&Number.isFinite(+r.lat)&&Number.isFinite(+r.lon)&&!!r.coordinateSource;
+const listable=r=>r.status===ACTIVE||r.status==="Saha doğrulandı";
+const competitors=()=>records.filter(r=>listable(r)&&r.kind!=="OtoTR");
+const pending=()=>records.filter(r=>!listable(r)&&r.status!=="Kapalı / taşındı");
+const safeURL=v=>{try{let u=new URL(v);return (u.protocol==="http:"||u.protocol==="https:")?u.href:''}catch{return ''}};
+const mapURL=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.brand,r.branch,r.address,r.district,r.province,'Türkiye'].filter(Boolean).join(', '));
+const label=(r)=>r.brand+' · '+r.branch;
+const uniq=arr=>[...new Set(arr)].sort((a,b)=>a.localeCompare(b,'tr'));
+const statusTag=r=>'<span class="tag '+(listable(r)?'green':r.status.includes('eski')?'red':'amber')+'">'+esc(r.status)+'</span>';
+const countBy=(arr,fn)=>arr.reduce((o,r)=>(o[fn(r)]=(o[fn(r)]||0)+1,o),{});
+const sortCounts=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'tr'));
+let toastTimer;function toast(t){E('toast').textContent=t;E('toast').style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>E('toast').style.display='none',3500)}
+function setTab(t){if(tab==='live'&&t!=='live')gClearResults();tab=t;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==t));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));let names={overview:['Genel bakış','Rakip İstihbarat Merkezi','Bursa oto ekspertiz sektöründe fiziksel şube envanteri ve bölgesel görünüm.'],inventory:['Şube envanteri','Şube Envanteri','Adres, iletişim, marka ve lokasyon bazlı tekil işletme kayıtları.'],brands:['Marka analizi','Marka Analizi','Aynı markanın farklı adreslerdeki noktalarını ayrı şubeler olarak say.'],prospects:['Franchise adayları','Franchise Adayları','Bağımsız adayları ve saha değerlendirme aşamalarını yönet.'],coverage:['17 ilçe taraması','Bursa ilçe tarama matrisi','İlk arama, kaynaklar, adaylar ve doğrulama durumu.'],live:['Google canlı görünüm','Google Maps canlı görünüm','Anlık konum, puan ve değerlendirme sayısı; kalıcı arşivden bağımsız.'],quality:['Veri kalitesi','Veri Kalitesi ve Doğrulama','Çelişkiler, eksik alanlar ve olası marka geçişleri.'],sources:['Veri kaynakları','Veri Kaynakları','Kaynakların izlenebilirliği ve arşiv politikası.']};E('crumb').textContent=names[t][0];E('pageTitle').textContent=names[t][1];E('pageSubtitle').textContent=names[t][2];if(t==='inventory')renderTable();if(t==='overview')requestAnimationFrame(renderMap);if(t==='prospects')renderProspects();if(t==='brands')renderBrands();if(t==='quality')renderQuality();if(t==='sources')renderSources();if(t==='coverage')renderCoverage();if(t==='live')syncLiveSelectors();window.scrollTo({top:0,behavior:'instant'})}
+function setFilter(k,v){filters[k]=v;page=1;setTab('inventory');renderTable()}
+function allKpis(){let a=competitors(),bs=uniq(a.map(r=>r.brand)),ds=uniq(a.map(r=>r.district));E('kpis').innerHTML=[
+['Toplam kayıt',records.length,'İlk tarama + araştırma kayıtları','▤'],
+['Listeli rakip noktası',a.length,'OtoTR ve teyit kuyruğu hariç','◎'],
+['Rakip marka',bs.length,'Listeli şubelerde','▥'],
+['Temsil edilen ilçe',ds.length+'/17','Tam kapsama anlamına gelmez','⌖'],
+['Place ID adayı',records.filter(r=>r.googlePlaceId).length,'Canlı teyit bekleyen profil kimlikleri','⌖']
+].map(x=>'<div class="kpi"><div class="label">'+x[0]+' <span class="symbol">'+x[3]+'</span></div><strong>'+x[1]+'</strong><small>'+x[2]+'</small></div>').join('')}
+function barHTML(items,max,attr){return items.map(([n,c])=>'<button class="barrow '+(!c?'zero':'')+'" data-filter="'+attr+'" data-value="'+esc(n)+'"><span>'+esc(n)+'</span><span class="bartrack"><i style="width:'+((c/max)*100)+'%"></i></span><b>'+c+'</b></button>').join('')}
+function renderOverview(){let a=competitors();let ds=countBy(a,r=>r.district);let dlist=sortCounts(Object.fromEntries(Object.keys(distCenters).map(d=>[d,ds[d]||0])));E('districtBars').innerHTML=barHTML(dlist.slice(0,10),Math.max(1,...dlist.map(x=>x[1])),'district')+'<button class="btn small" data-go="inventory">17 ilçeyi filtrele ›</button>';E('districtCount').textContent=Object.values(ds).filter(Boolean).length+' / 17';let b=sortCounts(countBy(a,r=>r.brand));E('brandBars').innerHTML=barHTML(b.slice(0,7),Math.max(1,...b.map(x=>x[1])),'brand');E('issuePreview').innerHTML=pending().slice(0,4).map(r=>'<div class="issue"><div><b>'+esc(label(r))+'</b><p>'+esc(r.status)+'</p></div><button class="detailbtn" data-id="'+esc(r.id)+'">Aç</button></div>').join('')||'<div class="empty">Bekleyen kayıt yok.</div>';requestAnimationFrame(renderMap)}
+function opts(arr,current,all='Tümü'){return '<option value="">'+esc(all)+'</option>'+arr.map(x=>'<option '+(current===x?'selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
+function renderFilters(){E('filterContainer').innerHTML='<div class="filters"><div class="searchwrap"><i>⌕</i><input class="field" id="search" placeholder="Firma, adres, şube veya telefon ara" value="'+esc(filters.search)+'"></div><select class="field" id="fDistrict">'+opts(uniq([...Object.keys(distCenters),...records.map(r=>r.district)]),filters.district,'Tüm ilçeler')+'</select><select class="field" id="fBrand">'+opts(uniq(records.map(r=>r.brand)),filters.brand,'Tüm markalar')+'</select><select class="field" id="fType">'+opts(kinds,filters.kind,'İşletme türü')+'</select><select class="field" id="fStatus">'+opts(statuses,filters.status,'Tüm durumlar')+'</select></div><div class="split filterhint"><span id="filterCount"></span><button class="btn small" id="clearFilters">Filtreleri temizle</button></div>';E('search').addEventListener('input',e=>{filters.search=e.target.value;page=1;renderTable(false)});[['fDistrict','district'],['fBrand','brand'],['fType','kind'],['fStatus','status']].forEach(([id,k])=>E(id).onchange=e=>{filters[k]=e.target.value;page=1;renderTable(false)});E('clearFilters').onclick=()=>{filters={search:'',district:'',brand:'',kind:'',status:''};page=1;renderTable()}}
+function filtered(){return records.filter(r=>(!filters.district||r.district===filters.district)&&(!filters.brand||r.brand===filters.brand)&&(!filters.kind||r.kind===filters.kind)&&(!filters.status||r.status===filters.status)&&(!filters.search||norm([r.brand,r.branch,r.id,r.district,r.address,r.phone,r.company].join(' ')).includes(norm(filters.search)))).sort((a,b)=>a.brand.localeCompare(b.brand,'tr')||a.branch.localeCompare(b.branch,'tr'))}
+function tableRows(arr){return arr.map(r=>'<tr><td><span class="branchname">'+esc(r.brand)+'</span><span class="sub">'+esc(r.branch)+' · '+esc(r.id)+'</span></td><td>'+esc(r.district)+'</td><td class="addr">'+(esc(r.address)||'<span class="sub">Adres bekleniyor</span>')+'</td><td class="phone">'+(esc(r.phone)||'—')+'</td><td>'+statusTag(r)+'</td><td><span class="tag '+(hasCoords(r)?'green':'gray')+'">'+(hasCoords(r)?'Kesin nokta':'Adres / ilçe')+'</span><br><small>'+esc(r.googlePlaceId?'Google ID adayı':'ID eşleştirilmedi')+'</small></td><td><button class="detailbtn" data-id="'+esc(r.id)+'">İncele ›</button></td></tr>').join('')}
+function renderTable(refreshFilters=true){if(refreshFilters)renderFilters();let rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/PAGE));page=Math.max(1,Math.min(page,pages));E('filterCount').textContent=rows.length+' eşleşen kayıt · '+rows.filter(listable).length+' listeli';E('tablewrap').innerHTML=rows.length?'<table class="table"><thead><tr><th>Marka / Şube / ID</th><th>İlçe</th><th>Açık adres</th><th>Telefon</th><th>Durum</th><th>Lokasyon / profil ID</th><th>İşlem</th></tr></thead><tbody>'+tableRows(rows.slice((page-1)*PAGE,page*PAGE))+'</tbody></table>':'<div class="empty">Bu filtrelerle eşleşen kayıt yok.</div>';E('tableSummary').textContent=rows.length?((page-1)*PAGE+1)+'–'+Math.min(page*PAGE,rows.length)+' / '+rows.length+' kayıt':'0 kayıt';E('pageLabel').textContent=page+' / '+pages;E('prevPage').disabled=page<=1;E('nextPage').disabled=page>=pages}
+function renderBrands(){let all=sortCounts(countBy(records,r=>r.brand));E('brandGrid').innerHTML=all.map(([b,c])=>{let a=records.filter(x=>x.brand===b),active=a.filter(listable).length;return '<button class="brandtile" data-filter="brand" data-value="'+esc(b)+'"><div class="split"><h3>'+esc(b)+'</h3><span class="tag">'+c+' kayıt</span></div><div class="number">'+active+'</div><p>Kaynakta listeli fiziksel şube · '+uniq(a.filter(listable).map(x=>x.district)).length+' ilçe</p><p>'+ (c-active)+' araştırma / diğer kayıt</p></button>'}).join('')}
+function renderProspects(){let a=records.filter(r=>r.kind!=="OtoTR"&&(r.kind.includes("Yerel")||r.kind.includes("Bağımsız")||r.franchise!=="Değerlendirilmedi"));E('prospectsPanel').innerHTML='<div class="panelhead"><div><h2>'+a.length+' aday ve yerel keşif</h2><p>Otomatik uygunluk puanı verilmedi.</p></div></div><div class="tablewrap"><table class="table"><thead><tr><th>Firma / Şube</th><th>İlçe</th><th>Adres</th><th>Durum</th><th>Franchise aşaması</th><th></th></tr></thead><tbody>'+a.map(r=>'<tr><td><strong>'+esc(label(r))+'</strong></td><td>'+esc(r.district)+'</td><td class="addr">'+esc(r.address)+'</td><td>'+statusTag(r)+'</td><td>'+esc(r.franchise)+'</td><td><button class="detailbtn" data-id="'+esc(r.id)+'">İncele ›</button></td></tr>').join('')+'</tbody></table></div>'}
+function renderQuality(){let size=records.length||1;let metric=(n,c,desc)=>'<div class="panel qualitybox"><h3>'+n+'</h3><p>'+desc+'</p><div class="split"><strong>'+c+' / '+records.length+'</strong><span class="tag">'+Math.round(c/size*100)+'%</span></div><div class="progress" style="margin-top:8px"><span style="width:'+c/size*100+'%"></span></div></div>';E('qualityCards').innerHTML=metric('Adres doluluğu',records.filter(r=>r.address).length,'Açık adres alanı boş olmayan kayıtlar.')+metric('Telefon doluluğu',records.filter(r=>r.phone).length,'Yayınlanmış işletme iletişim numarası.')+metric('Kaynak izlenebilirliği',records.filter(r=>safeURL(r.source)).length,'En az bir kaynak URL’si mevcut.')+metric('Kesin koordinat',records.filter(hasCoords).length,'Doğrulanmış ve kaynaklı enlem / boylam.');let a=pending();E('qualityList').innerHTML=a.map(r=>'<div class="issue"><div><b>'+esc(label(r))+'</b> '+statusTag(r)+'<p>'+esc(r.notes||'İlave kaynak veya saha doğrulaması gerekli.')+'</p></div><button class="detailbtn" data-id="'+esc(r.id)+'">İncele</button></div>').join('')||'<div class="empty">Bekleyen kayıt yok.</div>'}
+function renderSources(){const c=countBy(records,r=>r.source||'Belirtilmedi');E('sourceList').innerHTML=sortCounts(c).map(([url,n])=>'<div class="sourceitem"><div><a target="_blank" rel="noopener noreferrer" href="'+esc(safeURL(url)||'#')+'">'+esc(url)+'</a><br><small>Kaynaklı kayıt</small></div><span class="tag">'+n+' kayıt</span></div>').join('')}
+let mapCenter=[40.20,29.025],zoom=9,online=false,drag=null;const tileSize=256;
+function world(lat,lon,z){let s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180),scale=tileSize*2**z;return [(lon+180)/360*scale,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*scale]}
+function unworld(x,y,z){let s=tileSize*2**z,n=Math.PI-2*Math.PI*y/s;return [180/Math.PI*Math.atan(Math.sinh(n)),x/s*360-180]}
+let tileRenderToken=0;
+function renderMap(){if(tab!=='overview')return;const m=E('map'),w=m.clientWidth,h=m.clientHeight;if(!w||!h)return;const c=world(...mapCenter,zoom),left=c[0]-w/2,top=c[1]-h/2;E('tiles').replaceChildren();const token=++tileRenderToken;if(online){let fail=0,loaded=0;for(let x=Math.floor(left/256);x<=Math.floor((left+w)/256);x++)for(let y=Math.floor(top/256);y<=Math.floor((top+h)/256);y++){if(y<0||y>=2**zoom)continue;let im=new Image;im.className='tile';im.alt='';im.style.left=x*256-left+'px';im.style.top=y*256-top+'px';im.onload=()=>{if(token===tileRenderToken){loaded++;E('mapnote').textContent='İlçe kümeleri · kesin konum yeşil';}};im.onerror=()=>{if(token===tileRenderToken){fail++;im.remove();if(!loaded)E('mapnote').textContent='Harita altlığı erişilemedi · coğrafi gösterim aktif';}};im.src='https://tile.openstreetmap.org/'+zoom+'/'+((x+(2**zoom))%(2**zoom))+'/'+y+'.png';E('tiles').append(im)}E('mapattrib').innerHTML='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';E('mapnote').textContent='Harita altlığı yükleniyor…'}else{E('mapnote').textContent='Çevrimdışı coğrafi görünüm · ilçe kümeleri';E('mapattrib').textContent='İlçe merkezleri: Munnet / harita.org / HaritaMap'}
+let all=records.filter(listable),ds=countBy(all.filter(r=>!hasCoords(r)),r=>r.district);let points=Object.entries(ds).filter(([d])=>distCenters[d]).map(([d,n])=>({d,n,at:distCenters[d],exact:false}));all.filter(hasCoords).forEach(r=>points.push({d:label(r),n:1,at:[+r.lat,+r.lon],exact:true,id:r.id}));E('marks').innerHTML=points.map(p=>{let pt=world(...p.at,zoom),x=pt[0]-left,y=pt[1]-top;if(x<-25||x>w+25||y<-25||y>h+25)return '';let size=p.exact?20:Math.min(49,28+p.n*1.1);return '<button class="mapmark" style="left:'+x+'px;top:'+y+'px" '+(p.exact?'data-id="'+esc(p.id)+'"':'data-filter="district" data-value="'+esc(p.d)+'"')+' aria-label="'+esc(p.d)+' '+p.n+' kayıt"><span class="bubble '+(p.exact?'exact':'')+'" style="width:'+size+'px;height:'+size+'px">'+(p.exact?'✓':p.n)+'</span><span class="caption">'+esc(p.d)+'</span></button>'}).join('')}
+function setZoom(n){zoom=Math.max(7,Math.min(16,n));renderMap()}
+E('zoomIn').onclick=()=>setZoom(zoom+1);E('zoomOut').onclick=()=>setZoom(zoom-1);E('mapReset').onclick=()=>{zoom=9;mapCenter=[40.20,29.025];renderMap()};E('baseToggle').onclick=()=>{online=!online;E('baseToggle').textContent=online?'Harita altlığı kapat':'Harita altlığı aç';renderMap()};
+E('map').addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;drag={x:e.clientX,y:e.clientY,c:world(...mapCenter,zoom)};E('map').setPointerCapture(e.pointerId)});E('map').addEventListener('pointermove',e=>{if(!drag)return;mapCenter=unworld(drag.c[0]-(e.clientX-drag.x),drag.c[1]-(e.clientY-drag.y),zoom);renderMap()});E('map').addEventListener('pointerup',()=>drag=null);E('map').addEventListener('pointercancel',()=>drag=null);window.addEventListener('resize',()=>{if(tab==='overview')renderMap()})
+function detail(id){selected=records.find(r=>r.id===id);if(!selected)return;draft=null;const r=selected;E('drawerTag').textContent=r.id;E('drawerTitle').textContent=label(r);E('drawerSub').textContent=r.province+' / '+r.district+' · '+r.kind;E('drawerBody').innerHTML=statusTag(r)+' <span class="tag">'+esc(r.verification)+'</span><h3>İşletme bilgileri</h3><div class="keyvals"><div>Açık adres</div><div>'+esc(r.address||'Belirlenmedi')+'</div><div>Telefon</div><div>'+ (r.phone?'<a href="tel:'+esc(r.phone.replace(/[^0-9+]/g,''))+'">'+esc(r.phone)+'</a>':'Belirlenmedi')+'</div><div>İşletmeci / şirket</div><div>'+esc(r.company||'Doğrulanmadı')+'</div><div>Saatler</div><div>'+esc(r.hours||'Doğrulanmadı')+'</div><div>TSE belgesi</div><div>'+esc(r.certificate||'Doğrulanmadı')+'</div></div><h3>Konum ve dijital itibar</h3><div class="keyvals"><div>Koordinat</div><div>'+ (hasCoords(r)?esc(r.lat+', '+r.lon)+'<br><span class="sub">'+esc(r.coordinateSource)+'</span>':'Kesin koordinat henüz kaynaklı değil.')+'</div><div>Puan / yorum</div><div>'+ (r.rating!==null&&r.reviews!==null?esc(r.rating)+' / '+esc(r.reviews)+'<br><small>'+esc(r.ratingSource)+'</small>':'Kalıcı arşivde tutulmaz; aşağıdaki canlı profil butonuyla sorgulayın.')+'</div><div>Harita</div><div><a class="btn small" target="_blank" rel="noopener noreferrer" href="'+esc(mapURL(r))+'">Adresle haritada ara ↗</a></div></div><h3>Google profil kimliği</h3><div class="keyvals"><div>Place ID</div><div>'+esc(r.googlePlaceId||'Eşleştirilmedi')+'</div><div>Durum</div><div>'+esc(r.googleMatchStatus||'Eşleştirilmedi')+'</div></div><h3>Franchise ve veri doğrulama</h3><div class="keyvals"><div>Aşama</div><div>'+esc(r.franchise)+'</div><div>Saha ziyareti</div><div>'+esc(r.lastVisit||'Yok')+'</div><div>Kaynak tarihi</div><div>'+esc(r.sourceDate)+'</div><div>Ana kaynak</div><div><a href="'+esc(safeURL(r.source)||'#')+'" target="_blank" rel="noopener" style="color:#185c9a">'+esc(r.source||'Belirtilmedi')+' ↗</a></div>'+(r.source2?'<div>Ek kaynak</div><div><a href="'+esc(safeURL(r.source2)||'#')+'" target="_blank" rel="noopener" style="color:#185c9a">'+esc(r.source2)+' ↗</a></div>':'')+'</div>'+(r.notes?'<div class="inlinealert"><b>Doğrulama notu</b><br>'+esc(r.notes)+'</div>':'');E('drawerFoot').innerHTML='<button class="btn" id="liveRecord">Canlı Google profili</button>';E('liveRecord').onclick=()=>selectLiveRecord(r.id);openDrawer()}
+function openDrawer(){E('overlay').classList.add('show');E('closeDrawer').focus()}function closeDrawer(){E('overlay').classList.remove('show');selected=null;draft=null}
+E('closeDrawer').onclick=closeDrawer;E('overlay').onclick=e=>{if(e.target===E('overlay'))closeDrawer()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+function download(name,data,type){let url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const cols=["id", "brand", "branch", "province", "district", "address", "phone", "company", "kind", "status", "source", "source2", "site", "sourceDate", "lat", "lon", "coordinateSource", "rating", "reviews", "ratingSource", "certificate", "hours", "notes", "franchise", "lastVisit", "verification", "googlePlaceId", "googleMatchStatus", "googleMatchSource"];function csvcell(v){let s=String(v??'');if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+function exportCSV(rows){if(!inventoryLoaded||!allowExport)return;download('OtoTR_Bursa_Isletme_Envanteri_V2.csv','\ufeff'+cols.join(';')+'\n'+rows.map(r=>cols.map(k=>csvcell(r[k])).join(';')).join('\n'),'text/csv;charset=utf-8');toast(rows.length+' kayıt CSV olarak dışa aktarıldı.')}
+E('exportTop').onclick=()=>exportCSV(records);E('exportFiltered').onclick=()=>exportCSV(filtered());E('exportJson').onclick=()=>{if(!inventoryLoaded||!allowExport)return;download('OtoTR_Bursa_Isletme_Envanteri_V2.json',JSON.stringify({...BASE,records},null,2),'application/json');toast(records.length+' kayıt JSON olarak dışa aktarıldı.')};
+E('prevPage').onclick=()=>{page--;renderTable(false)};E('nextPage').onclick=()=>{page++;renderTable(false)};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-tab],[data-go],[data-filter],[data-id]');if(!a)return;if(a.dataset.tab)setTab(a.dataset.tab);else if(a.dataset.go)setTab(a.dataset.go);else if(a.dataset.filter)setFilter(a.dataset.filter,a.dataset.value);else if(a.dataset.id)detail(a.dataset.id)});
+function refresh(){allKpis();renderOverview();if(tab==='inventory')renderTable();if(tab==='brands')renderBrands();if(tab==='prospects')renderProspects();if(tab==='quality')renderQuality();if(tab==='sources')renderSources();if(tab==='coverage')renderCoverage();if(tab==='live')syncLiveSelectors()}
+function renderCoverage(){
+ const table=BASE.coverage.map(v=>{
+  const local=records.filter(r=>r.district===v.district), active=local.filter(r=>listable(r)&&r.kind!=="OtoTR");
+  const hold=local.filter(r=>!listable(r));
+  return '<tr><td><strong>'+esc(v.district)+'</strong><br><small>'+esc(v.searchDate||BASE.snapshot_date||'Durum bekleniyor')+'</small></td><td>'+active.length+'</td><td>'+hold.length+'</td><td>'+local.filter(r=>r.googlePlaceId).length+'</td><td><span class="tag '+(active.length?'green':'amber')+'">'+(active.length?'Kaynakta listeli rakip var':'Doğrulanmış rakip bulunamadı')+'</span><p class="sub">'+esc(v.notes)+'</p></td><td>'+v.sources.map((s,i)=>'<a href="'+esc(safeURL(s.url)||'#')+'" target="_blank" rel="noopener noreferrer">Kaynak '+(i+1)+'</a>').join(' · ')+'</td><td><button class="btn small" data-filter="district" data-value="'+esc(v.district)+'">Envanter</button> <button class="btn small" data-live-district="'+esc(v.district)+'">Canlı ara</button></td></tr>'
+ }).join('');
+ E('coverageTable').innerHTML='<table class="table"><thead><tr><th>İlçe</th><th>Listeli rakip</th><th>Teyit</th><th>Place ID adayı</th><th>Durum / bulgu</th><th>Kaynak</th><th>İşlem</th></tr></thead><tbody>'+table+'</tbody></table>';
+ E('termList').innerHTML=BASE.search_terms.map(t=>'<button class="btn small" data-live-term="'+esc(t)+'">'+esc(t)+'</button>').join('');
+}
+let gReady=false,gLoading=false,gMap=null,gPlaceClass=null,gMarkerClass=null,gMarkers=[],gResults=[],gBusy=false,gRequestToken=0,gSelectedRecord='';
+const G_FIELDS=['id','displayName','formattedAddress','location','rating','userRatingCount','googleMapsURI','businessStatus','nationalPhoneNumber','websiteURI'];
+function syncLiveSelectors(){
+ const oldRecord=E('gRecord').value||gSelectedRecord;
+ const oldD=E('gDistrict').value||'Nilüfer',oldT=E('gTerm').value||'oto ekspertiz';
+ E('gDistrict').innerHTML=Object.keys(distCenters).sort((a,b)=>a.localeCompare(b,'tr')).map(d=>'<option '+(d===oldD?'selected':'')+'>'+esc(d)+'</option>').join('');
+ E('gTerm').innerHTML=BASE.search_terms.map(t=>'<option '+(t===oldT?'selected':'')+'>'+esc(t)+'</option>').join('');
+ E('gRecord').innerHTML='<option value="">Şube seçin</option>'+[...records].sort((a,b)=>label(a).localeCompare(label(b),'tr')).map(r=>'<option value="'+esc(r.id)+'" '+(r.id===oldRecord?'selected':'')+'>'+esc(label(r)+' · '+r.district+(r.googlePlaceId?' · ID adayı':'') )+'</option>').join('');
+ if(oldRecord&&records.some(r=>r.id===oldRecord))E('gRecord').value=oldRecord;
+}
+function selectLiveRecord(id){
+ closeDrawer();setTab('live');gSelectedRecord=id;syncLiveSelectors();E('gRecord').value=id;const rec=records.find(r=>r.id===id);
+ if(rec)E('gDistrict').value=rec.district;E('gMessage').textContent='Şube seçildi. Önce Google bağlantısını kurun, ardından ID detayı veya arama kullanın.';
+}
+function gMsg(msg,state){E('gMessage').textContent=msg;if(state)E('gState').textContent=state;}
+function applyMapsConfig(raw){
+ mapsConfig=raw&&typeof raw==='object'?{browserKey:raw.browserKey,mapId:raw.mapId,placesConfigured:raw.placesConfigured===true,mapsConfigured:raw.mapsConfigured===true}:{};
+ E('gSetupStatus').textContent='Places API sunucusu: '+(mapsConfig.placesConfigured?'Yapılandırılmış':'Eksik')+' · Maps JavaScript / Map ID: '+(mapsConfig.mapsConfigured?'Yapılandırılmış':'Eksik')+'. Gerçek bağlantı yalnız canlı sorguyla doğrulanır.';
+}
+async function refreshMapsConfig(){
+ E('gRefreshConfig').disabled=true;
+ try{
+   const response=await erpFetch('/api/market-intelligence/inventory?province=Bursa');
+   if(!response.ok)throw Error('Yapılandırma okunamadı (HTTP '+response.status+').');
+   const raw=await response.json();applyMapsConfig(raw.maps);
+   gMsg(mapsConfig.placesConfigured&&mapsConfig.mapsConfigured?'Ayarlar güncel. Google bağlantısını başlatabilirsiniz.':'Eksik anahtarları yetkili sunucu yönetim ekranında yapılandırın.','Yapılandırma kontrolü');
+ }catch(e){gMsg(String(e?.message||'Yapılandırma okunamadı.'),'Yapılandırma hatası');}
+ finally{E('gRefreshConfig').disabled=false;}
+}
+function gEnableButtons(){for(let id of ['gSearch','gRecordSearch','gDetails'])E(id).disabled=!gReady||gBusy;E('gConnect').disabled=gLoading||gReady;}
+function gClearResults(){
+ ++gRequestToken;gBusy=false;gMarkers.forEach(m=>{m.map=null});gMarkers=[];gResults=[];E('gResults').replaceChildren();E('gResultCount').textContent='Sonuçlar temizlendi.';gEnableButtons();
+}
+function gScript(key){
+ return new Promise((resolve,reject)=>{
+  if(window.google?.maps?.importLibrary){resolve();return;}
+  const script=document.createElement('script'),timeout=setTimeout(()=>{script.remove();delete window.ototrGoogleLoaded;reject(Error('Google Maps yükleme zaman aşımı.'))},30000);
+  window.ototrGoogleLoaded=()=>{clearTimeout(timeout);delete window.ototrGoogleLoaded;resolve()};
+  window.gm_authFailure=()=>{clearTimeout(timeout);gReady=false;gLoading=false;gClearResults();gMsg('Google anahtarı, faturalandırma veya alan adı kısıtlaması başarısız.','Yetkilendirme hatası');reject(Error('Google Maps yetkilendirme hatası.'))};
+  script.async=true;script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&loading=async&language=tr&region=TR&callback=ototrGoogleLoaded';
+  script.onerror=()=>{clearTimeout(timeout);script.remove();delete window.ototrGoogleLoaded;reject(Error('Google Maps betiğine bağlanılamadı.'))};document.head.appendChild(script)
+ })
+}
+async function gConnect(){
+ if(gReady||gLoading)return;
+ const key=mapsConfig.browserKey||'', mapId=mapsConfig.mapId||''; if(!inventoryLoaded||!mapsConfig.placesConfigured||!mapsConfig.mapsConfigured||!mapId){gMsg('Canlı Google servisi için ERP sunucusunda ayrı Places anahtarı, kısıtlı harita anahtarı ve Map ID gerekli.','Yapılandırma bekleniyor');return;}
+ if(!key){gMsg('Google Cloud tarafından oluşturulan, alan adı ve API kısıtlaması uygulanmış web anahtarı gerekli.','Anahtar bekleniyor');return;}
+ if(!/^AIza[0-9A-Za-z_-]{15,}$/.test(key)){gMsg('Anahtar biçimi geçersiz görünüyor. Google Cloud web anahtarını kontrol edin.','Anahtar bekleniyor');return;}
+ // Do not persist the key or write it to any file. It is supplied only to Google for Maps SDK auth.
+ gLoading=true;gEnableButtons();gMsg('Google Maps ve Places yükleniyor…','Bağlanıyor');
+ try{
+   await gScript(key);
+   const [maps,markers]=await Promise.all([google.maps.importLibrary('maps'),google.maps.importLibrary('marker')]);
+   gMarkerClass=markers.AdvancedMarkerElement;
+   E('gMap').textContent='';E('gMap').style.display='block';
+   gMap=new maps.Map(E('gMap'),{center:{lat:40.20,lng:29.025},zoom:10,mapId,streetViewControl:false,mapTypeControl:false});
+   gReady=true;gMsg('Google Maps hazır. Puan ve konum yalnız sorgu sonrası gösterilir.','Bağlı');
+ }catch(e){gReady=false;gMsg('Bağlantı açılamadı. API etkinleştirme, faturalandırma, internet ve alan adı kısıtlarını kontrol edin. '+String(e?.message||e).slice(0,200),'Bağlantı hatası')}
+ finally{gLoading=false;gEnableButtons()}
+}
+function gQuery(){
+ const q=E('gQuery').value.trim();return q||[E('gTerm').value||'oto ekspertiz',E('gDistrict').value||'Bursa','Bursa Türkiye'].join(' ');
+}
+function gRecord(){return records.find(r=>r.id===E('gRecord').value)}
+function gRecordQuery(r){return [r.brand,r.branch,r.address,r.district,'Bursa Türkiye'].filter(Boolean).join(' ')}
+function gAddress(p){return p.formattedAddress||'—'}
+function gCoord(p){if(!p.location)return null;let a=typeof p.location.lat==='function'?p.location.lat():p.location.lat,b=typeof p.location.lng==='function'?p.location.lng():p.location.lng;return Number.isFinite(a)&&Number.isFinite(b)?[a,b]:null;}
+function gStatus(p){return ({OPERATIONAL:'Faaliyette',CLOSED_TEMPORARILY:'Geçici kapalı',CLOSED_PERMANENTLY:'Kalıcı kapalı'})[p.businessStatus]||'Bilinmiyor'}
+function gMapsUrl(p){return safeURL(p.googleMapsURI)||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.displayName||'Bursa')+'&query_place_id='+encodeURIComponent(p.id||''))}
+function gRender(places){
+ gMarkers.forEach(m=>m.map=null);gMarkers=[];const combined=new Map((E('gKeepResults').checked?gResults:[]).map(p=>[p.id,p]));for(const p of places.filter(p=>p?.id))combined.set(p.id,p);gResults=[...combined.values()].slice(0,100);
+ const bounds=new google.maps.LatLngBounds();
+ for(let i=0;i<gResults.length;i++){
+   const p=gResults[i],c=gCoord(p);
+   if(c&&gMap){const marker=new gMarkerClass({map:gMap,position:p.location,title:p.displayName||'İşletme'});gMarkers.push(marker);bounds.extend(p.location);marker.addListener('click',()=>document.getElementById('g-row-'+i)?.scrollIntoView({block:'nearest'}))}
+ }
+ if(gMarkers.length===1){gMap.setCenter(gResults.find(p=>gCoord(p)).location);gMap.setZoom(16)}
+ else if(gMarkers.length>1)gMap.fitBounds(bounds);
+ const result=gResults.map((p,i)=>{
+  const c=gCoord(p), rate=typeof p.rating==='number'?p.rating.toFixed(1):'—', count=Number.isFinite(p.userRatingCount)?p.userRatingCount.toLocaleString('tr-TR'):'—';
+  const linked=records.find(r=>r.googlePlaceId===p.id);
+  const attributions=(Array.isArray(p.attributions)?p.attributions:[]).map(a=>{const url=safeURL(a.providerUri);return url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(a.provider||'Kaynak')+'</a>':esc(a.provider||'');}).filter(Boolean).join(' · ');
+  return '<tr id="g-row-'+i+'"><td><strong>'+esc(p.displayName||'İsimsiz')+'</strong><br><small>'+esc(linked?'ID adayı: '+label(linked):'Yerel envanterle ilişkisiz')+'</small>'+(attributions?'<br><small>'+attributions+'</small>':'')+'</td><td>'+esc(gAddress(p))+'</td><td><strong>'+esc(rate)+'</strong></td><td>'+esc(count)+'</td><td>'+esc(c?c[0].toFixed(6)+', '+c[1].toFixed(6):'—')+'</td><td>'+esc(p.nationalPhoneNumber||'—')+'<br>'+esc(gStatus(p))+'</td><td><a target="_blank" rel="noopener noreferrer" href="'+esc(gMapsUrl(p))+'">Google Haritalar ↗</a><br></td></tr>';
+ }).join('');
+ E('gResults').innerHTML='<div class="panelbody"><strong>Google Maps · canlı sorgu sonucu</strong><p class="sub">Fiziksel adres, kategori ve marka teyidi gerekir. Bu sonuçlar CSV/JSON, kalıcı koordinat katmanı veya puan geçmişine yazılmaz.</p></div>'+(result?'<table class="table"><thead><tr><th>Google profili</th><th>Adres</th><th>Puan</th><th>Değerlendirme adedi</th><th>Google konumu</th><th>Telefon / durum</th><th>İşlem</th></tr></thead><tbody>'+result+'</tbody></table>':'<div class="empty">Bu sorguda sonuç dönmedi; bu durum bölgede hiç işletme olmadığı anlamına gelmez.</div>');
+ E('gResultCount').textContent=gResults.length+' Google profili · '+new Date().toLocaleString('tr-TR');
+}
+async function gRun(mode){
+ if(!gReady||gBusy)return;
+ const r=gRecord();
+ if((mode==='record'||mode==='details')&&!r){gMsg('Önce mevcut envanter şubesini seçin.');return;}
+ if(mode==='details'&&!r.googlePlaceId){gMsg('Bu şubeye ID bağlanmamış; önce seçili şubeyi arayın.');return;}
+ if(!E('gKeepResults').checked)gClearResults();const token=++gRequestToken;gBusy=true;gEnableButtons();gMsg('Google Places sorgusu sürüyor…');
+ try{
+   let result;
+   {
+     const endpoint='/api/market-intelligence/google';
+     const url=mode==='details'?endpoint+'/place/'+encodeURIComponent(r.googlePlaceId):endpoint+'/search';
+     const cfg={method:mode==='details'?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}};
+     if(mode!=='details'){cfg.headers['Content-Type']='application/json';cfg.body=JSON.stringify({query:mode==='record'?gRecordQuery(r):gQuery(),district:mode==='record'?r.district:E('gDistrict').value});}
+     const resp=await erpFetch(url,cfg);
+     if(resp.status===429)throw Error('Canlı sorgu kotası doldu. Daha sonra yeniden deneyin.');
+     if(!resp.ok)throw Error('ERP API HTTP '+resp.status+'; oturum, yetki veya Places konfigürasyonu kontrol edilmeli.');
+     const raw=await resp.json();
+     const plist=mode==='details'?[raw]:(raw.places||[]);
+     result=plist.map(p=>({id:p.id,displayName:p.displayName?.text,formattedAddress:p.formattedAddress,location:p.location?{lat:p.location.latitude,lng:p.location.longitude}:null,rating:p.rating,userRatingCount:p.userRatingCount,googleMapsURI:p.googleMapsUri,businessStatus:p.businessStatus,nationalPhoneNumber:p.nationalPhoneNumber,websiteURI:p.websiteUri,attributions:Array.isArray(p.attributions)?p.attributions:[]}))
+   }
+   if(token!==gRequestToken)return;
+   gRender(result);gMsg('Canlı sorgu tamamlandı. Şube adreslerini manuel karşılaştırın; en fazla 100 görünür profil, aynı Place ID tek pin.','Bağlı');
+ }catch(e){if(token===gRequestToken)gMsg('Sorgu başarısız. Anahtar, API yetkisi ve kota durumunu kontrol edin. '+String(e?.message||e).slice(0,200),'Sorgu hatası')}
+ finally{if(token===gRequestToken){gBusy=false;gEnableButtons()}}
+}
+function gAttach(){gMsg('Place ID ilişkilendirme yetkili ERP düzenleme akışında yapılır.');}
+E('gConnect').onclick=gConnect;E('gRefreshConfig').onclick=refreshMapsConfig;E('gSearch').onclick=()=>gRun('search');E('gRecordSearch').onclick=()=>gRun('record');E('gDetails').onclick=()=>gRun('details');E('gClear').onclick=gClearResults;E('gExternal').onclick=()=>{const r=gRecord();let q=r?gRecordQuery(r):gQuery();const id=r?.googlePlaceId?'&query_place_id='+encodeURIComponent(r.googlePlaceId):'';window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)+id,'_blank','noopener,noreferrer')};E('gRecord').onchange=()=>{gSelectedRecord=E('gRecord').value};gEnableButtons();
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-live-district],[data-live-term],[data-g-link]');
+ if(!a)return;
+ if(a.hasAttribute('data-live-district')){setTab('live');E('gDistrict').value=a.dataset.liveDistrict;E('gQuery').value='';E('gRecord').value=''}
+ else if(a.hasAttribute('data-live-term')){setTab('live');E('gTerm').value=a.dataset.liveTerm;E('gQuery').value='';E('gRecord').value=''}
+ else if(a.hasAttribute('data-g-link'))gAttach(Number(a.dataset.gLink))
+});
+
+async function erpFetch(path,opts={}){
+ const headers=new Headers(opts.headers||{});headers.set('Accept','application/json');
+ // Same-origin ERP parent only. Public HTML never includes a static inventory or secret.
+ // The publish-time gate is a deferred module; wait for the ERP auth provider
+ // instead of failing immediately on a direct link or a freshly opened iframe.
+ let session=null;
+ for(let attempt=0;attempt<24&&!session?.access_token;attempt++){
+   for(const host of [window,window.parent]){
+     try{
+       const getSession=host.OTOTRGetERPAuthSession;
+       if(typeof getSession==='function')session=await getSession.call(host);
+       if(session?.access_token)break;
+     }catch{/* allow the shared gate to finish */}
+   }
+   if(!session?.access_token)await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ if(!session?.access_token)throw Error('ERP oturumu doğrulanamadı. Merkez ERP hesabınızla giriş yapın ve yeniden deneyin.');
+ headers.set('Authorization','Bearer '+session.access_token);
+ const base='https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/market-intelligence';
+ const prefix='/api/market-intelligence';
+ if(!path.startsWith(prefix+'/'))throw Error('Geçersiz ERP bağlantısı.');
+ return fetch(base+path.slice(prefix.length),{...opts,headers,credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+}
+async function loadInventory(){
+ E('erpGateMessage').textContent='ERP envanteri yükleniyor…';E('erpGate').hidden=false;E('erpMain').hidden=true;inventoryLoaded=false;allowExport=false;
+ if(location.protocol==='file:'){E('erpGateMessage').textContent='Bu modül ERP sunucusu içinde açılır. Yerel HTML dosyası veri içermez.';return;}
+ try{
+   const response=await erpFetch('/api/market-intelligence/inventory?province=Bursa');
+   if(response.status===401)throw Error('ERP oturumu geçersiz veya süresi dolmuş. Merkez ERP oturumunuzu yenileyip tekrar deneyin.');
+   if(response.status===403)throw Error('Pazar İstihbaratı için bu ERP hesabına modül erişimi tanımlanmamış. Yetkili ERP yöneticisine başvurun. (403)');
+   if(response.status===404||response.status===503)throw Error('Pazar envanteri henüz sunucuda hazır değil. ERP yöneticisine başvurun.');
+   if(!response.ok)throw Error('ERP envanteri okunamadı (HTTP '+response.status+').');
+   const raw=await response.json();
+   if(!Array.isArray(raw.records)||!Array.isArray(raw.coverage))throw Error('Envanter API veri biçimi beklenen sözleşmeye uymuyor.');
+   const valid=new Set();
+   records=raw.records.map(item=>{
+     if(!item||typeof item.id!=='string'||!item.id||valid.has(item.id)||typeof item.brand!=='string'||typeof item.branch!=='string')throw Error('Geçersiz veya mükerrer kayıt kimliği.');
+     valid.add(item.id);const rec=Object.fromEntries(cols.map(k=>[k,item[k]??'']));
+     rec.lat=item.lat==null||item.lat===''?null:Number(item.lat);rec.lon=item.lon==null||item.lon===''?null:Number(item.lon);
+     if(!rec.coordinateSource||/google|maps\.app\.goo|goo\.gl/i.test(rec.coordinateSource)){rec.lat=null;rec.lon=null;rec.coordinateSource='';}
+     rec.rating=null;rec.reviews=null;rec.ratingSource='';return rec;
+   });
+   BASE.coverage=Object.keys(distCenters).map(d=>{const v=raw.coverage.find(x=>x?.district===d);return v?{...v,sources:Array.isArray(v.sources)?v.sources:[]}:{district:d,notes:'Tarama kaydı yok.',sources:[]};});
+   BASE.snapshot_date=typeof raw.snapshot_date==='string'?raw.snapshot_date:'';
+   applyMapsConfig(raw.maps);
+   allowExport=raw.permissions?.export===true;inventoryLoaded=true;
+   for(const id of ['exportTop','exportJson','exportFiltered'])E(id).hidden=!allowExport;
+   E('snapshotLabel').textContent=BASE.snapshot_date?'Arşiv · '+BASE.snapshot_date:'ERP arşivi';
+   E('erpGate').hidden=true;E('erpMain').hidden=false;refresh();setTab('overview');
+ }catch(e){records=[];mapsConfig={};inventoryLoaded=false;E('erpMain').hidden=true;E('erpGate').hidden=false;E('erpGateMessage').textContent=String(e?.message||'Veri yüklenemedi.');}
+}
+E('erpRetry').onclick=()=>loadInventory();
+window.addEventListener('pagehide',()=>{records=[];mapsConfig={};inventoryLoaded=false;gClearResults();E('erpMain').hidden=true;});
+window.addEventListener('pageshow',e=>{if(e.persisted)loadInventory();});
+loadInventory();
+
+</script>
+</body></html>
+
