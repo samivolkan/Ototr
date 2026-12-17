@@ -1,0 +1,12 @@
+{
+  "name": "OTOTR Yorum Yönetimi",
+  "short_name": "OTOTR Yorumlar",
+  "description": "OTOTR Google yorumlarını mobilde güvenli şekilde inceleme ve yönetme ekranı.",
+  "lang": "tr-TR",
+  "start_url": "./index.html#google-reviews",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7faff",
+  "theme_color": "#0f1420",
+  "icons": [{"src":"ajan-ofisi/assets/review-agent-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

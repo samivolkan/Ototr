@@ -8,12 +8,12 @@ const src=stripTypeScriptTypes((await readFile(new URL('../supabase/functions/_s
 const context=vm.createContext({crypto:webcrypto,TextEncoder,Date,Set});vm.runInContext(src,context);
 const token='a'.repeat(64),digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
 function fixture(options={}) {
- const state={branch_id:'branch-google-nilufer',enabled:true,token_digest:digest,...options.state};
+ const state={branch_id:options.branchId||'branch-google-nilufer',enabled:true,token_digest:digest,...options.state};
  const writes=[],published=[],prepared=[];let claimed=false;
  const rows=options.reviews||[{reviewId:'safe'},{reviewId:'risk'},{reviewId:'done',reviewReply:{comment:'Existing'}}];
  const queue=options.queue||[{id:'safe',review_id:'safe'},{id:'risk',review_id:'risk'},{id:'done',review_id:'done'}];
- const db={rpc:async()=>{if(claimed||options.locked)return {data:[]};claimed=true;return {data:[state]};},from(table){let values=null;const query={select(){return this},eq(){return this},order(){return this},limit(){return this},maybeSingle(){return this},insert(v){values=v;return this},update(v){values=v;return this},then(resolve){if(values)writes.push({table,values});return Promise.resolve({data:values|| (table==='google_review_automation'?state:queue),error:null}).then(resolve)}};return query;}};
- const deps={connection:async()=>({connection:{},user:{id:'owner'}}),lifecycle:async()=>{if(options.paused)throw new Error('paused')},sync:async()=>options.sync||({branches:[{branch_id:'branch-google-nilufer',pagination_complete:true,reviews:rows}]}),find:async(r)=>options.items?.[r.reviewId] ?? (options.existing?{status:'draft_failed'}:null),prepare:async(u,c,r,b,t,replacement)=>{prepared.push(replacement ? replacement.id+':'+r.reviewId : r.reviewId);return {item:{status:'approval_pending'}}},safe:async(item)=>{if(item.id==='risk')throw Object.assign(new Error('human'),{status:409})},publish:async(u,item)=>{published.push(item.id);return {item:{status:'published'}}}};
+ const db={rpc:async()=>{if(claimed||options.locked)return {data:[]};claimed=true;return {data:[state]};},from(table){let values=null;const query={select(){return this},eq(){return this},order(){return this},limit(){return this},maybeSingle(){return this},insert(v){values=v;return this},update(v){values=v;return this},then(resolve){if(values)writes.push({table,values});return Promise.resolve({data:values|| (table==='google_review_automation'?state:table==='google_review_branch_reply_settings'?{auto_reply_enabled:options.autoEnabled!==false}:queue),error:null}).then(resolve)}};return query;}};
+ const deps={connection:async()=>({connection:{},user:{id:'owner'}}),lifecycle:async()=>{if(options.paused)throw new Error('paused')},sync:async()=>options.sync||({branches:[{branch_id:options.branchId||'branch-google-nilufer',pagination_complete:true,reviews:rows}]}),find:async(r)=>options.items?.[r.reviewId] ?? (options.existing?{status:'draft_failed'}:null),prepare:async(u,c,r,b,t,replacement)=>{prepared.push(replacement ? replacement.id+':'+r.reviewId : r.reviewId);return {item:{status:'approval_pending'}}},safe:async(item)=>{if(item.id==='risk')throw Object.assign(new Error('human'),{status:409})},publish:async(u,item)=>{published.push(item.id);return {item:{status:'published'}}}};
  return {state,db,deps,writes,published,prepared};
 }
 test('worker rejects missing, forged and disabled credentials before doing any work',async()=>{
@@ -61,4 +61,16 @@ test('an edited draft only replaces the same Google reply for the same comment v
   await context.runAutomation(f.db,token,f.deps);
   assert.deepEqual(f.published,expected);
  }
+});
+
+test('disabled branch still syncs but does not generate or publish',async()=>{
+ const f=fixture({autoEnabled:false});const r=await context.runAutomation(f.db,token,f.deps);
+ assert.equal(r.status,'succeeded');assert.equal(r.reviewed,3);
+ assert.deepEqual(f.prepared,[]);assert.deepEqual(f.published,[]);
+});
+test('custom branch uses its own lease and settings',async()=>{
+ const branch='branch-custom-example123';const f=fixture({branchId:branch,autoEnabled:false});
+ const r=await context.runAutomation(f.db,token,f.deps,branch);
+ assert.equal(r.status,'succeeded');assert.equal(r.published,0);
+ assert.equal(f.writes.find(w=>w.table==='google_review_automation_runs').values.branch_id,branch);
 });

@@ -16,6 +16,8 @@
   </style>
   <link rel="canonical" href="https://samivolkan.github.io/Ototr/index.html#google-reviews">
   <link rel="icon" type="image/svg+xml" href="docs/ototr-favicon.svg">
+  <link rel="apple-touch-icon" href="ajan-ofisi/assets/review-agent-mark.svg">
+  <link rel="manifest" href="ototr-reviews.webmanifest">
   <link rel="stylesheet" href="assets/ototr-ai-assistant.css?v=2">
   <link rel="stylesheet" href="assets/erp-arge-center.css?v=20261113-3">
   <link rel="stylesheet" href="assets/github-deneme.css?v=20261216-1">
@@ -1564,12 +1566,45 @@
   </style>
   <style>
     body:has(#page-google-reviews.active) .side,body:has(#page-google-reviews.active) .top,body:has(#page-google-reviews.active)>.app>.main>.wrap>.hero{display:none!important}body:has(#page-google-reviews.active)>.app{display:block!important}body:has(#page-google-reviews.active)>.app>.main{margin:0!important;width:100%!important;min-height:100vh;background:#f7faff!important}body:has(#page-google-reviews.active)>.app>.main>.wrap{padding:0!important;max-width:none!important}body:has(#page-google-reviews.active) #pages{width:100%!important}
+    @media(max-width:768px){html,body{max-width:100%;overflow-x:hidden}#page-google-reviews{min-width:0!important}#page-google-reviews .google-management-frame{width:100%;min-width:0;height:100dvh;min-height:680px}body:has(#page-google-reviews.active)>.app>.main{min-width:0!important}}
+    #ototr-review-install{display:none;position:fixed;left:12px;right:12px;bottom:14px;z-index:10050;align-items:center;gap:10px;padding:11px 12px;border:1px solid #c8dcff;border-radius:12px;background:#10203c;color:#fff;box-shadow:0 14px 34px rgba(15,31,58,.28);font:600 12px/1.35 Inter,system-ui,sans-serif}
+    #ototr-review-install .install-copy{flex:1;min-width:0}#ototr-review-install b{display:block;font-size:12px}#ototr-review-install span{display:block;color:#cbd5e1;font-size:11px;margin-top:2px}#ototr-review-install button{border:0;border-radius:8px;padding:8px 10px;background:#fff;color:#10203c;font-weight:800;white-space:nowrap}#ototr-review-install button[data-dismiss]{background:transparent;color:#cbd5e1;padding:6px}
+    @media(min-width:769px){#ototr-review-install{left:auto;max-width:390px}}
   </style>
 <style>.seo-mobile-launch{display:none}@media(max-width:760px){.seo-mobile-launch{display:flex;margin:0 0 8px}.seo-mobile-launch a{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;padding:8px 12px;border-radius:8px;background:#6353cb;color:white;font-size:14px;font-weight:600;text-decoration:none}#page-seo-visibility iframe{height:calc(100dvh - 150px)!important;min-height:400px!important}}</style>
+<style>
+.nav .unused-nav-group,.nav .unused-nav-items{display:grid}
+.nav .unused-nav-items{padding-left:10px;border-left:1px solid rgba(255,255,255,.12);margin-left:10px}
+.nav .unused-nav-items[hidden]{display:none!important}
+.nav .unused-nav-toggle{color:#a9b3c3;font-weight:700}
+.nav .unused-nav-chevron{margin-left:auto;transition:transform .15s ease}
+.nav .unused-nav-toggle[aria-expanded="true"] .unused-nav-chevron{transform:rotate(180deg)}
+@media(max-width:1100px){
+  .nav .unused-nav-group,.nav .unused-nav-items{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+  .nav .unused-nav-items{margin:0;padding:0;border:0}
+}
+</style>
 </head>
 <body>
+  <div id="ototr-review-install" role="status" aria-live="polite">
+    <div class="install-copy"><b>OTOTR Yorumlar</b><span>Telefonuna uygulama gibi ekleyip hızlı açabilirsin.</span></div>
+    <button type="button" data-install>Telefona ekle</button><button type="button" data-dismiss aria-label="Kapat">×</button>
+  </div>
   <script>
     if(window.__OTOTR_DEALER_STANDALONE__) document.body.classList.add('dealer-standalone');
+  </script>
+  <script>
+    (() => {
+      const isReview = () => location.hash === '#google-reviews';
+      const banner = document.getElementById('ototr-review-install');
+      let deferred;
+      const show = () => { if (banner && isReview() && !window.matchMedia('(display-mode: standalone)').matches && !sessionStorage.getItem('ototr-review-install-dismissed')) banner.style.display = 'flex'; };
+      window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); deferred = event; show(); });
+      banner?.querySelector('[data-install]')?.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; banner.style.display = 'none'; });
+      banner?.querySelector('[data-dismiss]')?.addEventListener('click', () => { sessionStorage.setItem('ototr-review-install-dismissed', '1'); banner.style.display = 'none'; });
+      window.addEventListener('hashchange', () => { if (isReview()) show(); else if (banner) banner.style.display = 'none'; });
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./ototr-reviews-sw.js', { scope: './' }).catch(() => {});
+    })();
   </script>
   <div class="app">
     <aside class="side">

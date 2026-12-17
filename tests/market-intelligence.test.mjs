@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {createHandler,sanitizeSnapshot} from '../supabase/functions/market-intelligence/handler.mjs';
+const fixture={snapshot_date:'2026-01-01',records:[{id:'TEST-01',brand:'Sentetik Marka',branch:'Test A',province:'Bursa',district:'Nilüfer',status:'Kaynakta listeli',kind:'Zincir',googlePlaceId:'TEST_PLACE_ID_01',rating:4.9,reviews:123,coordinateSource:'Google',lat:40,lon:29},{id:'TEST-02',brand:'Sentetik Marka',branch:'Test B',province:'Bursa',district:'Osmangazi',status:'Kaynakta listeli',kind:'Zincir'}],coverage:[{district:'Nilüfer',notes:'Test fixture',sources:[]}]};
+let role='CEO',active=true,quota=true,googleCalls=0,token='test-token',branch=null,missing=false,marketRead=false,browserKey='';
+const googleResult={id:'TEST_PLACE_ID_01',displayName:{text:'Sentetik Google profili'},formattedAddress:'SENTETIK GOOGLE ADRESI',location:{latitude:40.12345,longitude:29.12345},rating:4.7,userRatingCount:321,attributions:[{provider:'Sentetik kaynak',providerUri:'https://example.com/'}]};
+const handler=createHandler({origins:['https://erp.example'],authenticate:async t=>t===token?'fixture-user':null,actor:async()=>({role,is_active:active,branch_id:branch,market_read:marketRead}),snapshot:async()=>missing?null:fixture,consume:async()=>quota,env:n=>n==='MARKET_PLACES_SERVER_KEY'?'fixture-secret':n==='MARKET_MAPS_BROWSER_KEY'?browserKey:'',googleFetch:async(url,opts)=>{googleCalls++;assert.equal(opts.headers['X-Goog-Api-Key'],'fixture-secret');assert.match(opts.headers['X-Goog-FieldMask'],/rating/);return new Response(JSON.stringify(url.endsWith('searchText')?{places:[googleResult]}:googleResult))}});
+const req=(path,opts={})=>handler(new Request('https://api.example/functions/v1/market-intelligence/'+path,{...opts,headers:{origin:'https://erp.example',authorization:'Bearer test-token',...opts.headers}}));
+assert.equal((await req('inventory?province=Bursa',{headers:{authorization:''}})).status,401);
+assert.equal((await req('inventory?province=Bursa',{headers:{origin:'https://bad.example'}})).status,403);
+role='BRANCH_MANAGER';assert.equal((await req('inventory?province=Bursa')).status,403);
+role='OPERATIONS';branch='branch-test';assert.equal((await req('inventory?province=Bursa')).status,403);
+marketRead=true;let granted=await req('inventory?province=Bursa');assert.equal(granted.status,200);assert.equal((await granted.json()).permissions.export,false);
+active=false;assert.equal((await req('inventory?province=Bursa')).status,403);active=true;marketRead=false;
+role='FRANCHISE_SALES';branch='branch-test';assert.equal((await req('inventory?province=Bursa')).status,403);
+branch=null;let res=await req('inventory?province=Bursa');assert.equal(res.status,200);assert.match(res.headers.get('cache-control'),/no-store/);let archived=await res.json();assert.equal(archived.records.length,2);assert.equal(archived.permissions.export,false);assert.equal(archived.records[0].lat,null);assert(!('rating' in archived.records[0]));assert(!JSON.stringify(archived).includes('fixture-secret'));assert.equal(archived.maps.placesConfigured,true);assert.equal(archived.maps.mapsConfigured,false);
+role='CEO';active=false;assert.equal((await req('inventory?province=Bursa')).status,403);active=true;
+missing=true;assert.equal((await req('inventory?province=Bursa')).status,503);missing=false;
+const search=()=>req('google/search',{method:'POST',body:JSON.stringify({query:'oto ekspertiz',district:'Nilüfer'})});
+browserKey='fixture-secret';assert.equal((await search()).status,503);browserKey='';
+quota=false;assert.equal((await search()).status,429);assert.equal(googleCalls,0);quota=true;
+assert.equal((await req('google/place/UNKNOWN_PLACE_01')).status,404);assert.equal(googleCalls,0);
+res=await search();assert.equal(res.status,200);assert.equal((await res.json()).places[0].userRatingCount,321);
+res=await req('google/place/TEST_PLACE_ID_01');assert.equal(res.status,200);assert.equal((await res.json()).rating,4.7);assert.equal(googleCalls,2);
+assert.equal(sanitizeSnapshot(fixture).records[0].lat,null);
+assert.throws(()=>sanitizeSnapshot({...fixture,records:[fixture.records[0],fixture.records[0]]}));
+const html=readFileSync(new URL('../market-intelligence/bursa.html',import.meta.url),'utf8');
+assert(!html.includes('TEST-01'));assert(!html.includes('BUR-0001'));assert(!html.includes('localStorage.setItem'));
+const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const nodes=new Map();function el(id){if(!nodes.has(id))nodes.set(id,{id,clientWidth:900,clientHeight:450,innerHTML:'',textContent:'',value:'',style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},addEventListener(){},replaceChildren(){this.innerHTML=''},append(){},focus(){},scrollIntoView(){},setPointerCapture(){},click(){}});return nodes.get(id)}
+const requests=[];const w={scrollTo(){},addEventListener(){},open(){}};w.parent=w;setTimeout(()=>{w.OTOTRGetERPAuthSession=async()=>({access_token:'test-token'});},25);
+const ctx={document:{getElementById:el,querySelectorAll(){return []},addEventListener(){},createElement:()=>el('link')},window:w,location:{protocol:'https:'},requestAnimationFrame:fn=>fn(),setTimeout,clearTimeout,URL,Blob,Headers,AbortSignal,structuredClone,confirm:()=>true,alert(){},console,assert,fetch:async(url,cfg)=>{requests.push([url,cfg]);return new Response(JSON.stringify(archived))}};
+vm.createContext(ctx);vm.runInContext(js,ctx);await new Promise(r=>setTimeout(r,320));
+vm.runInContext("assert.equal(inventoryLoaded,true);assert.equal(records.length,2);assert.equal(competitors().length,2);assert.equal(E('exportTop').hidden,true);setTab('coverage');assert.equal((E('coverageTable').innerHTML.match(/data-live-district=/g)||[]).length,17);setFilter('brand','Sentetik Marka');assert.equal(filtered().length,2);detail(filtered()[0].id);assert(E('drawerBody').innerHTML.includes('Place ID'));",ctx);
+assert.equal(requests[0][0],'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/market-intelligence/inventory?province=Bursa');assert.equal(requests[0][1].headers.get('Authorization'),'Bearer test-token');
+vm.runInContext(`assert(E('gSetupStatus').textContent.includes('Maps JavaScript / Map ID: Eksik'));`,ctx);
+// Multiple manual live queries may share the active map; duplicate IDs never duplicate pins.
+class Marker{constructor(o){Object.assign(this,o)}addListener(){}};class Bounds{extend(){}};
+ctx.google={maps:{LatLngBounds:Bounds}};ctx.mapMock={setCenter(){},setZoom(){},fitBounds(){}};ctx.markerMock=Marker;
+vm.runInContext(`gMap=mapMock;gMarkerClass=markerMock;E('gKeepResults').checked=true;gRender([{id:'P1',displayName:'A',location:{lat:40.1,lng:29.1},rating:4.2,userRatingCount:2}]);gRender([{id:'P1',displayName:'A',location:{lat:40.1,lng:29.1},rating:4.3,userRatingCount:3},{id:'P2',displayName:'B',location:{lat:40.2,lng:29.2}}]);assert.equal(gResults.length,2);assert.equal(gResults[0].rating,4.3);gClearResults();assert.equal(gResults.length,0);`,ctx);
+console.log('PASS: authorization/roles/origin, no-store, snapshot sanitization, quota, Google mock, 17 districts, duplicate-brand distinction, no real inventory in HTML');
+
