@@ -9,6 +9,7 @@ import { A, KEY } from './actions.js';
 
 export let gPending = 0;
 document.addEventListener('keydown', e => {
+  if(document.querySelector('.task2-login-form'))return;
   const mod = e.metaKey || e.ctrlKey;
   const t = e.target;
   const typing = t.matches?.('input, textarea, select, [contenteditable="true"]');

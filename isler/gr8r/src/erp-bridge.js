@@ -8,6 +8,9 @@ import { S, _saveT } from './core/store.js';
 import { isMemberDemo } from './data/member-demo.js';
 import { sanitizeHtml } from './core/utils.js';
 import { mergeWorkspaceEdits } from './features/workspace-merge.mjs';
+import { taskWriteConfirmed } from './features/task-write-proof.mjs';
+import {useErpTaskStages} from './features/operations-context.mjs';
+import { lockVault } from './features/local-vault.js';
 
 const cfg = window.OTOTR_SUPABASE_CONFIG;
 const client = isMemberDemo ? null : createClient(cfg.url, cfg.publishableKey);
@@ -32,14 +35,19 @@ function freshWorkspace(identity, users) {
 }
 
 async function request(method, body, resource = 'workspace') {
+  if(resource==='workspace') S.ui.workspaceHealth={...(S.ui.workspaceHealth||{}),state:'loading',error:''};
+  try {
   const active = await client.auth.getSession();
-  session = active.data.session || session;
-  if (!session?.access_token) throw new Error('ERP oturumu bulunamadı. ERP’ye yeniden giriş yapın.');
+  if(active.error)throw active.error;
+  session = active.data.session;
+  if (!session?.access_token) {const error=new Error('ERP oturumu bulunamadı. ERP’ye yeniden giriş yapın.');error.status=401;throw error;}
   const target = `${endpoint}/${resource}`;
   const response = await fetch(target, { method, credentials: 'omit', cache: 'no-store', headers: { Authorization: `Bearer ${session.access_token}`, apikey: cfg.publishableKey, 'Content-Type': 'application/json', 'X-Kokpit-Request': '1' }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(20000) });
   const result = await response.json();
-  if (!response.ok) { const error = new Error(result.error || 'Görev alanı kaydedilemedi.'); error.status = response.status; throw error; }
+  if (!response.ok) { const error = new Error(result.error || 'Görev alanı kaydedilemedi.'); error.status = response.status; if(resource==='workspace')S.ui.workspaceHealth={...(S.ui.workspaceHealth||{}),state:'error',error:error.message};throw error; }
+  if(resource==='workspace')S.ui.workspaceHealth={state:'ready',at:Date.now(),error:''};
   return result;
+  } catch(error) {if(resource==='workspace')S.ui.workspaceHealth={...(S.ui.workspaceHealth||{}),state:'error',error:error.message};throw error;}
 }
 
 function importLegacyTasks(rows, identity, users) {
@@ -96,6 +104,7 @@ export async function startWorkspace() {
   session = await requireSession(client);
   if (!session) return { authenticated: false };
   if (demo) return { demo: true };
+  useErpTaskStages();
   const [workspace, userResult] = await Promise.all([request('GET'), request('GET', undefined, 'users')]);
   const identity = workspace.identity;
   await loadAssigneeBranches(identity.scope);
@@ -125,7 +134,7 @@ export async function startWorkspace() {
   version = Number(workspace.version || 0);
   lastSnapshot = JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed });
   window.__TASK2_PERSIST__ = persist;
-  window.setInterval(refresh, 15000);
+  window.setInterval(refresh, 5000);
   window.addEventListener('focus', () => refresh(true));
   window.addEventListener('online', () => refresh(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
@@ -227,7 +236,7 @@ export async function flushWorkspace() {
   if (!await persist()) throw lastSaveError || new Error('ERP kaydı doğrulanamadı. Yeniden giriş yapın.');
 }
 
-export async function reconcileCommandWrite(ids) {
+async function reconcileWrite(confirm) {
   const actor = S.data.me;
   const result = await request('GET');
   if (S.data.me !== actor || result.identity?.id !== actor) throw new Error('ERP oturumu değişti.');
@@ -241,8 +250,11 @@ export async function reconcileCommandWrite(ids) {
   Object.assign(S.data, updated, { me: actor, members });
   version = Number(result.version);
   lastSnapshot = currentSnapshot(); dirty = false; lastSaveError = null;
-  return ids.length > 0 && ids.every((id) => updated.tasks.some((t) => t.id === id));
+  return confirm(updated.tasks);
 }
+
+export const reconcileCommandWrite = ids => reconcileWrite(tasks => ids.length > 0 && ids.every(id => tasks.some(t => t.id === id)));
+export const reconcileTaskWrite = proof => reconcileWrite(tasks => taskWriteConfirmed(proof, tasks));
 
 export async function analyzeTaskDirective(text) {
   if (!session || isMemberDemo) throw new Error('ERP oturumu gerekli.');
@@ -270,8 +282,10 @@ export async function writeProfilePhoto(id, image, version) {
   return data;
 }
 
+export const refreshWorkspace=()=>refresh(true);
 async function refresh(force = false) {
   if (!session || (!force && document.hidden) || saving || dirty) return;
+  const healthWasError=S.ui.workspaceHealth?.state==='error';
   try {
     const result = await request('GET');
     if (Number(result.version) > version && !dirty) {
@@ -301,7 +315,9 @@ async function refresh(force = false) {
         const { render } = await import('./shell/render.js'); render();
       }
     }
+    if(healthWasError){const {render}=await import('./shell/render.js');render();}
   } catch (error) {
+    S.ui.workspaceHealth={...(S.ui.workspaceHealth||{}),state:'error',error:error.message};
     if (error.status === 401 || error.status === 403) { await leaveWorkspace(); return; }
     window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.message }));
   }
@@ -312,12 +328,13 @@ export function renderErpLogin() {
   document.title = 'OTOTR · Görevler';
   const app = document.querySelector('#app');
   app.innerHTML = `<main class="task2-login"><form class="task2-login-form">
+    <div class="task2-login-brand"><img src="./mobile/brand-logo.svg" width="174" height="52" alt="OtoTR Ekspertiz"></div>
     <h1>OTOTR · Görevler</h1>
     <label>E-posta<input name="email" type="email" autocomplete="username" required></label>
     <label>Parola<input name="password" type="password" autocomplete="current-password" required></label>
     <p role="alert" hidden></p>
     <button class="btn btn-primary" type="submit">Giriş yap</button>
-    <a class="btn btn-secondary" href="?demo=task">OTOTR TASK demosunu aç</a>
+    <a class="btn btn-secondary" href="?demo=task">Örnek çalışma alanını aç</a>
   </form></main>`;
   const form = app.querySelector('form');
   const submit = form.querySelector('button');
@@ -340,6 +357,7 @@ export function renderErpLogin() {
 }
 
 export async function leaveWorkspace() {
+  lockVault();
   await erpSignOut(client);
   location.replace('./');
 }
@@ -357,6 +375,8 @@ const assignmentReceipts = createAssignmentReceiptService({
 });
 export const readAssignmentReceipt = id => assignmentReceipts.read(id);
 export const acceptAssignment = id => assignmentReceipts.accept(id);
+export const assignmentReceiptCurrent = id => assignmentReceipts.current(id);
+export const workspaceVersion = () => version;
 
 const deliveries = createDeliveryService({
   rpc: async args => {

@@ -1,5 +1,6 @@
 import { applyView, groupTasks } from '../shell/view-engine.js';
-import { S, allTasks } from '../core/store.js';
+import { S } from '../core/store.js';
+import { operationTasks } from '../features/operations-state.js';
 import { listHtml } from '../components/task-list.js';
 import { boardHtml } from '../views/board.js';
 import { tableHtml } from '../views/table.js';
@@ -10,7 +11,8 @@ import { pinnedTasksFirst } from '../features/task-row-data.js';
 
 export function taskWorkspace(key, personalGroups) {
   const v = hubView(key);
-  const ts = applyView(allTasks(), v);
+  const source=operationTasks();
+  const ts = applyView(source, v);
   if (S.ui.sel.size) {
     const ids = new Set(ts.map((t) => t.id));
     for (const id of S.ui.sel) if (!ids.has(id)) S.ui.sel.delete(id);

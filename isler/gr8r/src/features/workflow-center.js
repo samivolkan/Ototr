@@ -13,10 +13,10 @@ import './workflow-center.css';
 const person = (id) => D().members.find((p) => p.id === id);
 const name = (id) => person(id)?.name || 'Sorumlu gerekli';
 const active = () => D().members.filter((p) => p.status === 'active' && p.role !== 'Guest');
-const label = (t) => t.workflowMeta.blocked ? 'blocked' : t.workflowMeta.error ? 'error' : t.status;
-const stamp = (time) => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' }).format(time);
+const label = (t) => t.lifecycle?.stage==='correction'?'correction': t.workflowMeta.blocked ? 'blocked' : t.workflowMeta.error ? 'error' : t.status;
+const stamp = (time) => new Intl.DateTimeFormat('tr-TR', { timeZone:'Europe/Istanbul',dateStyle: 'short', timeStyle: 'short' }).format(time);
 const button = (action, text, attrs = '', cls = 'btn-secondary') => `<button type="button" class="btn ${cls}" data-a="${action}" ${attrs}>${text}</button>`;
-const sourceRoutes = { franchise: 'franchise', hr: 'hr', finance: 'finance', sales: 'saha-satis', complaints: 'complaints', marketing: 'marketing' };
+const sourceRoutes = { legal:'franchise', franchise: 'franchise', hr: 'hr', finance: 'finance', sales: 'saha-satis', complaints: 'complaints', marketing: 'marketing' };
 const unitName = (id) => D().teams.find((t) => t.id === id)?.name || 'Birim belirtilmedi';
 const options = (selected, exclude) => active().filter((p) => p.id !== exclude).map((p) => `<option value="${esc(p.id)}" ${selected === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
 const visible = () => D().tasks.filter((t) => flowVisible(D(), t, D().me));
@@ -207,6 +207,7 @@ export function registerWorkflowCenter() {
     } catch (e) { error(form, e); }
   };
   A.flowAdvance = (el) => {
+    if(S.ui.offline||!navigator.onLine){toast("Bağlantı kapalıyken akış ilerletilmez.",{kind:"err"});return;}
     if (!isHostedDemo) return;
     const root = el.closest('[data-flow-task]');
     try {

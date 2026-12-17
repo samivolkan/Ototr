@@ -1,11 +1,12 @@
-import { timedDeadlinePassed } from './task-time.js';
+import { overdue } from '../features/operations-context.mjs';
 /* ---------- store ---------- */
-import { TODAY, diffD, iso, parse, uid } from './utils.js';
+import { TODAY, iso, uid } from './utils.js';
 import { PCOLORS, TEAMS_SEED } from './constants.js';
 import { seed } from '../data/seed.js';
 import { isHostedDemo, isMemberDemo, isTaskScenario } from '../data/member-demo.js';
 import { enrichTask } from '../features/agent-registry.js';
 import { directProjectAccess, mayReadTask, mayWriteTask } from './task-permissions.mjs';
+import {mergeWorkspaceEdits} from '../features/workspace-merge.mjs';
 
 export const STORE_KEY = 'gr8r.v2';
 const activeStoreKey = isTaskScenario ? 'ototr.isler.task-list-sample.v1' : isHostedDemo ? 'ototr.isler.public-task-demo.v1' : isMemberDemo ? 'ototr.isler.uyelik-demo.v1' : STORE_KEY;
@@ -38,6 +39,7 @@ export function load() {
   return null;
 }
 export const saved = load();
+const initialDemoBase=saved?structuredClone(saved):null;
 export const S = {
   data: saved?.data || seed(),
   prefs: Object.assign({}, DEFAULT_PREFS, saved?.prefs || {}),
@@ -93,16 +95,38 @@ export const S = {
 };
 // Eski görev kayıtlarını da ortak çalışan/ajan sözleşmesine yükselt.
 S.data.tasks = (S.data.tasks || []).map(enrichTask);
+let demoBase=initialDemoBase;
+const demoPacket=()=>({data:S.data,prefs:S.prefs,views:S.views,collapsed:S.ui.collapsed});
+function mergeDemo(remote){
+  const local=demoPacket();
+  if(!demoBase||!remote)return local;
+  const theirs=structuredClone(remote),base=structuredClone(demoBase);
+  theirs.prefs ||= {};base.prefs ||= {};
+  // Selected sample personas are tab state, not a remote reassignment.
+  theirs.data.me=base.data.me=local.data.me;
+  theirs.prefs.name=base.prefs.name=local.prefs.name;
+  return mergeWorkspaceEdits(base,local,theirs);
+}
+export function refreshDemoSnapshot(){
+ if(!new URLSearchParams(location.search).has('demo')||S.ui.commitBusy)return false;
+ const remote=load();if(!remote)return false;
+ const merged=mergeDemo(remote);S.data=merged.data;S.prefs=merged.prefs;S.views=merged.views;
+ demoBase=structuredClone({...remote,data:{...remote.data,me:S.data.me},prefs:{...remote.prefs,name:S.prefs.name}});return true;
+}
 export let _saveT;
 export function save() {
   clearTimeout(_saveT);
   // Demo transitions must survive an immediate reload after a delivery/approval.
   if (new URLSearchParams(location.search).has('demo')) {
     try {
-      localStorage.setItem(activeStoreKey, JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed }));
+      const merged=mergeDemo(load());
+      localStorage.setItem(activeStoreKey, JSON.stringify(merged));
+      S.data=merged.data;S.prefs=merged.prefs;S.views=merged.views;demoBase=structuredClone(merged);
+      S.ui.localLastSuccess=Date.now();S.ui.localSaveError=false;
       return true;
-    } catch {
-      window.dispatchEvent(new CustomEvent('task2-save-error', { detail: 'Demo verisi tarayıcıya kaydedilemedi.' }));
+    } catch(error) {
+      S.ui.localSaveError=true;
+      window.dispatchEvent(new CustomEvent('task2-save-error', { detail: error.name==='WorkspaceConflict'?'Başka sekmede aynı kayıt değişti. Taslağınızı koruyup son kaydı yenileyin.':'Demo verisi tarayıcıya kaydedilemedi.' }));
       return false;
     }
   }
@@ -139,7 +163,7 @@ export const canWriteTask = t => mayWriteTask(t, proj(t?.project), me());
 export const canSee = p => !!p && (directProjectAccess(p, me()) || D().tasks.some(t => t.project === p.id && canReadTask(t)));
 export const tasksOf = pid => D().tasks.filter(t => t.project === pid && !t.archived && canReadTask(t));
 export const allTasks = () => D().tasks.filter(t => !t.archived && canReadTask(t));
-export const isOver = t => t.due && t.status !== 'done' && (diffD(parse(t.due), TODAY) < 0 || timedDeadlinePassed(t));
+export const isOver = t => overdue(t);
 export const commentsOf = tid => D().comments.filter(c => c.task === tid);
 export const visibleNotifications = () => D().notifs.filter((n) => (!n.recipient || n.recipient === D().me) &&
   (!n.task || canReadTask(task(n.task))));

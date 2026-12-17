@@ -1,3 +1,4 @@
+async function ensureCommandMenu(p){const button=p.getByRole('button',{name:'Komutla görev oluştur',exact:true});if(!await button.isVisible())await p.locator('.oh-create-menu>summary').click();}
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { chromium } from "playwright";
@@ -86,6 +87,7 @@ const submit = async (page) => {
 };
 const myTasks = async (page, title) => {
   await page.locator('.sitem[data-r="mytasks"]').click();
+  await page.locator('[data-a=todayTab][data-v=all]').click();
   await page
     .locator('[data-a="openTask"]')
     .filter({ hasText: title })
@@ -140,6 +142,7 @@ try {
   }
   await demo.locator("#demo-persona").selectOption("demo-yonetici");
   await demo.locator('.sitem[data-r="home"]').click();
+  await ensureCommandMenu(demo);
   await demo
     .getByRole("button", { name: "Komutla görev oluştur", exact: true })
     .click();
@@ -180,7 +183,9 @@ try {
       .filter({ hasText: titles[i] })
       .first()
       .click();
-    await demo.locator('.drawer [data-a="toggleDone"]').click();
+    await demo.locator('[data-a=lifecycleAction][data-action=accept]').click();
+    await demo.locator('[data-in=lifecycleNote]').fill('Kişi bazlı güncel sonuç kanıtı');
+    await demo.locator('[data-a=lifecycleAction][data-action=submit]').click();
     const status = await demo.evaluate(
       (title) =>
         JSON.parse(
@@ -270,7 +275,7 @@ try {
     else await route.continue();
   });
   await a.locator("#f-submit").click();
-  await a.getByText("İzole kayıt reddi testi", { exact: true }).waitFor();
+  await a.locator("#toasts").getByText("İzole kayıt reddi testi", { exact: true }).waitFor();
   assert.equal(await a.locator("#f-title").inputValue(), failed);
   assert.equal(
     (await read(a, "roster4")).data.tasks.filter((t) => t.title === failed)

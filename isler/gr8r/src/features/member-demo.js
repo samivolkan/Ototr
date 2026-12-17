@@ -56,6 +56,8 @@ function setDemoBranches(snapshot) {
   const ids = new Map(snapshot.people.map(person => [person.id, person.branchId]));
   for (const person of D().members) {
     if (!Object.hasOwn(person, 'branchId')) person.branchId = ids.get(person.id) || (person.id === demoOwner ? 'hq' : '');
+    const source=snapshot.people.find(p=>p.id===person.id);
+    if(source&& !Object.hasOwn(person,'managerId'))person.managerId=source.managerId||null;
   }
   if (isHostedDemo) applyDemoNames(D());
 }

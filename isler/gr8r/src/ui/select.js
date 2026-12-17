@@ -9,6 +9,7 @@ import { ic } from '../core/icons.js';
 
 export function enhanceSelects(root = document) {
   for (const sel of root.querySelectorAll('select.select:not([data-enhanced])')) {
+    if(sel.closest('.mo-wizard,.mo-sheet'))continue;
     sel.dataset.enhanced = '1';
     const btn = document.createElement('button');
     btn.type = 'button';

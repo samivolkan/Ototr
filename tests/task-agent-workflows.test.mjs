@@ -15,8 +15,9 @@ const input = (data, plan = 'franchise', extra = {}) => ({ plan, sourceRef: 'ERP
   owners: defaultFlowOwners(data, plan, 'admin'), reviewer: 'admin', observers: ['observer'], ...extra });
 const act = (data, task, action, actor, note = 'Kanıt: işlem tamamlandı') => advanceFlow(data, task.id, action, { version: task.workflowMeta.version, note }, actor, 1800000000000);
 
-test('Özel projeye üye olmayan bağımsız çalışan onay görevini görür ve sonraki adımı başlatır',()=>{
-  const d=makeData(); const {task}=startFlow(d,input(d,'franchise',{reviewer:'vekil'}),'admin');
+test('Özel projeye üye olmayan yetkili bağımsız yönetici onay görevini görür ve sonraki adımı başlatır',()=>{
+  const d=makeData();d.operatingDirectory=[{id:'vekil',role:'department',profiles:['department'],units:d.teams.map(t=>t.id)}];
+  const {task}=startFlow(d,input(d,'franchise',{reviewer:'vekil'}),'admin');
   const project=d.projects.find(p=>p.id===task.project); project.private=true;project.members=project.members.filter(id=>id!=='vekil');
   act(d,task,'accept',task.assignee);act(d,task,'agentResult',task.assignee);
   assert.equal(flowVisible(d,task,'vekil'),true);assert.ok(flowActions(d,task,'vekil').includes('approve'));
@@ -110,6 +111,7 @@ test('İK pasif çalışanı bulur; geçersiz devir kapanışı engeller; vekil 
   assert.equal(reassignFlowPerson(d, 'franchise', 'vekil', 'admin'), 1);
   assert.equal(task.assignee, 'vekil');
   assert.equal(task.workflowMeta.blocked, '');
+  act(d,task,'accept','vekil');act(d,task,'agentResult','vekil');
   const { next } = act(d, task, 'approve', 'admin');
   assert.equal(next.assignee, 'vekil');
   assert.ok(d.notifs.some((n) => n.recipient === 'vekil'));

@@ -10,6 +10,7 @@ import { efficiencyButton, openEfficiency } from './task-efficiency.js';
 import { roleOptions, stateOptions, foldedText, matchRole, matchState } from './task-scope.js';
 import { isHostedDemo } from '../data/member-demo.js';
 import { agentTaskSummary } from './agent-registry.js';
+import { currentOperations,operationTasks } from './operations-state.js';
 import './task-hub.css';
 
 const keys = ['tasks', 'mytasks'];
@@ -45,10 +46,15 @@ export function hubView(key) {
     linked = true;
   }
   if (v.hub.project && !projects().some((p) => p.id === v.hub.project)) v.hub.project = '';
+  if (key==='tasks' && S.ui.operatingFilter) {
+    v.hub={...fresh(key),status:{assigned:'todo',review:'review',late:'late',open:'open'}[S.ui.operatingFilter]||'all'};
+    v.filters=[];v.q='';delete S.ui.operatingFilter;
+  }
   return v;
 }
 function dataset(v) {
-  const all = applyView(allTasks(), v, true);
+  const source=operationTasks();
+  const all = applyView(source, v, true);
   const role = all.filter((t) => matchRole(t, v.hub.role));
   const base = role.filter((t) => !v.hub.project || t.project === v.hub.project);
   return { all, role, base };
@@ -167,33 +173,22 @@ export function hubHeader(key, v, ts) {
     `<button type="button" class="th-quick th-${id}" aria-label="${name} · ${num}" data-a="hubPick" data-key="${key}" data-k="status" data-v="${status === id ? 'all' : id}" aria-pressed="${status === id}">${ic(icon, 15)}${name}<b>${num}</b></button>`;
   const tool = (id, name, icon) =>
     `<button type="button" class="th-tool" data-a="pop" data-pop="${id}" data-key="${key}" title="${name}" aria-label="${name}">${ic(icon, 15)}<span>${name}</span>${id === 'filter' && v.filters.length ? `<b>${v.filters.length}</b>` : ''}</button>`;
-  return `<div class="ph th-head" translate="no">
- <div class="th-top">
- <h1>${key === 'tasks' ? 'Görevler' : 'Görevlerim'}</h1>
- ${allowedCreate() ? `<div class="th-create"><button type="button" data-a="newTask" data-project="${esc(project)}">${ic('plus', 18)}Oluştur</button>${menu('create', 'Oluşturma seçenekleri', '')}</div>` : ''}
- <div class="th-query">
- ${menu('role', roleName, `<span>${roleName}</span><b aria-live="polite">${ts.length}</b>`, 'th-role')}
- <div class="th-search">
- <span class="th-state ${status === 'all' ? '' : 'active'}">${menu('status', stateName, stateName)}${status !== 'all' ? `<button data-a="hubPick" data-k="status" data-v="all" data-key="${key}" aria-label="Durum filtresini kaldır">${ic('x', 14)}</button>` : ''}</span>
- <input type="search" id="vq-${key}" data-in="viewQ" data-key="${key}" placeholder="Görev ara" value="${esc(v.q)}" aria-label="Görev, kişi, proje veya kod ara">${ic('search', 16)}
- </div>
- ${menu('project', projectName || 'Proje filtrele', `${ic('folder', 15)}<span class="trunc">${esc(projectName || 'Proje')}</span>`, 'th-project ' + (project ? 'active' : ''))}
- </div>
- ${efficiencyButton(base)}
- <div class="th-links">
- <button data-a="go" data-r="agent-center" title="Ajan ve iş akışları" aria-label="Ajan ve iş akışları">${ic('workflow', 16)}<span>Ajan işleri</span></button>
- ${canOperate() ? `<button data-a="opsOpen" title="Şube takibi" aria-label="Şube takibi">${ic('clipboard-check', 16)}<span>Şube takibi</span></button>` : ''}
- <button data-a="go" data-r="organization" title="Organizasyon" aria-label="Organizasyon">${ic('network', 16)}<span>Organizasyon</span></button>
- </div></div>
- <div class="th-bottom">
- <div class="th-views" aria-label="Görev görünümü" data-keep="hub-views-${key}">${modes.map(([id, name, ico]) => `<button data-a="setViewMode" data-key="${key}" data-v="${id}" aria-pressed="${v.mode === id}">${ic(ico, 14)}${name}</button>`).join('')}</div>
- <div class="th-shortcuts">${quick('late', 'Geciken', late, 'clock-alert')}${quick('comments', 'Görev sohbetleri', chats, 'messages-square')}</div>
- <div class="th-agent-summary" aria-label="Ajan görev özeti"><span>Ajan işleri</span><b>${agent.incoming}</b><span>Onay</span><b>${agent.review}</b><span>Devir</span><b>${agent.handoff}</b></div>
- <div class="th-tools">
- ${tool('filter', 'Filtrele', 'list-filter')}
- ${!['gantt', 'calendar'].includes(v.mode) ? tool('sort', 'Sırala', 'arrow-up-down') : ''}
- ${['table', 'list'].includes(v.mode) ? tool('group', 'Grupla', 'rows-3') : ''}
- ${['table', 'due'].includes(v.mode) ? tool('cols', 'Sütunlar', 'columns-3') : ''}
- </div></div>
- </div>${filterChips(key)}`;
+  const context=currentOperations();
+  return `<div class="ph th-head th-compact" translate="no"><div class="th-top">
+  <h1>${key==='tasks'?'Görevler':'İşlerim'}</h1>
+  ${allowedCreate()?`<div class="th-create"><button data-a="newTask" data-project="${esc(project)}">${ic('plus',18)}Yeni görev</button>${menu('create','Oluşturma seçenekleri','')}</div>`:''}
+  <span class="th-result-count">${ts.length} iş</span>${efficiencyButton(base)}<span class="sp"></span>
+  <div class="th-links"><button data-a="go" data-r="agent-center" title="Ajan ve iş akışları">${ic('workflow',16)}<span>Ajan işleri</span></button>${canOperate()?`<button data-a="opsOpen" title="Şube takibi">${ic('clipboard-check',16)}<span>Şube takibi</span></button>`:''}<button data-a="go" data-r="organization" title="Organizasyon">${ic('network',16)}<span>Organizasyon</span></button></div></div>
+  <div class="th-filterbar" role="toolbar" aria-label="Görev filtreleri">
+  <div class="th-search"><input type="search" id="vq-${key}" data-in="viewQ" data-key="${key}" placeholder="Görev, kişi, kaynak veya kod ara" value="${esc(v.q)}" aria-label="Görev, kişi, proje veya kod ara">${ic('search',16)}</div>
+  ${menu('role',roleName,`<span>${roleName}</span>`,'th-role')}
+  ${menu('status',stateName,`<span>${stateName}</span>`)}
+  ${menu('project',projectName||'Projeye göre filtrele',`<span>${esc(projectName||'Tüm projeler')}</span>`,'th-project')}
+  <select class="select th-scope-select" data-in="operatingScope" aria-label="Ortak görev kapsamı">${[['mine','Kendi işlerim'],['unit','Birim ve bana yönlendirilenler'],['authorized','Yetkili tüm işler']].map(([id,label])=>`<option value="${id}" ${context.scope===id?'selected':''}>${label}</option>`).join('')}</select>
+  <select class="select th-period-select" data-in="operatingPeriod" aria-label="Ortak oluşturulma dönemi">${[['all','Tüm dönemler'],['today','Bugün'],['week','Bu hafta'],['month','Bu ay']].map(([id,label])=>`<option value="${id}" ${context.period===id?'selected':''}>${label}</option>`).join('')}</select>
+  <select class="select th-view-select" data-in="operatingView" data-key="${key}" aria-label="Görev görünümü">${modes.map(([id,label])=>`<option value="${id}" ${v.mode===id?'selected':''}>${label}</option>`).join('')}</select>
+  ${tool('filter','Diğer filtreler','list-filter')}
+  <details class="th-options"><summary class="th-tool" aria-label="Görünüm seçenekleri">${ic('sliders-horizontal',16)}</summary><div>${!['gantt','calendar'].includes(v.mode)?tool('sort','Sırala','arrow-up-down'):''}${['table','list'].includes(v.mode)?tool('group','Grupla','rows-3'):''}${['table','due'].includes(v.mode)?tool('cols','Sütunlar','columns-3'):''}${quick('late','Geciken',late,'clock-alert')}${quick('comments','Görev sohbetleri',chats,'messages-square')}</div></details>
+  </div><div class="th-scope-caption">Aynı kapsam ve oluşturulma dönemi ana sayfa ve organizasyon sayaçlarında kullanılır. Saat dilimi: Europe/Istanbul · ${agent.incoming} ajandan gelen · ${agent.review} onay</div>
+  ${filterChips(key)}</div>`;
 }

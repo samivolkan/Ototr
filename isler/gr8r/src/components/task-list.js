@@ -1,3 +1,4 @@
+import { taskStage, STAGE_LABELS } from '../features/operations-context.mjs';
 import { taskDueTime } from '../core/task-time.js';
 /* =====================================================================
    PAGES
@@ -20,6 +21,7 @@ export const LCOLS = {
   project: ['Proje', '160px'],
 };
 export function cellStatus(t) {
+  if(t.lifecycle||!new URLSearchParams(location.search).has('demo'))return `<button class="pillbtn" data-a="openTask" data-id="${t.id}" aria-label="Durum: ${STAGE_LABELS[taskStage(t)]}"><span class="badge">${STAGE_LABELS[taskStage(t)]}</span></button>`;
   return `<button class="pillbtn" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="Durum: ${ST[t.status].name}">${stPill(t.status)}</button>`;
 }
 export function cellAssignee(t, surface = 'list') {

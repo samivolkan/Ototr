@@ -7,7 +7,14 @@ import { seedDemoUnits } from './demo-units.mjs';
 import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 import { seedTaskTestRoster } from './task-user-roster.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
+const erpFlow=process.argv.includes('--erp-flow');
+if(erpFlow)actors.reviewer='10000000-0000-0000-0000-000000000006';
 const {db,call,workspace}=await fixture();
+if(erpFlow){
+ await db.query("update public.app_users set role='BRANCH_MANAGER',full_name='Bağımsız Onaylayıcı' where id=$1",[actors.reviewer]);
+ await db.query("insert into app_private.kokpit_roles(user_id,role) values($1,'yonetici') on conflict(user_id) do update set role=excluded.role",[actors.reviewer]);
+ for(const name of ['20261124002206_task2_assignment_acceptance.sql','20261124003416_task2_semantic_assignment_revision.sql','20261124003803_task2_delivery_review.sql'])await db.exec(await fs.readFile(new URL('../../supabase/migrations/'+name,import.meta.url),'utf8'));
+}
 if (process.env.TASK_ALL_USERS === '1' || process.argv.includes('--all-users')) await seedTaskTestRoster(db, actors);
 await installOrg(db);
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216003931_task2_profile_photos_and_command_budget.sql',import.meta.url),'utf8'));
@@ -74,6 +81,22 @@ const server=http.createServer(async(req,res)=>{
       catch(error){res.statusCode=error.code==='42501'?403:400;res.end(JSON.stringify({code:error.code,message:error.message}));}
       return;
     }
+    const flowRpcs={
+      '/rest/v1/rpc/get_task2_assignment_receipt':{sql:'select public.get_task2_assignment_receipt($1) as data',params:b=>[b.p_task_id]},
+      '/rest/v1/rpc/accept_task2_assignment':{sql:'select public.accept_task2_assignment($1,$2,$3) as data',params:b=>[b.p_task_id,b.p_revision,b.p_request_id]},
+      '/rest/v1/rpc/task2_delivery_action':{sql:'select public.task2_delivery_action($1,$2,$3,$4,$5,$6) as data',params:b=>[b.p_task_id,b.p_action||'read',b.p_revision||null,b.p_version??null,b.p_request_id||null,b.p_payload||{}]},
+    };
+    if(erpFlow&&flowRpcs[url.pathname]&&req.method==='POST'){
+      const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks).toString());
+      res.setHeader('Content-Type','application/json');
+      try{
+        const value=await db.transaction(async tx=>{
+          await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[actors[actorFor(req.headers.authorization||'')]||'']);
+          await tx.exec('set local role authenticated');const rpc=flowRpcs[url.pathname];return (await tx.query(rpc.sql,rpc.params(body))).rows[0].data;
+        });res.end(JSON.stringify(value));
+      }catch(error){res.statusCode=error.code==='42501'?403:error.code==='40001'?409:400;res.end(JSON.stringify({code:error.code,message:error.message}));}
+      return;
+    }
     if(url.pathname==='/rest/v1/rpc/task2_agent_intake' && req.method==='POST'){
       const chunks=[];for await(const chunk of req)chunks.push(chunk);
       const {p_action,p_data}=JSON.parse(Buffer.concat(chunks).toString());
@@ -96,7 +119,7 @@ const server=http.createServer(async(req,res)=>{
     let relative=decodeURIComponent(url.pathname).replace(/^\/+/, '');if(!relative||relative.endsWith('/'))relative+='index.html';
     const target=path.resolve(root,relative);
     if(!target.startsWith(root)){res.writeHead(403);res.end();return}
-    const data=await fs.readFile(target);res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'})[path.extname(target)]||'application/octet-stream');res.end(data);
+    const data=await fs.readFile(target);res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.ico':'image/x-icon','.webmanifest':'application/manifest+json'})[path.extname(target)]||'application/octet-stream');res.end(data);
   }catch{res.writeHead(404);res.end('Not found')}
 });
 server.listen(port,'127.0.0.1',()=>console.log(origin+'/isler/ (isolated local test database)'));

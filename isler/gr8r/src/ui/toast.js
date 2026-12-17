@@ -1,8 +1,10 @@
+import {assertErpClientTransitions} from '../features/erp-task-view.mjs';
 /* ---------- toasts ---------- */
 import { $, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { S, me, save } from '../core/store.js';
 import { render } from '../shell/render.js';
+import { assertLifecycleEdits } from '../features/task-lifecycle.mjs';
 
 export function toast(msg, opt = {}) {
   const host = $('#toasts');
@@ -37,7 +39,7 @@ export function mutate(fn, label) {
     return false;
   }
   const before = structuredClone(S.data);
-  fn();
+  try{fn();assertLifecycleEdits(before,S.data);if(!new URLSearchParams(location.search).has('demo'))assertErpClientTransitions(before.tasks,S.data.tasks);}catch(error){S.data=before;toast(error.message,{kind:'err'});render();return false;}
   if (!save()) { S.data = before; render(); return false; }
   render();
   return true;

@@ -47,7 +47,12 @@ export const sod = d => {
   x.setHours(0, 0, 0, 0);
   return x;
 };
-export const TODAY = sod(new Date());
+export function istanbulCalendarDate(time=Date.now()){
+  const [year,month,day]=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(time).split('-').map(Number);
+  return new Date(year,month-1,day);
+}
+export let TODAY = istanbulCalendarDate();
+export function refreshCalendarDay(){const current=istanbulCalendarDate();if(current.getTime()!==TODAY.getTime())TODAY=current;}
 export const iso = d => {
   const x = new Date(d);
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
@@ -99,11 +104,11 @@ export function ago(ts) {
   if (h < 24) return h + ' sa önce';
   const d = Math.round(h / 24);
   if (d < 7) return d + ' gün önce';
-  return fmtDate(iso(new Date(ts)));
+  return fmtDate(iso(istanbulCalendarDate(ts)));
 }
 export const minsAgo = m => Date.now() - m * 6e4;
 export function dayBucket(ts) {
-  const n = diffD(new Date(ts), TODAY);
+  const n = diffD(istanbulCalendarDate(ts), TODAY);
   if (n === 0) return 'Bugün';
   if (n === -1) return 'Dün';
   if (n > -7) return 'Bu hafta';

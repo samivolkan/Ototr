@@ -1,3 +1,5 @@
+import { operationTasks, currentOperations } from '../features/operations-state.js';
+import { overdue, taskTotals } from '../features/operations-context.mjs';
 import { registerEmployeeCards } from '../features/employee-card.js';
 import {
   registerOps,
@@ -18,7 +20,7 @@ import { demoProfile } from '../features/org-profiles.js';
 import { orgLayout, mountOrgCanvas } from '../features/org-canvas.js';
 import { openOrgEdit, applyOrgEdits } from '../features/org-edits.js';
 import { A, IN } from '../actions/actions.js';
-import { D, S, allTasks, canManageDemo, me, mem, visibleProjects, canSee, isOver } from '../core/store.js';
+import { D, S, canManageDemo, me, mem, visibleProjects, canSee, isOver } from '../core/store.js';
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { photoImage } from '../features/profile-photo-cache.js';
@@ -237,6 +239,7 @@ function start() {
 }
 
 function getModel(s) {
+  S.ui.organizationScope=currentOperations();
   const ids = new Set(
     visibleProjects()
       .filter(canSee)
@@ -244,8 +247,8 @@ function getModel(s) {
   );
   const m = orgModel(
     isDemo ? demoSnapshot() : s.data,
-    allTasks().filter((t) => ids.has(t.project)),
-    isOver,
+    operationTasks().filter((t) => ids.has(t.project)),
+    overdue,
     new Set(
       D()
         .members.filter((m) => m.status === 'active')
@@ -571,6 +574,14 @@ export function pageOrganization() {
   s.cleanup = null;
   const m = getModel(s),
     mine = m.byAccount.get(D().me)?.units[0];
+  const common=taskTotals(operationTasks(),D().me),scope=currentOperations();
+  queueMicrotask(()=>{
+    const content=document.querySelector('#main-content');
+    if(S.ui.route!=='organization'||!content||content.querySelector('[data-org-operation-scope]'))return;
+    const caption=document.createElement('div');caption.className='th-scope-caption';caption.dataset.orgOperationScope='';caption.dataset.open=common.open;
+    caption.textContent=`Ortak kapsam: ${scope.scope==='authorized'?'Yetkili işler':scope.scope==='unit'?'Birim işleri':'İlişkili işlerim'} · Oluşturulma dönemi: ${{all:'Tümü',today:'Bugün',week:'Bu hafta',month:'Bu ay'}[scope.period]} · ${common.open} açık · ${common.closed} kapalı · Atanmamış işler koordinasyon kuyruğunda`;
+    content.prepend(caption);
+  });
   if (!s.initialized) {
     s.initialized = true;
     const target = S.ui.params?.selectedUnit || (isHostedDemo && new URLSearchParams(location.search).get('birim'));

@@ -6,7 +6,7 @@ import './task-efficiency.css';
 const buckets = [
   ['open', 'Açık', 'circle-dashed'],
   ['late', 'Geciken', 'clock-alert'],
-  ['review', 'İncelemede', 'scan-eye'],
+  ['review', 'Onay bekliyor', 'scan-eye'],
   ['done', 'Tamamlanan', 'circle-check'],
 ];
 
@@ -56,7 +56,7 @@ export function efficiencyButton(tasks) {
   const { rate, percent } = result;
   const hint = completionText(result);
   return `<button type="button" class="te-trigger" data-a="hubEfficiency" title="${hint}" aria-haspopup="dialog"
-    aria-label="Verimlilik · ${hint}" translate="no">${ring(rate)} Verimlilik <b>${percent}</b></button>`;
+    aria-label="Tamamlanma oranı · ${hint}" translate="no">${ring(rate)} Tamamlanma oranı <b>${percent}</b></button>`;
 }
 
 function projectRows(tasks) {

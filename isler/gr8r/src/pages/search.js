@@ -1,7 +1,9 @@
 /* ---------- SEARCH RESULTS ---------- */
+import { searchTasks } from '../features/operations-pilot.mjs';
+import { mayReadAttachment } from '../features/local-uploads.js';
 import { ago, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { D, S, allTasks, canSee, mem, pColor, proj, task, visibleProjects } from '../core/store.js';
+import { D, S, canReadTask, mem, pColor, proj, task, visibleProjects } from '../core/store.js';
 import { FT, av, empty, hl, pIcon, pStatus, stIcon } from '../ui/helpers.js';
 
 export function searchAll(q) {
@@ -9,13 +11,12 @@ export function searchAll(q) {
   if (!q) return { tasks: [], projects: [], people: [], files: [], comments: [] };
   const has = s => (s || '').toLowerCase().includes(q);
   return {
-    tasks: allTasks()
-      .filter(t => has(t.title) || has(t.key) || has(t.desc.replace(/<[^>]+>/g, '')))
+    tasks: searchTasks(D(),D().me,q)
       .slice(0, 30),
     projects: visibleProjects().filter(p => has(p.name) || has(p.desc)),
     people: D().members.filter(m => has(m.name) || has(m.email) || has(m.title)),
-    files: D().files.filter(f => has(f.name) && canSee(proj(f.project))),
-    comments: D().comments.filter(c => has(c.text) && task(c.task) && canSee(proj(task(c.task).project))),
+    files: D().files.filter(f => has(f.name) && (f.task?mayReadAttachment(D(),task(f.task),D().me):false)),
+    comments: D().comments.filter(c => has(c.text) && task(c.task) && canReadTask(task(c.task))),
   };
 }
 export function pageSearch() {

@@ -1,5 +1,6 @@
 /* ---------- TABLE ---------- */
 import '../styles/table-enhanced.css';
+import {taskStage,STAGE_LABELS} from '../features/operations-context.mjs';
 import { diffD, esc, iso, parse } from '../core/utils.js';
 import { taskDueTime, timedDeadlinePassed } from '../core/task-time.js';
 import { ic } from '../core/icons.js';
@@ -28,13 +29,13 @@ export const TCOLS = [
 const dateFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
 const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
 const timeFormat = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
-const statuses = { backlog: 'Bekleyen', todo: 'Yapılacak', progress: 'Devam ediyor', review: 'İncelemede', done: 'Tamamlandı' };
+const statuses = {backlog:'Değerlendirme',todo:'Kabul bekliyor',progress:'Çalışılıyor',review:'Onay bekliyor',done:'Kapandı'};
 const missing = '<span class="faint">—</span>';
 
 function statusBadge(t) {
   const value = t.status;
   if (!Object.hasOwn(statuses, value)) return missing;
-  const badge = `<span class="task-status task-status-${value}">${stIcon(value)}${statuses[value]}</span>`;
+  const badge = `<span class="task-status task-status-${value}">${stIcon(value)}${STAGE_LABELS[taskStage(t)]||statuses[value]}</span>`;
   const stage = t.demoSla?.chain?.step;
   if (![0, 1, 2].includes(stage)) return badge;
   const decision = t.demoSla.chain.approvedAt ? 'Onaylandı' : ['Ön kontrol', 'Finans onayı', 'Son karar'][stage];

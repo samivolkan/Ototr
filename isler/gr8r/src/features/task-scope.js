@@ -1,3 +1,4 @@
+import { taskStage } from './operations-context.mjs';
 import { D, isOver, mem, proj, commentsOf } from '../core/store.js';
 import { isTaskPinned, taskChecklist } from './task-row-data.js';
 
@@ -12,13 +13,14 @@ export const roleOptions = [
 ];
 export const stateOptions = [
   ['all', 'Tüm durumlar', 'layers'],
-  ['open', 'Devam eden', 'circle-dashed'],
+  ['open', 'Açık işler', 'circle-dashed'],
   ['late', 'Geciken', 'clock-alert'],
-  ['backlog', 'Bekleyen', 'circle-dotted'],
-  ['todo', 'Yapılacak', 'circle'],
-  ['progress', 'İşlemde', 'circle-play'],
-  ['review', 'İncelemede', 'clipboard-check'],
-  ['done', 'Tamamlandı', 'circle-check'],
+  ['backlog', 'Değerlendirme', 'circle-dotted'],
+  ['todo', 'Kabul bekliyor', 'circle'],
+  ['progress', 'Çalışılıyor', 'circle-play'],
+  ['review', 'Onay bekliyor', 'clipboard-check'],
+  ['correction', 'Düzeltme istendi', 'rotate-ccw'],
+  ['done', 'Kapandı', 'circle-check'],
   ['pinned', 'Sabitlenenler', 'pin'],
   ['check', 'Kontrol listeli', 'list-checks'],
   ['comments', 'Yorumlu görevler', 'message-circle'],
@@ -42,6 +44,7 @@ export function matchRole(t, role) {
 }
 export function matchState(t, status) {
   switch (status) {
+    case 'correction':return taskStage(t)==='correction';
     case 'all':
       return true;
     case 'open':
@@ -61,4 +64,4 @@ export function matchState(t, status) {
 export const matchesScope = (t, h) =>
   h.actor === D().me && matchRole(t, h.role) && (!h.project || h.project === t.project) && matchState(t, h.status);
 export const taskText = (t) =>
-  foldedText([t.key, t.title, proj(t.project)?.name, mem(t.assignee)?.name, mem(t.creator)?.name].join(' '));
+  foldedText([t.key, t.title, proj(t.project)?.name, mem(t.assignee)?.name, mem(t.creator)?.name,t.sourceId,t.workflowMeta?.run?.sourceRef,D().teams.find(u=>u.id===proj(t.project)?.team)?.name,...(t.labels||[])].join(' '));

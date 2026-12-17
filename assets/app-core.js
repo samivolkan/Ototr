@@ -2852,7 +2852,7 @@ function renderNav(){
       return;
     }
     if(b.dataset.navRoute==='isler-v24'){
-      window.location.assign('isler/app/?demo=task');
+      window.location.assign('isler/app/#home');
       return;
     }
     if(b.dataset.navRoute==='saha-satis'){

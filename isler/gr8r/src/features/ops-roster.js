@@ -7,6 +7,8 @@ const branches = DEMO_BRANCHES.filter((b) => b.id !== 'branch');
 export function ensureOpsRoster(data) {
   const snapshot = data?.demoSnapshot;
   if (snapshot?.date !== 'Örnek veri' || !data.members?.some((m) => m.id === 'demo-yonetici')) return data;
+  const branchManager=id=>{const branch=DEMO_BRANCHES.find(b=>b.lead===id||'demo-tech-'+b.id===id);return branch?(id===branch.lead?'demo-coord':branch.lead):null;};
+  for(const person of data.members)if(!Object.hasOwn(person,'managerId')&&branchManager(person.id))person.managerId=branchManager(person.id);
 
   // The branch picker is initialized from the base snapshot on each visit.
   // Do not mutate that shared snapshot or resurrect a team removed by the user.
@@ -31,6 +33,7 @@ export function ensureOpsRoster(data) {
       team,
       branchId: team,
       demoTeams: [team],
+      managerId: branchManager(id),
       role: 'Member',
       email: '',
       status: 'active',

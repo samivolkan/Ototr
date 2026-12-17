@@ -22,3 +22,11 @@ test('stale local version and mid-request changes prevent acceptance writes',asy
   await assert.rejects(s.accept('one'));assert.equal(writes,0,mode);
  }
 });
+test('a changed view after acceptance is not cached as a current receipt',async()=>{
+ let snapshot='original';
+ const service=createAssignmentReceiptService({getVersion:()=>2,getSnapshot:()=>snapshot,isReady:()=>true,newId:()=> 'id',rpc:async name=>{
+  if(name==='get_task2_assignment_receipt')return {...receipt};
+  snapshot='other-view';return {...receipt,accepted:true};
+ }});
+ await assert.rejects(service.accept('one'),/güncel ekran/);assert.equal(service.current('one'),false);
+});

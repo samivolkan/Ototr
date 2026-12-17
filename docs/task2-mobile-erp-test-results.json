@@ -1,0 +1,132 @@
+{
+  "environment": "isolated SQL fixture; real production RPC definitions; no live records modified",
+  "crossDeviceChecks": [
+    "Unauthenticated mobile shortcut cannot open seeded task workspace",
+    "Six independent ERP sessions use server identity and no browser demo task store",
+    "Desktop double tap creates one acknowledged task assigned to mobile employee",
+    "Desktop creation appears on mobile through automatic synchronization",
+    "Reassignment updates personal mobile queue and returns to correct owner",
+    "Acceptance is recorded and empty evidence cannot create a delivery",
+    "Offline controls block writes and reconnect preserves delivery input",
+    "Lost delivery response is reconciled from server without duplicate submission",
+    "Desktop reviewer returns evidence and mobile shows correction state",
+    "Review draft survives synchronization; independent approval and closure reach mobile",
+    "Mobile-created manager task synchronizes to desktop and self approval is rejected by SQL",
+    "Observer stays read only; another branch never receives task or task count",
+    "Changed source disables stale approval and retains unsent review draft",
+    "Inactive ERP account cannot enter task workspace"
+  ],
+  "roleChecks": [
+    {
+      "actor": "roster1",
+      "role": "CEO",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster2",
+      "role": "GENERAL_MANAGER",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster3",
+      "role": "GENERAL_MANAGER",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster4",
+      "role": "CRM_AGENT",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster5",
+      "role": "FINANCE",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster6",
+      "role": "FINANCE",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster7",
+      "role": "FRANCHISE_SALES",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster8",
+      "role": "HR",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster9",
+      "role": "OPERATIONS",
+      "scope": "hq",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster10",
+      "role": "BRANCH_MANAGER",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster11",
+      "role": "BRANCH_MANAGER",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster12",
+      "role": "INSPECTION_TECHNICIAN",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster13",
+      "role": "INSPECTION_TECHNICIAN",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster14",
+      "role": "INSPECTION_TECHNICIAN",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster15",
+      "role": "OPERATIONS",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster16",
+      "role": "OPERATIONS",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster17",
+      "role": "RECEPTION_STAFF",
+      "scope": "20000000-0000-0000-0000-000000000001",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    },
+    {
+      "actor": "roster18",
+      "role": "BRANCH_MANAGER",
+      "scope": "20000000-0000-0000-0000-000000000003",
+      "result": "login → own create → acceptance → evidence delivery → no self approval → reload"
+    }
+  ],
+  "runtimeErrors": [],
+  "productionBusinessDataModified": false,
+  "realPhysicalDeviceTested": false
+}

@@ -1,10 +1,10 @@
 /* ---------- vocab ---------- */
 export const STATUSES = [
-  { id: 'backlog', name: 'Backlog' },
-  { id: 'todo', name: 'To Do' },
-  { id: 'progress', name: 'In Progress' },
-  { id: 'review', name: 'İncelemede' },
-  { id: 'done', name: 'Done' },
+  { id: 'backlog', name: 'Değerlendirme' },
+  { id: 'todo', name: 'Kabul bekliyor' },
+  { id: 'progress', name: 'Çalışılıyor' },
+  { id: 'review', name: 'Onay bekliyor' },
+  { id: 'done', name: 'Kapandı' },
 ];
 export const ST = Object.fromEntries(STATUSES.map(s => [s.id, s]));
 export const PRIOS = [
@@ -28,7 +28,7 @@ export const LABELS = [
 export const LB = Object.fromEntries(LABELS.map(l => [l.id, l]));
 export const PSTAT = {
   planning: { name: 'Planning', c: 'var(--gray)' },
-  active: { name: 'In Progress', c: 'var(--blue)' },
+  active: { name: 'Çalışılıyor', c: 'var(--blue)' },
   risk: { name: 'At Risk', c: 'var(--red)' },
   hold: { name: 'On Hold', c: 'var(--amber)' },
   complete: { name: 'Tamamlandı', c: 'var(--green)' },

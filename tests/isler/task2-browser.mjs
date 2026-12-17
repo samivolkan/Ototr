@@ -2,15 +2,17 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { actors } from './fixture.mjs';
 const require=createRequire(import.meta.url),{chromium}=require('playwright');
+const origin=process.env.TASK_TEST_ORIGIN||'http://127.0.0.1:43824';
+if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))throw Error('Only the isolated ERP server is allowed.');
 const adminToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:actors.admin,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
 const workerToken=`eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({sub:actors.worker,exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.test`;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
 const errors=[];
-async function verifyTaskLifecycle(page, name) {
+async function verifyTaskLifecycle(page, name, worker) {
   const task = page.locator('[data-a="openTask"]').filter({ hasText: name }).first();
   const id = await task.getAttribute('data-id');
   const dataFromServer = async () => {
-    const response = await page.request.get('http://127.0.0.1:43824/api/workspace', {
+    const response = await page.request.get(origin+'/api/workspace', {
       headers: { Authorization: 'Bearer ' + adminToken, 'X-Kokpit-Request': '1' },
     });
     assert.equal(response.status(), 200);
@@ -48,8 +50,14 @@ async function verifyTaskLifecycle(page, name) {
   await task.click();
   await choose('assignee', actors.worker);
   assert.equal((await dataFromServer()).assignee, actors.worker);
-  await choose('status', 'progress');
+  // The assigned employee starts the task through the actual acceptance RPC.
+  // The previous arbitrary status dropdown intentionally no longer exists.
+  await worker.goto(origin+'/isler/app/#tasks');
+  await worker.locator('[data-a="openTask"]').filter({hasText:name}).first().click();
+  await worker.locator('.erp-task-flow [data-command=accept]:not(:disabled)').click();
+  await worker.locator('[data-delivery-reference]').waitFor();
   assert.equal((await dataFromServer()).status, 'progress');
+  await worker.locator('.drawer [data-a=closeDrawer]').click();
   await drawer.locator('#d-sub').fill('Arşiv testi için kontrol adımı');
   await save(() => drawer.locator('#d-sub').press('Enter'));
   assert.ok((await dataFromServer()).subtasks.some(item => item.title === 'Arşiv testi için kontrol adımı'));
@@ -71,11 +79,11 @@ try {
   console.log('CHECK classic demo and mobile task creation');
   const demo=await browser.newPage({viewport:{width:1440,height:950}});
   demo.on('pageerror',e=>errors.push(e.message));
-  await demo.goto('http://127.0.0.1:43824/isler/app/?demo=1');
+  await demo.goto(origin+'/isler/app/?demo=1');
   await demo.getByRole('button',{name:'Ana Sayfa'}).first().waitFor();
   assert.match(await demo.locator('body').innerText(),/Ana Sayfa/);
   assert.match(await demo.locator('body').innerText(),/Projeler/);
-  assert.equal(await demo.locator('.home-stats .stat').count(),2,'Ana sayfada yalnızca temel görev özetleri kalmalı');
+  assert.equal(await demo.locator('.home-stats .stat').count(),4,'Ana sayfa açık/kabul/onay/gecikme özetlerini göstermeli');
   assert.equal(await demo.locator('.panel-h h2', {hasText:'Proje ilerlemesi'}).count(),0,'Proje özeti ana sayfada yinelenmemeli');
   assert.equal(await demo.locator('.panel-h h2', {hasText:'Son etkinlikler'}).count(),0,'Etkinlik özeti ana sayfada yinelenmemeli');
   for(const label of ['Görevler','Takvim','Zaman çizelgesi']){
@@ -105,22 +113,21 @@ try {
   for(const width of [320,360,390,430]){
     const mobile=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true});
     mobile.on('pageerror',e=>errors.push(e.message));
-    await mobile.goto('http://127.0.0.1:43824/isler/app/?demo=1');
+    await mobile.goto(origin+'/isler/app/?demo=1');
     await mobile.getByRole('button',{name:'Ana Sayfa'}).first().waitFor();
-    const homeWidth=await mobile.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,content:document.querySelector('.content').scrollWidth,bottomNav:getComputedStyle(document.querySelector('.bottomnav')).display}));
+    const homeWidth=await mobile.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,content:document.querySelector('.mo-content').clientWidth,bottomNav:getComputedStyle(document.querySelector('.mo-nav')).display}));
     assert.equal(homeWidth.document,width,`${width}px ana sayfada yatay taşma olmamalı`);
     assert.equal(homeWidth.content,width,`${width}px ana sayfa içeriği taşmamalı`);
-    assert.equal(homeWidth.bottomNav,'flex','mobil alt gezinme görünmeli');
-    await mobile.evaluate(()=>document.querySelector('[data-a=go][data-r=project]')?.click());
-    const board=await mobile.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,board:document.querySelector('.board').clientWidth,boardScroll:document.querySelector('.board').scrollWidth,toolbar:document.querySelector('.toolbar .btn').getBoundingClientRect().height,columnAction:document.querySelector('.bcol-h .ibtn-xs').getBoundingClientRect().height,tab:document.querySelector('.tabs .tab').getBoundingClientRect().height}));
-    assert.equal(board.document,width,`${width}px panoda sayfa taşmamalı`);
-    assert.ok(board.boardScroll>board.board,'pano sütunları yatay kaydırılabilmeli');
-    assert.ok(board.toolbar>=40&&board.columnAction>=36&&board.tab>=40,'dokunmatik araç alanları büyütülmeli');
-    await mobile.evaluate(()=>document.querySelector('[data-a=go][data-r=calendar]')?.click());
-    assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width,`${width}px takvim taşmamalı`);
-    await mobile.evaluate(()=>document.querySelector('[data-a=go][data-r=timeline]')?.click());
-    assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width,`${width}px zaman çizelgesi taşmamalı`);
-    await mobile.evaluate(()=>document.querySelector('[data-a=go][data-r=tasks]')?.click());
+    assert.equal(homeWidth.bottomNav,'grid','mobil alt gezinme görünmeli');
+    await mobile.locator('.mo-nav [data-r=projects]').click();
+    await mobile.locator('.mo-project-card').first().click();
+    assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width,`${width}px proje ayrıntısı taşmamalı`);
+    assert.ok(await mobile.locator('.mo-tabs button').first().evaluate(e=>e.getBoundingClientRect().height>=44),'mobil proje sekmeleri dokunmaya uygun olmalı');
+    for(const route of ['calendar','timeline','tasks']){
+      await mobile.evaluate(route=>location.hash=route,route);
+      await mobile.waitForFunction(route=>document.querySelector('#main-content')?.dataset.keep?.startsWith('mobile:'+route+':'),route);
+      assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),width,`${width}px ${route} taşmamalı`);
+    }
     await mobile.locator('[data-a=openTask]:visible').first().click();
     await mobile.waitForTimeout(400);
     const drawer=await mobile.evaluate(()=>{const r=document.querySelector('.drawer').getBoundingClientRect();return{left:r.left,right:r.right,width:r.width,viewport:innerWidth}});
@@ -145,10 +152,10 @@ try {
   });
   console.log('CHECK authenticated app and PWA');
   await erp.addInitScript(token=>localStorage.setItem('ototr-dealer-supabase-session-v1',JSON.stringify({access_token:token,refresh_token:'admin',email:'admin@example.invalid',expires_at:Date.now()+3600000})),adminToken);
-  await erp.goto('http://127.0.0.1:43824/isler/app/');
+  await erp.goto(origin+'/isler/app/');
   await erp.getByRole('button',{name:'Ana Sayfa'}).first().waitFor({timeout:10000});
   const pwa=await erp.evaluate(async()=>{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('PWA kaydı 10 saniyede tamamlanmadı')),10000))]);const link=document.querySelector('link[rel="manifest"]').href;const manifest=await (await fetch(link)).json();return {scope:reg.scope,shortName:manifest.short_name,iconOk:(await fetch(new URL(manifest.icons[0].src,link))).ok}});
-  assert.match(pwa.scope,/\/isler\//);assert.equal(pwa.shortName,'OTOTR TASK');assert.equal(pwa.iconOk,true);
+  assert.match(pwa.scope,/\/isler\//);assert.equal(pwa.shortName,'OtoTR Görev');assert.equal(pwa.iconOk,true);
   const cachePaths=await erp.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>(await (await caches.open(key)).keys()).map(request=>new URL(request.url).pathname))).then(groups=>groups.flat()));
   assert.equal(cachePaths.some(path=>path.includes('/api/')),false,'API yanıtları önbelleğe alınmamalı');
   assert.doesNotMatch(await erp.locator('body').innerText(),/Website Redesign|Tanjim Islam|Sarah Chen/,'Demo üyeleri ve demo projeleri ERP oturumunda görünmemeli');
@@ -184,9 +191,10 @@ try {
   worker.on('pageerror',e=>errors.push(e.message));
   console.log('CHECK separate employee session and archive lifecycle');
   await worker.addInitScript(token=>localStorage.setItem('ototr-dealer-supabase-session-v1',JSON.stringify({access_token:token,refresh_token:'worker',email:'worker@example.invalid',expires_at:Date.now()+3600000})),workerToken);
-  await worker.goto('http://127.0.0.1:43824/isler/app/');
+  await worker.goto(origin+'/isler/app/');
   await worker.getByRole('button',{name:'Ana Sayfa'}).first().waitFor({timeout:10000});
   await worker.getByRole('button',{name:'Görevler',exact:true}).first().click();
+  await worker.locator('select[data-in=operatingScope]').selectOption('authorized');
   await worker.waitForFunction(()=>document.body.innerText.includes('Yerel kontrol işi'),undefined,{timeout:10000});
   await erp.getByRole('button',{name:'Yeni görev'}).first().click();
   await erp.getByPlaceholder('Görev adı').fill('TASK2 ERP ortak kayıt');
@@ -194,7 +202,7 @@ try {
   // The typed form title is already in the DOM. Wait for acknowledgement and
   // modal closure before checking persistence or refreshing another session.
   await erp.locator('#f-submit').waitFor({state:'detached',timeout:20000});
-  const createdWorkspace = await erp.request.get('http://127.0.0.1:43824/api/workspace', {
+  const createdWorkspace = await erp.request.get(origin+'/api/workspace', {
     headers: { Authorization: 'Bearer ' + adminToken, 'X-Kokpit-Request': '1' },
   });
   assert.equal(createdWorkspace.status(),200);
@@ -205,9 +213,9 @@ try {
   await worker.bringToFront();
   await worker.evaluate(()=>window.dispatchEvent(new Event('online')));
   await worker.waitForFunction(()=>document.body.innerText.includes('TASK2 ERP ortak kayıt'),undefined,{timeout:5000});
-  await worker.close();
   await erp.locator('.sitem[data-r="tasks"]').click();
-  await verifyTaskLifecycle(erp, 'TASK2 ERP ortak kayıt');
+  await verifyTaskLifecycle(erp, 'TASK2 ERP ortak kayıt', worker);
+  await worker.close();
   // Reloaded, filtered history must not block work after permanent deletion.
   await erp.locator('.sitem[data-r="tasks"]').click();
   await erp.getByRole('button',{name:'Yeni görev'}).first().click();
@@ -219,7 +227,7 @@ try {
   await erp.locator('.sitem[data-r="inbox"]').click();
   await erp.getByText('Gelen Kutusu boş',{exact:true}).waitFor();
   await erp.getByRole('button', { name: 'Görevlerim’i aç' }).click();
-  await erp.getByRole('heading', { name: 'Görevlerim', exact: true }).waitFor();
+  await erp.getByRole('heading', { name: 'Bugünkü işlerim', exact: true }).waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: Turkish workspace navigation, demo task create/reload, ERP session auto-entry, server workspace save/reload, task archive/restore/permanent deletion, no localStorage task records, no browser errors.');
 } finally { await browser.close(); }

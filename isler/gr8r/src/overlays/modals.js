@@ -1,3 +1,8 @@
+import {isErpWorkspace} from '../features/erp-task-flow.js';
+import {mobileTaskWizard} from '../features/mobile-wizard.js';
+import {isMobileWorkspace} from '../features/mobile-mode.js';
+import {taskStage,STAGE_LABELS} from '../features/operations-context.mjs';
+import {isHostedDemo} from '../data/member-demo.js';
 import { withTaskTime } from '../core/task-time.js';
 import {employeeCardHtml} from '../features/employee-card.js';
 import { taskCommandHtml } from '../features/task-command.js';
@@ -55,6 +60,7 @@ export function modalHtml(m) {
     case 'demoProjectMembers':
       return wrap('demo-membership-modal', demoProjectMembersModal(m, H));
     case 'task':
+      if(isMobileWorkspace()&&!m.edit)return mobileTaskWizard(m);
       return wrap('', taskModal(m, H));
     case 'project':
       return wrap('', projectModal(m, H));
@@ -116,12 +122,13 @@ export function taskModal(m, H) {
       ${picker('project', 'Proje', `<span class="pdot" style="--c:${pColor(p)}"></span>`, p?.name || 'Proje seç')}
       ${picker('date', 'Bitiş tarihi', ic('calendar', 14), f.due ? withTaskTime(f, fmtDate(f.due)) : 'Tarih seç', 'due')}
     </div>
+    ${isErpWorkspace()?`<div class="field"><label class="label" for="f-reviewer">Bağımsız onaylayıcı</label><select class="select" id="f-reviewer" data-in="form" data-f="reviewerId"><option value="">Yetkili onay merkezine gönder</option>${D().members.filter(person=>person.status==='active'&&person.id!==f.assignee&&['Owner','Admin'].includes(person.role)).map(person=>`<option value="${esc(person.id)}" ${f.reviewerId===person.id?'selected':''}>${esc(person.name)}</option>`).join('')}</select></div>`:''}
     <div class="field">
       <label class="label" for="f-desc">Açıklama</label>
       <textarea class="textarea" id="f-desc" data-in="form" data-f="desc" placeholder="Açıklama ekle veya beklenen sonucu yaz" rows="2">${esc(f.desc)}</textarea>
     </div>
     <div class="row task-form-extra">
-      ${formChip('status', stPill(f.status), 'Status')}
+      ${isHostedDemo||isErpWorkspace()?`<span class="badge" translate="no">${current?.lifecycle?STAGE_LABELS[taskStage(current)]:'Kabul bekliyor'}</span>`:formChip('status', stPill(f.status), 'Status')}
       ${formChip('priority', prPill(f.priority), 'Priority')}
       <button type="button" class="pillbtn bordered" data-a="pop" data-pop="date" data-field="start" data-id="__form" aria-label="Başlangıç tarihi">${ic('calendar-arrow-up', 13)}${f.start ? 'Başlangıç ' + fmtDate(f.start) : 'Başlangıç'}</button>
       ${formChip('labels', f.labels.length ? f.labels.map(lbl).join('') : `${ic('tag', 13)}Labels`, 'Labels')}
@@ -132,7 +139,7 @@ export function taskModal(m, H) {
       <div class="inwrap">${ic('plus', 14)}<input class="input" id="f-sub" data-key-enter="formAddSub" placeholder="Add a subtask and press Enter"></div></div>
     <div class="field"><span class="label">Attachments</span>
       ${f.files.length ? `<div class="col" style="gap:4px">${f.files.map((x, i) => `<div class="upl" style="padding:6px 10px"><span class="ftype" style="--c:${FT[x.type].c};width:22px;height:22px">${ic(FT[x.type].i, 12)}</span><span class="grow trunc">${esc(x.name)}</span><span class="faint" style="font-size:11.5px">${x.size}</span><button type="button" class="ibtn ibtn-xs" data-a="formRmFile" data-i="${i}" aria-label="Remove">${ic('x', 12)}</button></div>`).join('')}</div>` : ''}
-      <label class="dropzone">${ic('paperclip', 14)}<span>Attach files</span><input type="file" multiple hidden data-in="formFiles"></label></div>
+      ${isErpWorkspace()?'<p class="hint">Belge veya kayıt bağlantısını görev tesliminde ekleyebilirsiniz.</p>':`<label class="dropzone">${ic('paperclip', 14)}<span>Attach files</span><input type="file" multiple hidden data-in="formFiles"></label>`}</div>
   </form>
   <div class="modal-f task-form-actions">${m.edit ? '' : `<label class="row"><input type="checkbox" class="toggle" id="f-more" data-in="formMore" ${f.more ? 'checked' : ''}>Bir görev daha oluştur</label>`}<span class="sp"></span>
     <span class="faint hide-m" style="font-size:11.5px"><kbd>${MOD}</kbd> <kbd>↵</kbd></span>

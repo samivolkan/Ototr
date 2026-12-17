@@ -24,6 +24,11 @@ import { closePop, openPop, tgt } from '../overlays/popovers.js';
 import { strengthMeter } from '../pages/settings.js';
 import { commitTaskWrite } from '../features/task-write.js';
 import { taskAssignmentError } from '../core/task-permissions.mjs';
+import { prepareTaskEdit } from '../features/task-write-proof.mjs';
+
+import { removePrivateDraft } from '../features/local-vault.js';
+import { uploadLocalFiles } from '../features/local-uploads.js';
+import { ensureLifecycle, markNotificationSeen } from '../features/task-lifecycle.mjs';
 
 export const A = {},
   IN = {},
@@ -75,6 +80,8 @@ export function createTask(f) {
   t.id = f.id || uid('t');
   t.key = f.key || nextKey(p);
   Object.assign(t, enrichTask(t));
+  if(!new URLSearchParams(location.search).has('demo')&&!['todo','backlog'].includes(t.status))throw new Error('Yeni ERP görevi kabul aşamasında başlamalı.');
+  if(new URLSearchParams(location.search).get("demo")==="task"){if(t.status!=="todo"&&t.status!=="backlog")throw new Error("Yeni görev kabul bekleyerek başlar.");ensureLifecycle(D(),t);}
   D().tasks.push(t);
   fxSet({ added: t.id });
   logAct('created', t);
@@ -82,6 +89,7 @@ export function createTask(f) {
 }
 export const RECUR_DAYS = { Daily: 1, Weekly: 7, 'Every 2 weeks': 14, Monthly: 30 };
 export function workflowBlocksStatus(t, status) {
+  if(new URLSearchParams(location.search).has('demo')&&t?.lifecycle&&status&&status!==t.status){toast("Durumu görev detayındaki sıradaki işlemden ilerletin.",{kind:"info",action:"Görevi aç",onAction:()=>A.openTask({dataset:{id:t.id}})});return true;}
   if (isFlowTask(t) && status && t.status !== status) {
     toast('Bu görev için kabul, teslim ve onayı Ajan ve iş akışları merkezinden ilerletin.', { kind: 'info', action: 'Akışı aç', onAction: () => A.flowSelect({ dataset: { id: t.id } }) });
     return true;
@@ -94,6 +102,7 @@ export function workflowBlocksStatus(t, status) {
   return true;
 }
 export function applyPatch(t, patch) {
+  if(!new URLSearchParams(location.search).has('demo')&&patch.status==='done'&&t.status!=='done')throw new Error('Görevi teslim ve bağımsız inceleme sonrasında görev kartından kapatın.');
   if (!canWriteTask(t)) { toast('Bu görevi değiştirme yetkiniz yok.', { kind: 'err' }); return []; }
   if (isFlowTask(t) && ['assignee', 'project'].some((k) => Object.hasOwn(patch, k) && patch[k] !== t[k])) {
     toast('Akış sorumlusunu İK sorumluluk devri üzerinden değiştirin.', { kind: 'info' });
@@ -525,6 +534,7 @@ A.taskAudienceMenu = el => {
 A.toggleDone = el => {
   const t = task(el.dataset.id);
   if (!t) return;
+  if(t.lifecycle){A.openTask({dataset:{id:t.id}});return;}
   const wasDone = t.status === 'done';
   S.ui.pop = null;
   const changed = updateTask(t.id, { status: wasDone ? (t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo') : 'done' });
@@ -632,6 +642,7 @@ A.editTask = el => {
   if (!canWriteTask(t)) return toast('Bu görevi düzenleme yetkiniz yok.', { kind:'err' });
   S.ui.form = {
     id: uid('t'),
+    original: structuredClone(t),
     title: t.title,
     desc: (t.desc || '')
       .replace(/<[^>]+>/g, ' ')
@@ -639,6 +650,7 @@ A.editTask = el => {
       .trim(),
     project: t.project,
     status: t.status,
+    reviewerId:t.reviewerId||'',participants:[...(t.participants||[])],observers:[...(t.observers||[])],
     assignee: t.assignee,
     priority: t.priority,
     due: t.due,
@@ -671,7 +683,7 @@ A.newTask = el => {
     return;
   }
   S.ui.form = {
-    id: uid('t'), title: '',
+    id: uid('t'), title: '', reviewerId:'',participants:[],observers:[],
     desc: '',
     project: selected,
     status: 'todo',
@@ -699,7 +711,7 @@ IN.formMore = el => {
   S.ui.form.more = el.checked;
 };
 IN.formFiles = el => {
-  [...el.files].forEach(f => S.ui.form.files.push({ name: f.name, size: fsize(f.size), type: fileType(f.name) }));
+  [...el.files].forEach(f => S.ui.form.files.push({ file:f, name: f.name, size: fsize(f.size), type: fileType(f.name) }));
   render();
 };
 KEY.formAddSub = el => {
@@ -731,7 +743,7 @@ A.submitTask = async () => {
     return;
   }
   S.ui.errors = {};
-  const files = f.files.map(x => ({ id: uid('a'), name: x.name, type: x.type, size: x.size, by: D().me, at: Date.now() }));
+  const files = [], actualFiles=f.files.map(x=>x.file).filter(Boolean);
   const base = {
     title,
     project: f.project,
@@ -743,31 +755,37 @@ A.submitTask = async () => {
     start: f.start && f.due && f.start > f.due ? f.due : f.start,
     labels: f.labels,
     recur: f.recur,
+    ...(typeof f.reviewerId==='string'&&{reviewerId:f.reviewerId,participants:f.participants||[],observers:f.observers||[]}),
     subtasks: f.subtasks,
   };
+  if(!new URLSearchParams(location.search).has('demo')&&base.reviewerId&&(base.reviewerId===base.assignee||!D().members.some(p=>p.id===base.reviewerId&&p.status==='active'&&['Owner','Admin'].includes(p.role))))return toast('Onaylayıcı aktif, yetkili ve sorumludan farklı bir yönetici olmalı.',{kind:'err'});
   const assignmentError = taskAssignmentError(base, D().members, D().projects, m.edit ? null : me());
   if (assignmentError) { toast(assignmentError, { kind: 'err' }); return; }
   if (m.edit) {
     const t = task(m.edit);
-    if (workflowBlocksStatus(t, base.status)) return;
-    if (
-      !mutate(() => {
-        applyPatch(t, base);
-        if (
-          f.desc !==
-          (t.desc || '')
-            .replace(/<[^>]+>/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim()
-        )
-          t.desc = f.desc ? `<p>${esc(f.desc)}</p>` : '';
-        t.attachments.push(...files);
-      })
-    )
-      return;
+    if (!t || !canWriteTask(t)) return toast('Bu görevi düzenleme yetkiniz yok.', { kind:'err' });
+    const original = f.original || structuredClone(t);
+    const requested = { ...base };
+    if (f.desc !== (original.desc || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
+      requested.desc = f.desc ? `<p>${esc(f.desc)}</p>` : '';
+    m.busy = true; render();
+    const committed = await commitTaskWrite(() => {
+      const current = task(m.edit);
+      if (!current || !canWriteTask(current)) throw new Error('Görev silinmiş veya düzenleme yetkiniz değişmiş. Listeyi yenileyin.');
+      const patch = prepareTaskEdit(original, current, requested);
+      if (workflowBlocksStatus(current, patch.status)) throw new Error('Görev durumunu ilgili iş akışı ekranından değiştirin.');
+      if (isFlowTask(current) && ['assignee', 'project'].some(key => Object.hasOwn(patch, key) && patch[key] !== current[key]))
+        throw new Error('Akış sorumlusunu İK sorumluluk devri üzerinden değiştirin.');
+      applyPatch(current, patch);
+      (current.attachments ||= []).push(...files);
+    });
+    m.busy = false;
+    if (!committed) { render(); return; }
+    if(actualFiles.length)await uploadLocalFiles(actualFiles,{task:m.edit,project:t.project});
+    if(isHostedDemo)await removePrivateDraft(D().me,m.edit).catch(()=>{});
     S.ui.modals.pop();
     render();
-    toast('Changes saved');
+    toast('Değişiklikler kaydedildi.');
     return;
   }
   let t;
@@ -779,6 +797,8 @@ A.submitTask = async () => {
   m.busy = false;
   if (!committed) { render(); return; }
   t = task(t.id) || t;
+  if(actualFiles.length)await uploadLocalFiles(actualFiles,{task:t.id,project:t.project});
+  if(isHostedDemo)await removePrivateDraft(D().me,f.id).catch(()=>{});
   if (f.more) {
     Object.assign(f, { id:uid('t'), title: '', desc: '', subtasks: [], files: [] });
     render();
@@ -933,40 +953,8 @@ A.previewFile = el => {
   S.ui.pop = null;
   if (f) openModal({ type: 'filePreview', file: f, tid: f.task });
 };
-export function handleFiles(files, ctx) {
-  if (!files || !files.length) return;
-  if (S.ui.offline) {
-    toast('Yükleme başarısız — çevrimdışısınız.', { kind: 'err', action: 'Yeniden dene', onAction: () => {} });
-    return;
-  }
-  S.ui.uploads = S.ui.uploads || [];
-  [...files].forEach(file => {
-    const up = { id: uid('u'), name: file.name, size: fsize(file.size), project: ctx.project, task: ctx.task, pct: 0 };
-    S.ui.uploads.push(up);
-    const iv = setInterval(() => {
-      up.pct = Math.min(100, up.pct + 9 + Math.round(Math.random() * 22));
-      const bar = document.getElementById('upbar-' + up.id),
-        pc = document.getElementById('upct-' + up.id);
-      if (bar) bar.style.setProperty('--p', up.pct / 100);
-      if (pc) pc.textContent = up.pct + '%';
-      if (up.pct >= 100) {
-        clearInterval(iv);
-        S.ui.uploads = S.ui.uploads.filter(x => x !== up);
-        const rec = { id: uid('f'), name: up.name, type: fileType(up.name), size: up.size, by: D().me, at: Date.now() };
-        D().files.unshift({ ...rec, project: up.project, task: up.task || null });
-        if (up.task) {
-          const t = task(up.task);
-          t.attachments.push(rec);
-          logAct('added a file to', t, up.name);
-        }
-        save();
-        render();
-        toast(`Uploaded ${up.name}`);
-      }
-    }, 220);
-  });
-  render();
-}
+export function handleFiles(files,ctx){return uploadLocalFiles(files,ctx);}
+
 IN.uploadFiles = el => {
   handleFiles(el.files, { project: el.dataset.project, task: el.dataset.task });
   el.value = '';
@@ -1062,6 +1050,7 @@ document.addEventListener('mousedown', e => {
   const ed = $('#d-desc');
   if (ed) {
     const t = task(ed.dataset.rte);
+    if(!canWriteTask(t)||t.lifecycle?.stage==="closed"){render();return;}
     t.desc = sanitizeHtml(ed.innerHTML);
     save();
   }
@@ -1071,6 +1060,7 @@ document.addEventListener('input', e => {
   if (!ed) return;
   const t = task(ed.dataset.rte);
   if (t) {
+    if(!canWriteTask(t)||t.lifecycle?.stage==="closed"){render();return;}
     t.desc = sanitizeHtml(ed.innerHTML);
     t.updated = Date.now();
     save();
@@ -1312,6 +1302,7 @@ function takeColumnSelection(el) {
 A.colDoneAll = el => {
   const ts = takeColumnSelection(el);
   if (!ts.length || el.dataset.id === 'done') return;
+  if(ts.some(t=>t.lifecycle)){toast('Bu görevler kabul, kanıt ve onay adımlarından ayrı ayrı ilerletilir.',{kind:'info'});render();return;}
   const snap = snapshot();
   if (mutate(() => ts.forEach(t => applyPatch(t, { status: 'done' }))))
     toast(`${ts.length} görev tamamlandı.`, { action: 'Undo', onAction: () => restore(snap) });
@@ -1825,6 +1816,7 @@ A.selNotif = el => {
   const n = visibleNotifications().find(x => x.id === el.dataset.id);
   if (!n) return;
   n.read = true;
+  if(D().taskOperations?.outbox?.some(x=>x.id===n.id&&x.recipient===D().me&&x.state==='sent'))markNotificationSeen(D(),n.id,D().me);
   S.ui.inboxSel = n.id;
   save();
   render();

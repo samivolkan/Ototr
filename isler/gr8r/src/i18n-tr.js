@@ -97,6 +97,16 @@ export function translateText(value) {
 
 // Vite injects styles after startup. Never translate CSS, executable text or opted-out UI.
 const skipTranslation = 'style, script, [translate="no"]';
+const translatedAttributes = ['placeholder', 'title', 'aria-label', 'data-ph', 'data-tip'];
+
+function translateAttributes(el) {
+  if (!el.hasAttribute || el.closest(skipTranslation)) return;
+  for (const attr of translatedAttributes) {
+    if (!el.hasAttribute(attr)) continue;
+    const value = el.getAttribute(attr), translated = translateText(value);
+    if (translated !== value) el.setAttribute(attr, translated);
+  }
+}
 
 function translateNode(node) {
   if (!node.nodeValue.trim() || node.parentElement?.closest(skipTranslation)) return;
@@ -105,24 +115,21 @@ function translateNode(node) {
 
 export function translateTree(root) {
   if (root.closest?.(skipTranslation)) return;
+  translateAttributes(root);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) translateNode(node);
-  root.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el => {
-    if (el.closest(skipTranslation)) return;
-    for (const attr of ['placeholder', 'title', 'aria-label']) {
-      if (el.hasAttribute(attr)) el.setAttribute(attr, translateText(el.getAttribute(attr)));
-    }
-  });
+  root.querySelectorAll?.(translatedAttributes.map(attr => `[${attr}]`).join(',')).forEach(translateAttributes);
 }
 
 const observer = new MutationObserver(records => {
   for (const record of records) {
+    if (record.type === 'attributes') { translateAttributes(record.target); continue; }
     for (const node of record.addedNodes) {
       if (node.nodeType === Node.TEXT_NODE) translateNode(node);
       else if (node.nodeType === Node.ELEMENT_NODE) translateTree(node);
     }
   }
 });
-observer.observe(document.documentElement,{childList:true,subtree:true});
+observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:translatedAttributes});
 document.addEventListener('DOMContentLoaded',()=>translateTree(document.body),{once:true});

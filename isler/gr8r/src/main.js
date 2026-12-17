@@ -4,6 +4,10 @@ import './task2-login.css';
    global listeners or add handlers to the action table when they load), then boot.
    ===================================================================== */
 import './styles/index.css';
+import './features/mobile-workspace.css';
+import {applyMobileMode} from './features/mobile-mode.js';
+import {registerErpTaskFlow} from './features/erp-task-flow.js';
+import {registerMobileWorkspace} from './features/mobile-actions.js';
 import './i18n-tr.js';
 import './core/utils.js';
 import './core/icons.js';
@@ -59,7 +63,7 @@ import './actions/archive.js';
 import { startWorkspace, renderErpLogin, leaveWorkspace, markWorkspaceClean } from './erp-bridge.js';
 import { toast } from './ui/toast.js';
 import { S, D, canManageDemo, canSee, me } from './core/store.js';
-import { A } from './actions/actions.js';
+import { A, IN } from './actions/actions.js';
 import { ROUTE_NAMES, render, go } from './shell/render.js';
 import { demoOwner, isMemberDemo, isHostedDemo, isTaskScenario } from './data/member-demo.js';
 import { startMemberDemo } from './features/member-demo.js';
@@ -70,7 +74,12 @@ import { registerTaskApp } from './features/task-app.js';
 import { registerWorkflowCenter } from './features/workflow-center.js';
 import { registerTaskCommands } from './features/task-command.js';
 import { registerProfilePhotos } from './features/profile-photo.js';
+import { registerManagement } from './features/operations-management.js';
+import { registerPilot } from './features/operations-pilot.js';
+import { registerOperations } from './features/operations-controller.js';
+import { setOperations } from './features/operations-state.js';
 
+applyMobileMode();
 let workspace;
 try {
   workspace = isMemberDemo ? await startMemberDemo() : await startWorkspace();
@@ -89,7 +98,22 @@ else {
   registerProfilePhotos();
   registerOrganization();
   registerWorkflowCenter();
+  registerOperations();
+  registerPilot();
+  IN.operatingProfile = el => {
+    setOperations({profile:el.value}); render();
+  };
+  IN.operatingScope=el=>{setOperations({scope:el.value});render();};
+  IN.operatingPeriod=el=>{setOperations({period:el.value});render();};
+  IN.operatingView=el=>A.setViewMode({dataset:{key:el.dataset.key,v:el.value}});
+  A.operatingOpen = el => {
+    if (el.closest('[data-operating-role="administrator"]')) { go('organization'); return; }
+    S.ui.operatingFilter=el.dataset.filter; go('tasks');
+  };
   A.signOut = isMemberDemo ? A.demoReturn : leaveWorkspace;
+  registerManagement();
+  registerMobileWorkspace();
+  registerErpTaskFlow();
   A.branchDispatch = async () => {
     if (workspace.demo && !(isHostedDemo && canManageDemo())) return;
     try {
@@ -107,7 +131,7 @@ else {
     catch (error) { toast(error.message || 'Ajan ve koordinatör ekranı açılamadı.', { kind: 'err' }); }
   };
   if (!workspace.demo && 'serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
-  window.addEventListener('task2-save-error', e => toast(e.detail, { kind: 'err' }));
+  window.addEventListener('task2-save-error', e => {toast(e.detail, { kind: 'err' });if(S.ui.workspaceHealth?.state==='error')render();});
   (function init() {
   if (!document.getElementById('sr-live')) {
     const l = document.createElement('div');

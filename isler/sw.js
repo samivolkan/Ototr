@@ -1,6 +1,6 @@
-const CACHE='ototr-isler-static-task2-v1';
+const CACHE='ototr-isler-static-task2-mobile-erp-v3';
 const ROOT=new URL('./',self.location.href);
-const FILES=['./','index.html','app/index.html','app/manifest.webmanifest','app/icon-192.png','app/icon-512.png','app/favicon.svg','manifest.webmanifest','icon-192.png','icon-512.png','../task-merkezi-v2/js/runtime-config.js','../task-merkezi-v2/js/vendor/supabase.js','../task-merkezi-v2/js/auth.js'].map(p=>new URL(p,ROOT).href);
+const FILES=['./','index.html','app/index.html','app/manifest.webmanifest','app/icon-192.png','app/icon-512.png','app/favicon.svg','app/mobile/brand-logo.svg','app/mobile/ribbon.svg','app/mobile/storefront.webp','manifest.webmanifest','icon-192.png','icon-512.png','../task-merkezi-v2/js/runtime-config.js','../task-merkezi-v2/js/vendor/supabase.js','../task-merkezi-v2/js/auth.js'].map(p=>new URL(p,ROOT).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES);const r=await fetch(new URL('app/index.html',ROOT));if(r.ok){const html=await r.text();const assets=[...html.matchAll(/(?:src|href)="(\.\/assets\/[^\"]+)"/g)].map(m=>new URL(m[1],new URL('app/index.html',ROOT)).href);await c.addAll(assets)}})()));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ototr-isler-static-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

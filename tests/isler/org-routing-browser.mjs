@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { actors } from './fixture.mjs';
 
 const origin = 'http://127.0.0.1:43824';
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium', headless:true,args:['--no-sandbox'] });
 const errors = [];
 const title = 'Şube süreç kontrolü <img src=x onerror=alert(1)>';
 const opsLabel = 'Test Genel Merkez / Test Operasyon · Departman';
@@ -167,7 +167,7 @@ try {
     await page.evaluate(({ name, token }) => localStorage.setItem('ototr-dealer-supabase-session-v1', JSON.stringify({
       access_token: token, refresh_token: name, email: name + '@example.invalid', expires_at: Date.now() + 3600000,
     })), { name, token });
-    await page.goto(origin + '/isler/');
+    await page.goto(origin + '/isler/app/');
     return page;
   }
 

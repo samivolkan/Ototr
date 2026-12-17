@@ -1,5 +1,12 @@
 // Deterministic workflow core. No browser, network or UI dependencies.
+import {operatingContext} from './operations-context.mjs';
+import {ensureLifecycle,advanceLifecycle,evidenceCurrent,canReview,ensureOperations,deliverNotifications,reassignLifecycle} from './task-lifecycle.mjs';
 export const FLOW_PLANS = {
+  legal:{name:'Hukuk ve sözleşme incelemesi',module:'legal',steps:[
+    ['Sözleşme ve kaynak belgeleri incele','hq','FRA-02','human'],
+    ['Hukuki değerlendirme ve güncel kanıtı teslim et','hq','FRA-02','human'],
+    ['Bağımsız yönetici kararını ve kapanışı kaydet','hq','FRA-04','human'],
+  ]},
   franchise: { name: 'Franchise başvurusu', module: 'franchise', steps: [
     ['Başvuruyu sınıflandır ve evrakları incele', 'franchise', 'FRA-01', 'agent'],
     ['Eksik evrakları tamamla ve ön görüşmeyi kaydet', 'franchise', 'FRA-01', 'human'],
@@ -37,7 +44,7 @@ export const FLOW_PLANS = {
   ] },
 };
 
-export const FLOW_LABELS = { todo: 'Kabul bekliyor', progress: 'Devam ediyor', review: 'Onay bekliyor', done: 'Tamamlandı', error: 'Ajan hatası', blocked: 'Sorumlu gerekli' };
+export const FLOW_LABELS = {correction:'Düzeltme istendi', todo: 'Kabul bekliyor', progress: 'Çalışılıyor', review: 'Onay bekliyor', done: 'Kapandı', error: 'Ajan hatası', blocked: 'Sorumlu gerekli' };
 const teams = (person) => person.demoTeams || (person.team ? [person.team] : []);
 export const isFlowTask = (task) => {
   const meta = task?.workflowMeta, run = meta?.run, plan = FLOW_PLANS[run?.plan];
@@ -74,7 +81,7 @@ export function flowActions(data, task, actor) {
   if (task.status === 'todo' && task.assignee === actor) return ['accept'];
   if (task.status === 'progress' && task.assignee === actor) return task.workflowMeta.execution === 'agent'
     ? task.workflowMeta.error ? ['retry'] : ['agentResult', 'agentError'] : ['submit'];
-  if (task.status === 'review' && task.reviewerId === actor && task.assignee !== actor) return ['approve', 'return'];
+  if (task.status === 'review' && task.reviewerId === actor && canReview(data,task,actor)) return evidenceCurrent(task)?['approve', 'return']:['return'];
   return [];
 }
 function emit(data, task, actor, verb, now, note = '') {
@@ -85,10 +92,11 @@ function emit(data, task, actor, verb, now, note = '') {
   task.workflowHistory.push({ ...entry });
   const recipients = new Set([task.assignee, task.reviewerId, ...(task.observers || [])]);
   for (const recipient of recipients) {
-    if (!recipient || recipient === actor || !writable(person(data, recipient))) continue;
-    data.notifs.unshift({ id: `${id}-${recipient}`, recipient, by: actor, task: task.id, project: task.project,
-      type: verb === 'Görevi atadı' ? 'assign' : 'update', text: verb, snippet: note, at: now, read: false });
+    if (!recipient || recipient === actor || person(data, recipient)?.status!=='active') continue;
+    const operations=ensureOperations(data),noticeId=`${id}-${recipient}`;
+    if(!operations.outbox.some(n=>n.id===noticeId))operations.outbox.push({id:noticeId,eventId:id,taskId:task.id,recipient,channel:'in-app',state:'queued',createdAt:now,sentAt:null,seenAt:null,error:''});
   }
+  deliverNotifications(data,{failIds:data.taskOperations.deliveryFailIds||[]},now);
   task.updated = now;
 }
 function projectFor(data, run, owner, reviewer, observers, now) {
@@ -123,6 +131,7 @@ function makeStep(data, run, index, actor, now) {
     targetUnitId: unit, reviewerId: reviewer.id, workflow: run.plan, workflowStage: 'assigned', nextAssigneeId: run.owners[index + 1] || null,
     workflowMeta: { managed: true, version: 1, execution, run: globalThis.structuredClone(run), step: index, error: '', blocked: '' } };
   data.tasks.push(task);
+  ensureLifecycle(data,task,now);
   emit(data, task, actor, 'Görevi atadı', now, `${run.sourceRef} · ${index + 1}/${plan.steps.length} · ${owner.name}`);
   return task;
 }
@@ -135,6 +144,8 @@ export function startFlow(data, { plan: planId, sourceRef, summary, origin = 'hu
   if (!['human', 'agent', 'module'].includes(origin)) fail('Geçersiz görev kaynağı.');
   if (!Array.isArray(owners) || owners.length !== plan.steps.length || owners.some((id) => !writable(person(data, id)))) fail('Her adım için aktif sorumlu gerekli.');
   if (!writable(person(data, reviewer)) || owners.includes(reviewer)) fail('Onaylayıcı adım sorumlularından farklı olmalı.');
+  const reviewerPerson=person(data,reviewer),reviewerContext=operatingContext(data,reviewer);
+  if(!manager(reviewerPerson)&&!(plan.steps.every(step=>reviewerContext.units.includes(step[1]))&&['branch','department','coordinator'].includes(reviewerContext.role)))fail('Akış için yetkili ve bağımsız yönetici onaylayıcı gerekli.');
   if (!Array.isArray(observers) || observers.some((id) => !writable(person(data, id)))) fail('Gözlemci aktif bir çalışan olmalı.');
   const key = `${planId}:${sourceRef.toLocaleLowerCase('tr-TR')}`;
   const existing = data.tasks.find((t) => isFlowTask(t) && t.workflowMeta.run.key === key);
@@ -156,6 +167,10 @@ export function advanceFlow(data, taskId, action, { note = '', version } = {}, a
     if (!writable(nextOwner) || !writable(reviewer) || nextOwner.id === reviewer.id) fail('Sıradaki sorumlu pasif veya onaylayıcıyla aynı. Önce İK atamasını düzeltin.');
     if (data.tasks.some((t) => t.id === `${run.id}-step-${nextIndex}`)) fail('Sıradaki görev zaten oluşturuldu.');
   }
+  if(['accept','submit','agentResult','return','approve'].includes(action)){
+    ensureLifecycle(data,task,now);
+    advanceLifecycle(data,taskId,action==='agentResult'?'submit':action,{version:task.lifecycle.version,note,online:true},actor,now,{emit:false});
+  }
   meta.version++;
   if (action === 'accept') { task.status = 'progress'; task.workflowStage = 'progress'; meta.acceptedAt = now; }
   if (action === 'submit' || action === 'agentResult') {
@@ -164,7 +179,7 @@ export function advanceFlow(data, taskId, action, { note = '', version } = {}, a
   }
   if (action === 'agentError') { meta.error = note; task.workflowStage = 'progress'; }
   if (action === 'retry') { meta.error = ''; meta.attempts = (meta.attempts || 1) + 1; }
-  if (action === 'return') { task.status = 'progress'; task.workflowStage = 'progress'; meta.returnReason = note; }
+  if (action === 'return') { task.status = 'progress'; task.workflowStage = 'correction'; meta.returnReason = note; }
   if (action === 'approve') {
     task.status = 'done'; task.workflowStage = 'done'; task.completedAt = now; meta.approvedAt = now; meta.approvedBy = actor;
   }
@@ -197,6 +212,7 @@ export function reassignFlowPerson(data, from, to, actor, now = Date.now()) {
   }
   for (const t of affected) {
     const run = t.workflowMeta.run;
+    if(t.assignee===from&&t.lifecycle)reassignLifecycle(data,t.id,to,'İK sorumluluk devri',actor,now);
     run.owners = run.owners.map((id) => id === from ? to : id);
     if (run.reviewer === from) run.reviewer = to;
     if (t.assignee === from) t.assignee = to;

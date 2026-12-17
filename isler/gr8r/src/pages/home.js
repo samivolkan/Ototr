@@ -1,88 +1,32 @@
-/* ---------- HOME ---------- */
-import { TODAY, diffD, esc, parse } from '../core/utils.js';
+import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { D, S, allTasks, isOver, pColor, proj, me } from '../core/store.js';
-import { empty } from '../ui/helpers.js';
-import { sortTasks } from '../shell/view-engine.js';
-import { miniRow } from '../components/task-list.js';
+import { D,S,me,mem,proj } from '../core/store.js';
+import { OPERATING_ROLES,scopedTasks,taskTotals,taskStage,STAGE_LABELS,overdue,assignmentIssues,istanbulDay } from '../features/operations-context.mjs';
+import '../features/operations-home.css';
+import {currentOperations} from '../features/operations-state.js';
 
-export function pageHome() {
-  const h = new Date().getHours();
-  const greet = h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
-  const all = allTasks();
-  const mineAll = all.filter(t => t.assignee === D().me);
-  const open = all.filter(t => t.status !== 'done');
-  const over = all.filter(isOver);
-  const tab = S.ui.homeTab;
-  const lists = {
-    upcoming: sortTasks(
-      mineAll.filter(t => t.status !== 'done' && !isOver(t)),
-      { f: 'due', dir: 1 },
-    ),
-    overdue: mineAll.filter(isOver),
-    completed: sortTasks(
-      mineAll.filter(t => t.status === 'done'),
-      { f: 'updated', dir: 1 },
-    ),
-  };
-  const cur = lists[tab].slice(0, 7);
-  const dl = (lab, a, b) => {
-    const ts = sortTasks(
-      open.filter(t => t.due && diffD(parse(t.due), TODAY) >= a && diffD(parse(t.due), TODAY) <= b),
-      { f: 'priority', dir: 1 },
-    );
-    return { lab, ts };
-  };
-  const dls = [dl('Bugün', 0, 0), dl('Yarın', 1, 1), dl('Bu hafta', 2, 7)];
-  return `<div class="page">
-    <div class="ph"><div><h1>${greet}, ${esc(S.prefs.name.split(' ')[0])}</h1><p><span class="num">${new Intl.DateTimeFormat('tr-TR',{weekday:'long',day:'numeric',month:'long'}).format(TODAY)}</span></p></div>
-      <div class="acts home-actions">${['Owner','Admin'].includes(me()?.role) ? `<button class="btn btn-secondary hide-m" data-a="invite">${ic('user-plus', 14)}Üye davet et</button><button class="btn btn-secondary hide-m" data-a="newProject">${ic('folder-plus', 14)}Yeni proje</button>` : ''}${me()?.role !== 'Guest' ? `<button class="btn btn-secondary" data-a="openTaskCommand">${ic('sparkles', 14)}Komutla görev oluştur</button><button class="btn btn-primary" data-a="newTask">${ic('plus', 14)}Yeni görev</button>` : ''}</div></div>
-    <div class="stats home-stats" style="margin-bottom:16px">
-      <button class="stat" data-a="goTasks" data-f="open"><span class="k">${ic('circle-dashed', 14)}Open tasks</span><span class="v">${open.length}</span><span class="d">${open.filter(t => t.assignee === D().me).length} assigned to you</span></button>
-      <button class="stat" data-a="goTasks" data-f="overdue"><span class="k">${ic('clock-alert', 14)}Overdue</span><span class="v" style="${over.length ? 'color:var(--red)' : ''}">${over.length}</span><span class="d ${over.length ? 'bad' : ''}">${over.length ? 'need attention' : 'all on track'}</span></button>
-    </div>
-    <div class="grid2">
-      <div class="stack">
-        <section class="panel" aria-labelledby="h-mytasks">
-          <div class="panel-h mytasks-panel-h"><h2 id="h-mytasks">My tasks</h2>
-            <div class="acts"><div class="seg" role="tablist">${[
-              ['upcoming', 'Upcoming'],
-              ['overdue', 'Overdue'],
-              ['completed', 'Completed'],
-            ]
-              .map(
-                ([k, n]) =>
-                  `<button role="tab" class="${tab === k ? 'on' : ''}" data-a="set" data-k="homeTab" data-v="${k}">${n} <span class="faint tab-count">${lists[k].length}</span></button>`,
-              )
-              .join('')}</div>
-            <button class="ibtn ibtn-sm" data-a="go" data-r="mytasks" data-tip="Open My Tasks" aria-label="Open My Tasks">${ic('arrow-up-right', 15)}</button></div></div>
-          ${cur.length ? cur.map(t => miniRow(t, { av: false })).join('') : empty(tab === 'overdue' ? 'circle-check' : 'list-checks', tab === 'overdue' ? 'Nothing overdue' : 'No tasks here', tab === 'overdue' ? 'Every task assigned to you is on schedule.' : 'Add a task to get things moving.', '', 'sm')}
-          ${lists[tab].length > 7 ? `<button class="addrow" style="padding-left:14px;border-top:1px solid var(--divider);border-bottom:0" data-a="go" data-r="mytasks">View all ${lists[tab].length} tasks ${ic('arrow-right', 13)}</button>` : ''}
-        </section>
-      </div>
-      <div class="stack">
-        <section class="panel">
-          <div class="panel-h"><h2>Upcoming deadlines</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="calendar">${ic('calendar', 13)}Calendar</button></div></div>
-          <div class="panel-b" style="padding-bottom:6px">
-          ${dls
-            .map(
-              g => `<div style="margin-bottom:10px"><div class="row" style="font-size:11.5px;font-weight:600;color:var(--text-2);margin-bottom:4px">${g.lab}<span class="faint" style="font-weight:500">${g.ts.length}</span></div>
-            ${
-              g.ts.length
-                ? g.ts
-                    .slice(0, 4)
-                    .map(
-                      t =>
-                        `<div class="row" style="height:30px;cursor:pointer;gap:8px;font-size:13px" data-a="openTask" data-id="${t.id}"><span class="pdot" style="--c:${pColor(proj(t.project))}"></span><span class="trunc grow">${esc(t.title)}</span></div>`,
-                    )
-                    .join('') + (g.ts.length > 4 ? `<div class="faint" style="font-size:11.5px;padding-left:16px">+${g.ts.length - 4} more</div>` : '')
-                : `<div class="faint" style="font-size:12.5px;padding:4px 0 2px">Nothing due</div>`
-            }</div>`,
-            )
-            .join('')}
-          </div>
-        </section>
-      </div>
-    </div>
-  </div>`;
+export function homeContext(){
+ return currentOperations();
+}
+function row(task){
+ const stage=taskStage(task), owner=mem(task.assignee), reviewer=mem(task.reviewerId);
+ const waiting=stage==='review'?reviewer?.name||'Onaylayıcı eşlemesi gerekli':owner?.name||'Sorumlu gerekli';
+ return `<button class="oh-task" data-a="openTask" data-id="${esc(task.id)}"><span class="oh-task-icon">${ic(stage==='review'?'clipboard-check':stage==='assigned'?'inbox':'circle-play',18)}</span><span class="grow"><small>${esc(task.key)} · ${esc(proj(task.project)?.name||'Proje doğrulanamadı')}</small><b>${esc(task.title)}</b><small>${esc(waiting)}${task.due?' · '+esc(task.due):' · Son tarih yok'}</small></span><span class="oh-stage ${overdue(task)?'late':''}">${overdue(task)?'Gecikti · ':''}${STAGE_LABELS[stage]}</span>${ic('chevron-right',16)}</button>`;
+}
+export function pageHome(){
+ const context=homeContext(), role=OPERATING_ROLES[context.role], tasks=scopedTasks(D(),D().me,context), totals=taskTotals(tasks,D().me);
+ const open=tasks.filter(t=>taskStage(t)!=='closed'), issues=assignmentIssues(D(),tasks);
+ const mine=open.filter(t=>t.assignee===D().me), review=open.filter(t=>taskStage(t)==='review'&&t.reviewerId===D().me);
+ const important=[...open].sort((a,b)=>(Number(overdue(b))-Number(overdue(a)))||(Number(taskStage(b)==='review')-Number(taskStage(a)==='review'))||(a.due||'9999').localeCompare(b.due||'9999'));
+ const coordinator=context.role==='coordinator', executive=context.role==='executive', admin=context.role==='administrator';
+ const panels=admin?[]:coordinator?[['Atama engelleri',issues.map(x=>x.task),'Atama engeli yok'],['Geciken ve gelen işler',important,'Bu kapsamda açık iş yok']]:executive?[['Karar bekleyen işler',open.filter(t=>taskStage(t)==='review'),'Karar bekleyen iş yok'],['Operasyon öncelikleri',important,'Bu kapsamda açık iş yok']]:context.role==='employee'?[['Sıradaki işlerim',mine,'Size atanmış açık iş yok'],['Sonuç beklediklerim',review,'İncelemenizi bekleyen teslim yok']]:[['Birimimin öncelikleri',important,'Bu birimde açık iş yok'],['Onay bekleyen teslimler',open.filter(t=>taskStage(t)==='review'),'Onay bekleyen teslim yok']];
+ const cards=admin?[['Kayıtlı hesap',D().members.length,'users'],['Aktif hesap',D().members.filter(p=>p.status==='active').length,'user-check'],['Birim',D().teams?.length||0,'network'],['Atama engeli',issues.length,'triangle-alert']]:[['Açık işler',totals.open,'list-checks'],['Kabul bekleyen',totals.assigned,'inbox'],['Onay bekleyen',totals.review,'clipboard-check'],['Geciken',totals.late,'clock-alert']];
+ const scopeLabel=context.scope==='mine'?'Kendi görev ve onaylarım':context.scope==='unit'?context.units.map(id=>D().teams?.find(t=>t.id===id)?.name||id).join(', ')+' ve bana yönlendirilenler':'Yetkili olduğum tüm işler';
+ return `<div class="page wide oh-home" translate="no" data-operating-role="${context.role}">
+ <header class="oh-hero"><div><span class="oh-eyebrow">${role.label}${context.readOnly?' · Salt okunur':''}</span><h1>${role.title}</h1><p>${esc(S.prefs.name||me()?.name||'')} · ${new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'full'}).format(new Date())}</p><p>${role.description}</p></div><div class="home-actions">${me()?.role!=='Guest'?`<details class="oh-create-menu"><summary class="btn btn-secondary">${ic('ellipsis',16)}Diğer işlemler</summary><div><button class="btn btn-ghost" data-a="openTaskCommand">${ic('sparkles',15)}Komutla görev oluştur</button></div></details><button class="btn btn-primary" data-a="newTask">${ic('plus',15)}Yeni görev</button>`:''}</div></header>
+ <div class="oh-context"><span>${ic('shield-check',15)}${esc(scopeLabel||'Birim eşlemesi gerekli')}</span><span>Oluşturulma dönemi: ${{all:'Tüm dönemler',today:'Bugün',week:'Bu hafta',month:'Bu ay'}[context.period]||'Tüm dönemler'} · Europe/Istanbul</span>${context.profiles.length>1?`<label>Çalışma görünümü<select class="select" data-in="operatingProfile" aria-label="Çalışma görünümü">${context.profiles.map(profile=>`<option value="${profile}" ${profile===context.role?'selected':''}>${OPERATING_ROLES[profile].label}</option>`).join('')}</select></label>`:''}</div>
+ ${context.source==='unmapped'?'<div class="alert info">İş profili eşlemesi doğrulanmadı. Yalnız kendi görev ve onaylarınız gösteriliyor; yetki genişletilmedi.</div>':''}
+ <div class="stats home-stats oh-stats">${cards.map(([title,value,icon])=>`<button class="stat" data-a="operatingOpen" data-filter="${title==='Geciken'?'late':title==='Onay bekleyen'?'review':title==='Kabul bekleyen'?'assigned':'open'}"><span class="k">${ic(icon,16)}${title}</span><strong class="v">${value}</strong><span class="d">${esc(scopeLabel)}</span></button>`).join('')}</div>
+ ${admin?`<section class="panel oh-admin"><div class="panel-h"><h2>Kurulum ve erişim</h2></div><div class="panel-b"><p>İş profili: ${context.source==='demo'?'Örnek eşleme':'Sunucu eşlemesi'}. İşletme rolü, hesap yetkisini değiştirmez.</p><div class="acts"><button class="btn btn-secondary" data-a="go" data-r="organization">Organizasyonu denetle</button><button class="btn btn-secondary" data-a="go" data-r="agent-center">Bağlantı ve ajanlar</button><button class="btn btn-secondary" data-a="go" data-r="settings">Ayarlar</button></div></div></section>`:`<div class="oh-panels">${panels.map(([title,list,empty])=>`<section class="panel"><div class="panel-h"><h2>${title}</h2><span class="badge">${list.length}</span></div><div>${list.length?list.slice(0,6).map(row).join(''):`<div class="oh-empty">${ic('circle-check',24)}<b>${empty}</b><span>Seçili kapsam ve dönem için.</span></div>`}</div>${list.length>6?'<button class="addrow" data-a="go" data-r="tasks">Tüm işleri aç</button>':''}</section>`).join('')}</div>`}
+ <footer class="oh-footer"><span>Bugün teslim: <b>${totals.today}</b></span><span>Tamamlanma oranı: <b>${totals.completion===null?'—':totals.completion+'%'}</b></span><span>${istanbulDay()} · ${D().demoSnapshot?'Örnek veri, bu tarayıcı':'ERP kapsamı'}</span><button class="btn btn-ghost btn-sm" data-a="go" data-r="mytasks">İşlerimi aç ${ic('arrow-right',14)}</button></footer></div>`;
 }

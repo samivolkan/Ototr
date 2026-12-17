@@ -1,17 +1,20 @@
+import {assertErpClientTransitions} from './erp-task-view.mjs';
 import { D, S, me, save } from "../core/store.js";
 import { taskWriter } from "../core/task-permissions.mjs";
 import { isMemberDemo } from "../data/member-demo.js";
 import {
   flushWorkspace,
-  reconcileCommandWrite,
+  reconcileTaskWrite,
   markWorkspaceClean,
 } from "../erp-bridge.js";
 import { render } from "../shell/render.js";
 import { toast } from "../ui/toast.js";
+import { taskWriteProof } from "./task-write-proof.mjs";
+import { assertLifecycleEdits } from './task-lifecycle.mjs';
 const localDemo =
   isMemberDemo || new URLSearchParams(location.search).has("demo");
 
-// New tasks are acknowledged before the form closes or success is announced.
+// Task writes are acknowledged before the form closes or success is announced.
 // One local transaction at a time prevents double clicks and unsafe rollbacks.
 export async function commitTaskWrite(change) {
   if (S.ui.commitBusy) return false;
@@ -27,18 +30,17 @@ export async function commitTaskWrite(change) {
   }
   const actor = D().me;
   let before,
-    created = [];
+    proof = [];
   S.ui.commitBusy = true;
   try {
     if (!localDemo) await flushWorkspace();
     if (D().me !== actor)
       throw new Error("Görev kaydedilirken kullanıcı oturumu değişti.");
     before = structuredClone(D());
-    const prior = new Set(before.tasks.map((t) => t.id));
     change();
-    created = D()
-      .tasks.filter((t) => !prior.has(t.id))
-      .map((t) => t.id);
+    assertLifecycleEdits(before,D());
+    if(!new URLSearchParams(location.search).has('demo'))assertErpClientTransitions(before.tasks,D().tasks);
+    proof = taskWriteProof(before.tasks, D().tasks);
     render();
     if (localDemo) {
       if (!save())
@@ -52,8 +54,7 @@ export async function commitTaskWrite(change) {
       S.data = before;
       if (!localDemo) {
         try {
-          if (created.length && (await reconcileCommandWrite(created)))
-            return true;
+          if (proof.length && (await reconcileTaskWrite(proof))) return true;
         } catch {
           /* Keep the form and stable local identity for an explicit retry. */
         }

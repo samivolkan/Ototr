@@ -1,7 +1,10 @@
 /* =====================================================================
    SHELL: render loop, router, sidebar, topbar, skeletons, filter engine
    ===================================================================== */
-import { $, $$ } from '../core/utils.js';
+import {afterErpTaskRender} from '../features/erp-task-flow.js';
+import {applyMobileMode} from '../features/mobile-mode.js';
+import {mobileAfterRender} from '../features/mobile-actions.js';
+import { $, $$, refreshCalendarDay } from '../core/utils.js';
 import { D, S, mem, proj, team, task, canWriteTask } from '../core/store.js';
 import { applyPrefs } from '../core/theme.js';
 import { enhanceSelects, selectMenu } from '../ui/select.js';
@@ -15,6 +18,12 @@ import { translateTree } from '../i18n-tr.js';
 
 export const ROUTE_NAMES = {
   home: 'Ana Sayfa',
+  coordination: 'Koordinasyon kuyruğu',
+  pilot: 'Şablonlar ve iş yükü',
+  reports: 'İşleyiş raporları',
+  rules: 'Kural yönetimi',
+  drafts: 'Çevrimdışı taslaklar',
+  approvals: 'Onay merkezi',
   inbox: 'Gelen Kutusu',
   mytasks: 'Görevlerim',
   favorites: 'Favoriler',
@@ -39,6 +48,12 @@ export const ROUTE_NAMES = {
 };
 export const ROUTE_ICONS = {
   home: 'house',
+  coordination: 'list-filter',
+  pilot: 'clipboard-list',
+  reports: 'chart-no-axes-combined',
+  rules: 'sliders-horizontal',
+  drafts: 'file-clock',
+  approvals: 'shield-check',
   inbox: 'inbox',
   mytasks: 'circle-check',
   favorites: 'star',
@@ -131,11 +146,11 @@ export function pageTitle() {
 export function makeFocusable() {
   const dr = document.querySelector('.drawer');
   if (dr && !canWriteTask(task(S.ui.drawer))) {
-    const safe = new Set(['closeDrawer','toggleDrawerFull','toggleDrawerAdvanced','employeeCard','openTask','copyTask','copyText','copyEmail','go','set','readAssignmentReceipt','readTaskDelivery','readTaskHandoff','previewFile','downloadFile','filePreview']);
+    const safe = new Set(['closeDrawer','toggleDrawerFull','toggleDrawerAdvanced','employeeCard','openTask','copyTask','copyText','copyEmail','go','set','readAssignmentReceipt','readTaskDelivery','readTaskHandoff','previewFile','downloadFile','filePreview','mobileProfile','mobileNotifications','mobileComments']);
     dr.querySelectorAll('button[data-a],input,textarea,[contenteditable]').forEach(el => {
       // These panels expose only the current actor's permitted workflow actions;
       // their own handlers enforce independent review and server authorization.
-      if (el.closest('[data-delivery-panel],[data-handoff-panel],[data-flow-task]')) return;
+      if (el.closest('[data-delivery-panel],[data-handoff-panel],[data-flow-task],[data-lifecycle]')) return;
       if (el.matches('textarea')) el.readOnly = true;
       else if (el.hasAttribute('contenteditable')) el.setAttribute('contenteditable','false');
       else if (!safe.has(el.dataset.a)) el.disabled = true;
@@ -155,6 +170,8 @@ export function makeFocusable() {
 import { notifyAssignedTasks } from '../features/task-app.js';
 
 export function render() {
+  refreshCalendarDay();
+  applyMobileMode();
   applyPrefs();
   const prevOv = render._ov || {};
   const ov = { pop: !!S.ui.pop, modals: S.ui.modals.length, drawer: S.ui.drawer, pal: !!S.ui.palette, sub: !!S.ui.subOpen };
@@ -188,6 +205,7 @@ export function render() {
   translateTree($('#layer'));
   notifyAssignedTasks();
   makeFocusable();
+  mobileAfterRender();
   keep.forEach(([k, t, l]) => {
     const el = document.querySelector(`[data-keep="${CSS.escape(k)}"]`);
     if (el) {
@@ -228,6 +246,7 @@ export function render() {
     if (live && !S.ui.loading) live.textContent = title.split(' · ').slice(0, -1).join(', ');
   }
   afterRender();
+  afterErpTaskRender();
 }
 export function afterRender() {
   selectMenu.close();
@@ -241,6 +260,7 @@ export function afterRender() {
 /* Headline numbers count up once when a dashboard is entered. */
 export function countUp() {
   for (const el of document.querySelectorAll('.fx-route .stat .v')) {
+    if(el.closest('.oh-home,.op-page'))continue; // Operational counts are exact, including their first frame.
     const m = el.textContent.match(/^(\d+)(%?)$/);
     if (!m) continue;
     const to = +m[1],

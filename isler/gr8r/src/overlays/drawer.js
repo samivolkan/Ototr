@@ -1,11 +1,16 @@
+import {erpTaskPanel,isErpWorkspace} from '../features/erp-task-flow.js';
+import {audienceHtml} from '../features/task-audience.js';
 import { taskDueTime } from '../core/task-time.js';
 import { handoffPanel } from '../features/handoff-panel.js';
+import { uploadsPanel, mayReadAttachment } from '../features/local-uploads.js';
+import { pilotTaskPanel } from '../features/operations-pilot.js';
+import {mobileTaskDrawer} from '../features/mobile-task.js';
+import {taskStage,STAGE_LABELS} from '../features/operations-context.mjs';
+import { lifecyclePanel } from '../features/operations-controller.js';
 import { workflowTaskPanel } from '../features/workflow-center.js';
 import { isFlowTask } from '../features/workflow-engine.mjs';
 import { isMemberDemo } from '../data/member-demo.js';
 import { taskHandoffCurrent } from '../erp-bridge.js';
-import { deliveryPanel } from '../features/delivery-panel.js';
-import { taskDeliveryCurrent } from '../erp-bridge.js';
 /* =====================================================================
    OVERLAYS: drawer, modals, popovers, context menus, command palette
    ===================================================================== */
@@ -21,12 +26,6 @@ import { popHtml } from './popovers.js';
 import { paletteHtml } from './palette.js';
 import { subtaskHtml } from '../features/subtasks.js';
 
-function audienceHtml(t, kind, label, icon) {
-  const values = Array.isArray(t[kind]) ? t[kind] : [];
-  const open = S.ui.audienceTask === t.id && S.ui.audienceKind === kind;
-  const people = D().members.filter(m => m.status === 'active' && (kind === 'observers' || m.role !== 'Guest') && m.id !== t.assignee && m.id !== t.creator);
-  return `<section class="task-audience" aria-label="${label}"><div class="dsec-h"><h3>${ic(icon, 14)}${label}</h3><button class="btn btn-sm btn-ghost" data-a="taskAudienceMenu" data-id="${t.id}" data-kind="${kind}">${open ? 'Kapat' : 'Ekle'}</button></div><div class="audience-chips">${values.length ? values.map(id => `<button class="pillbtn" data-a="taskAudience" data-id="${t.id}" data-kind="${kind}" data-member="${id}">${taskPerson(id, 'audience:' + kind + ':' + id)}</button>`).join('') : `<span class="faint">Henüz ${label.toLocaleLowerCase('tr-TR')} eklenmedi.</span>`}</div>${open ? `<div class="audience-menu">${people.map(m => `<button class="mi" data-a="taskAudience" data-id="${t.id}" data-kind="${kind}" data-member="${m.id}" aria-pressed="${values.includes(m.id)}">${av(m.id, 'sm', false)}${esc(m.name)}</button>`).join('')}</div>` : ''}</section>`;
-}
 
 export function renderLayer() {
   const u = S.ui;
@@ -44,6 +43,7 @@ export function renderLayer() {
 
 /* ---------------- TASK DRAWER ---------------- */
 export function drawerHtml(t) {
+  const mobile=mobileTaskDrawer(t);if(mobile)return mobile;
   const p = proj(t.project);
   const u = S.ui;
   const cs = commentsOf(t.id);
@@ -67,7 +67,7 @@ export function drawerHtml(t) {
     <div class="drawer-h">
       <button class="pillbtn" data-a="go" data-r="project" data-id="${p.id}" data-tab="board" style="font-size:12.5px"><span class="pdot" style="--c:${pColor(p)}"></span>${esc(p.name)}</button><span class="faint">/</span><span class="mono faint" style="font-size:11.5px;padding:0 6px">${t.key}</span>
       <span class="sp"></span>
-      <button class="btn btn-sm ${t.status === 'done' ? 'btn-secondary' : 'btn-ghost'}" data-a="toggleDone" data-id="${t.id}" style="${t.status === 'done' ? 'color:var(--green)' : ''}">${ic(t.status === 'done' ? 'circle-check' : 'circle', 14)}<span class="hide-m">${t.status === 'done' ? 'Tamamlandı' : 'Tamamlandı olarak işaretle'}</span></button>
+      ${t.lifecycle||isErpWorkspace()?`<span class="badge" translate="no">${STAGE_LABELS[taskStage(t)]}</span>`:`<button class="btn btn-sm ${t.status === 'done' ? 'btn-secondary' : 'btn-ghost'}" data-a="toggleDone" data-id="${t.id}" style="${t.status === 'done' ? 'color:var(--green)' : ''}">${ic(t.status === 'done' ? 'circle-check' : 'circle', 14)}<span class="hide-m">${t.status === 'done' ? 'Tamamlandı' : 'Tamamlandı olarak işaretle'}</span></button>`}
       <button class="ibtn ibtn-sm" data-a="toggleFavTask" data-id="${t.id}" data-tip="${t.fav ? 'Unfavorite' : 'Favorite'}" aria-pressed="${t.fav}" aria-label="Favorite" style="${t.fav ? 'color:var(--amber)' : ''}">${ic('star', 15)}</button>
       <button class="ibtn ibtn-sm" data-a="copyLink" data-id="${t.id}" data-tip="Copy link" aria-label="Copy link">${ic('link', 15)}</button>
       <button class="ibtn ibtn-sm hide-m" data-a="toggleDrawerFull" data-tip="${u.drawerFull ? 'Side panel' : 'Full page'}" aria-label="Toggle full page">${ic(u.drawerFull ? 'minimize-2' : 'maximize-2', 15)}</button>
@@ -78,9 +78,8 @@ export function drawerHtml(t) {
       sub
         ? subtaskHtml(t, sub)
         : `
-      ${t.status === 'done' ? `<div class="alert ok" style="margin-bottom:12px">${ic('circle-check', 15)}<span>${t.completedAt ? ago(t.completedAt) : ''} tamamlandı. <button class="link" data-a="toggleDone" data-id="${t.id}">Görevi yeniden aç</button></span></div>` : isOver(t) ? `<div class="alert danger" style="margin-bottom:12px">${ic('clock-alert', 15)}<span>${diffD(parse(t.due), TODAY) === 0 ? `Bugün saat ${taskDueTime(t)} itibarıyla gecikti.` : `${-diffD(parse(t.due), TODAY)} gün gecikti.`} <button class="link" data-a="pop" data-pop="date" data-field="due" data-id="${t.id}">Yeniden planla</button></span></div>` : ''}
-      ${!isMemberDemo ? `<div class="alert" style="margin-bottom:12px;display:block"><p>Çalışan kabulü, görevin üstlenildiğini belirtir; teslim veya yönetici onayı değildir. Görev değişirse yeniden kabul gerekir.</p><button class="btn btn-sm" data-a="readAssignmentReceipt" data-id="${esc(t.id)}">Kabul durumunu kontrol et</button>${t.assignee === D().me && !t.archived && ['todo','backlog','progress'].includes(t.status) ? `<button class="btn btn-sm btn-primary" data-a="acceptAssignment" data-id="${esc(t.id)}">Görevi kabul et</button>` : ''}</div>` : ''}
-      ${!isMemberDemo ? deliveryPanel(t.id, u.deliveryStates?.[t.id], taskDeliveryCurrent(t.id), u.deliveryBusy?.[t.id], u.deliveryDrafts?.[t.id]) : ''}
+      ${t.lifecycle&&taskStage(t)==='closed'?'<div class="alert ok" translate="no">Kapanış kaydedildi. Teslim ve onay geçmişini aşağıdan inceleyebilirsiniz.</div>':t.status === 'done' ? `<div class="alert ok" style="margin-bottom:12px">${ic('circle-check', 15)}<span>${t.completedAt ? ago(t.completedAt) : ''} tamamlandı. <button class="link" data-a="toggleDone" data-id="${t.id}">Görevi yeniden aç</button></span></div>` : isOver(t) ? `<div class="alert danger" style="margin-bottom:12px">${ic('clock-alert', 15)}<span>${diffD(parse(t.due), TODAY) === 0 ? `Bugün saat ${taskDueTime(t)} itibarıyla gecikti.` : `${-diffD(parse(t.due), TODAY)} gün gecikti.`} <button class="link" data-a="pop" data-pop="date" data-field="due" data-id="${t.id}">Yeniden planla</button></span></div>` : ''}
+      ${erpTaskPanel(t)}
       ${!isMemberDemo ? handoffPanel(t.id, u.handoffStates?.[t.id], taskHandoffCurrent(t.id), u.handoffBusy?.[t.id], u.handoffDrafts?.[t.id], D().members) : ''}
       <textarea class="ttl-edit" id="d-title" rows="1" data-autosize data-blur="commitDrawerTitle" data-key-enter="blur" data-id="${t.id}" aria-label="Task title">${esc(t.title)}</textarea>
       <dl class="kv" style="margin-top:12px;${u.drawerFull ? 'grid-template-columns:112px minmax(0,1fr) 112px minmax(0,1fr)' : ''}">
@@ -96,7 +95,9 @@ export function drawerHtml(t) {
         ${advancedOpen ? prop('timer', 'Estimate', `<button class="pillbtn ${t.estimate ? '' : 'empty'}" data-a="pop" data-pop="estimate" data-id="${t.id}">${ic('timer', 13)}${t.estimate ? esc(t.estimate) : 'Add estimate'}</button>`) : ''}
         ${advancedOpen ? prop('git-branch', 'Blocked by', `<button class="pillbtn ${t.deps.length ? '' : 'empty'}" data-a="pop" data-pop="deps" data-id="${t.id}" style="height:auto;min-height:26px;flex-wrap:wrap">${t.deps.length ? t.deps.map(d => (task(d) ? `<span class="depchip mono" style="font-size:11px;padding:1px 5px;border-radius:4px;background:var(--surface-3)">${task(d).key}</span><span class="trunc" style="max-width:160px">${esc(task(d).title)}</span>` : '')).join('') : ic('git-branch', 13) + 'None'}</button>`) : ''}
       </dl>
-      ${isFlowTask(t) ? workflowTaskPanel(t, true) : ''}
+      ${isFlowTask(t) ? workflowTaskPanel(t, true) : lifecyclePanel(t)}
+      ${pilotTaskPanel(t)}
+      ${uploadsPanel(t)}
       <div class="task-audience-grid">${audienceHtml(t, 'participants', 'Katılımcılar', 'users')}${audienceHtml(t, 'observers', 'Gözlemciler', 'eye')}</div>
       <button class="drawer-extra-toggle" type="button" data-a="toggleDrawerAdvanced" data-id="${t.id}" aria-expanded="${advancedOpen}">${ic(advancedOpen ? 'chevron-down' : 'chevron-right', 14)}<span>Di\u011fer alanlar</span></button>
 
@@ -120,9 +121,9 @@ export function drawerHtml(t) {
         <div class="subt" style="color:var(--text-3)">${ic('plus', 15)}<input class="inline-in" id="d-sub" data-key-enter="addSub" data-id="${t.id}" placeholder="Add subtask" aria-label="Add subtask" style="font-size:13.5px"></div>
       </div>
 
-      <div class="dsec"><div class="dsec-h"><h3>Attachments</h3><span class="cnt">${t.attachments.length}</span><div class="acts"><label class="btn btn-sm btn-ghost" style="cursor:pointer">${ic('upload', 13)}Upload<input type="file" multiple hidden data-in="uploadFiles" data-task="${t.id}" data-project="${t.project}"></label></div></div>
+      <div class="dsec"><div class="dsec-h"><h3>Attachments</h3><span class="cnt">${(mayReadAttachment(D(),t,D().me)?t.attachments.length:0)}</span><div class="acts"><label class="btn btn-sm btn-ghost" style="cursor:pointer">${ic('upload', 13)}Upload<input type="file" multiple hidden data-in="uploadFiles" data-task="${t.id}" data-project="${t.project}"></label></div></div>
         ${ups.map(x => `<div class="upl" style="margin-bottom:6px"><span class="ftype" style="--c:${FT[fileType(x.name)].c}">${ic(FT[fileType(x.name)].i, 14)}</span><div class="grow"><div class="row"><span class="trunc">${esc(x.name)}</span><span class="sp"></span><span class="faint num" id="upct-${x.id}" style="font-size:11px">${x.pct}%</span></div><div class="prog" style="margin-top:5px"><i id="upbar-${x.id}" style="width:${x.pct}%"></i></div></div></div>`).join('')}
-        ${t.attachments.length ? `<div class="att">${t.attachments.map(f => `<div class="attc" data-a="filePreview" data-tid="${t.id}" data-aid="${f.id}" role="button" tabindex="0">${filePrev(f)}<div class="fi"><div class="trunc" style="font-weight:500">${esc(f.name)}</div><div class="faint">${FT[f.type]?.n || 'File'} · ${f.size}</div></div><button class="ibtn ibtn-xs x" data-a="rmAttach" data-id="${t.id}" data-aid="${f.id}" aria-label="Remove attachment">${ic('x', 12)}</button></div>`).join('')}</div>` : ''}
+        ${(mayReadAttachment(D(),t,D().me)?t.attachments.length:0) ? `<div class="att">${t.attachments.map(f => `<div class="attc" data-a="filePreview" data-tid="${t.id}" data-aid="${f.id}" role="button" tabindex="0">${filePrev(f)}<div class="fi"><div class="trunc" style="font-weight:500">${esc(f.name)}</div><div class="faint">${FT[f.type]?.n || 'File'} · ${f.size}</div></div><button class="ibtn ibtn-xs x" data-a="rmAttach" data-id="${t.id}" data-aid="${f.id}" aria-label="Remove attachment">${ic('x', 12)}</button></div>`).join('')}</div>` : ''}
       </div>
 
       <div class="dsec">

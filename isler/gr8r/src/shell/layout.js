@@ -1,3 +1,5 @@
+import {isMobileWorkspace} from '../features/mobile-mode.js';
+import {renderMobileShell} from '../features/mobile-shell.js';
 /* ---------- shell ---------- */
 import { MOD, TODAY, diffD, esc, parse } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
@@ -27,9 +29,13 @@ import { pageStates, pageSystem } from '../pages/design-system.js';
 import { pageArchive } from '../features/archive.js';
 import { isMemberDemo } from '../data/member-demo.js';
 import { demoBanner } from '../features/member-demo.js';
+import { pageReports,pageRules,pageDrafts } from '../features/operations-management.js';
+import { pagePilot } from '../features/operations-pilot.js';
+import { pageCoordination, pageApprovals, connectionHtml } from '../features/operations-controller.js';
 import { pageAgentCenter } from '../features/workflow-center.js';
 
 export function renderShell() {
+  if(isMobileWorkspace())return renderMobileShell(renderPage);
   const u = S.ui;
   return `<button class="skip" data-a="skipToContent">İçeriğe geç</button><div class="shell ${u.route==='organization'?'org-shell':''} ${u.collapsed && !u.mnav ? 'collapsed' : ''} ${u.mnav ? 'mnav' : ''} ${u.fx.tabs ? 'fx-tabs' : ''}">
     ${renderSidebar()}
@@ -37,6 +43,7 @@ export function renderShell() {
     <main class="main" id="main">
       ${renderTopbar()}
       ${isMemberDemo ? demoBanner() : ''}
+      ${connectionHtml()}
       ${u.offline ? `<div class="offline-bar" role="alert">${ic('wifi-off', 15)}<span><b>Çevrim dışısınız.</b> Bağlantı gelene kadar değişiklikler kaydedilmeyecek.</span><span class="sp"></span><button class="btn btn-sm btn-secondary" data-a="retryOnline">Tekrar dene</button></div>` : ''}
       <div class="content ${u.fx.route ? 'fx-route' : ''}" id="main-content" tabindex="-1" data-keep="c:${u.route}:${u.params.id || ''}:${u.params.tab || ''}:${u.params.sec || ''}">${u.loading ? skeleton() : renderPage()}</div>
     </main>
@@ -49,6 +56,12 @@ export function renderPage() {
   try {
     const P = {
       home: pageHome,
+      coordination: pageCoordination,
+      pilot: pagePilot,
+      reports: pageReports,
+      rules: pageRules,
+      drafts: pageDrafts,
+      approvals: pageApprovals,
       inbox: pageInbox,
       mytasks: pageMyTasks,
       favorites: pageFavorites,
@@ -114,6 +127,12 @@ export function renderSidebar() {
         ${sItem('overview', 'Genel Bakış', 'layout-dashboard')}
         ${sItem('projects', 'Projeler', 'folder-kanban')}
         ${sItem('tasks', 'Görevler', 'list-checks')}
+        ${sItem('coordination', 'Koordinasyon kuyruğu', 'list-filter')}
+        ${sItem('approvals', 'Onay merkezi', 'shield-check')}
+        ${sItem('pilot', 'Şablonlar ve iş yükü', 'clipboard-list')}
+        ${sItem('reports', 'İşleyiş raporları', 'chart-no-axes-combined')}
+        ${sItem('rules', 'Kural yönetimi', 'sliders-horizontal')}
+        ${sItem('drafts', 'Çevrimdışı taslaklar', 'file-clock')}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('org-routing', 'Birimler arası işler', 'users', { act: 'orgRouting' })}
         ${new URLSearchParams(location.search).has('demo') ? '' : sItem('agent-intake', 'Ajan ve koordinatör', 'inbox', { act: 'agentIntake' })}
         ${sItem('calendar', 'Takvim', 'calendar')}

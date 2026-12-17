@@ -1,3 +1,4 @@
+import { workloadCaption } from '../features/operations-pilot.js';
 import { taskDueTime } from '../core/task-time.js';
 /* ---------------- POPOVERS ---------------- */
 import { $, MOD, MONL, TODAY, addD, esc, fmtDate, iso, parse } from '../core/utils.js';
@@ -92,7 +93,7 @@ function assigneeList(pop, selected) {
   }));
   if (contacts.some(person => person.branchId === unknown)) branches.set(unknown, 'Şubesi belirtilmemiş');
   const people = contacts.filter(person => !pop.branch || pop.branch === person.branchId)
-    .map(person => ({ ...person, branch: branches.get(person.branchId) }));
+    .map(person => ({ ...person, branch: (branches.get(person.branchId)||'Şube belirtilmedi')+' · '+workloadCaption(person.id) }));
   const filter = `<label for="assignee-branch" class="assignee-branch-label">Şube</label>
     <select class="input" id="assignee-branch" data-in="assigneeBranch">
       <option value="">Tüm şubeler</option>${Array.from(branches, ([id, name]) =>

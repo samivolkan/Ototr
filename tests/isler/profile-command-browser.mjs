@@ -1,3 +1,4 @@
+async function ensureCommandMenu(p){const button=p.getByRole('button',{name:'Komutla görev oluştur',exact:true});if(!await button.isVisible())await p.locator('.oh-create-menu>summary').click();}
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { actors } from "./fixture.mjs";
@@ -37,6 +38,7 @@ Pazarlama koordinasyon toplantısının gerçekleştirilmesi
 SEO öğrenme ve modül geliştirme planının tamamlanması
 **Codex talimatı:** Bu 10 görevi ayrı ayrı kaydet. Sorumlu Volkan Korkmaz, öncelik yüksek olsun.`;
 const openCommand = async (text) => {
+  await ensureCommandMenu(page);
   await page
     .getByRole("button", { name: "Komutla görev oluştur", exact: true })
     .click();
@@ -80,16 +82,8 @@ try {
   await page.goto(base + "?demo=task#home");
   await page.locator("#demo-persona").selectOption("demo-yonetici");
   await go("home");
-  const commandButton = page.getByRole("button", {
-    name: "Komutla görev oluştur",
-    exact: true,
-  });
-  const a = await commandButton.boundingBox(),
-    b = await page.locator('.home-actions [data-a="newTask"]').boundingBox();
-  assert.ok(
-    a.x + a.width <= b.x,
-    "Komut düğmesi Yeni görev düğmesinin solunda olmalı",
-  );
+  const commandButton = page.locator('.home-actions [data-a="openTaskCommand"]');
+  assert.equal(await commandButton.isVisible(),false,'Komut oluşturma isteğe bağlı menüde olmalı');
   const before = (await saved()).tasks.length;
   await openCommand(command);
   assert.equal(await page.locator(".tc-table tbody tr").count(), 10);
@@ -136,7 +130,8 @@ try {
   );
   await page.getByRole("button", { name: "Tamam", exact: true }).click();
   await page.reload();
-  await commandButton.waitFor();
+  await go("home");
+  await commandButton.waitFor({state:"attached"});
   assert.equal((await saved()).tasks.length, before + 10);
   await openCommand(command);
   await page.locator("#tc-common-year").selectOption("2026");
@@ -317,6 +312,7 @@ try {
   const lp = await live.newPage();
   lp.on("pageerror", (e) => errors.push(e.message));
   await lp.goto(base + "#home");
+  await ensureCommandMenu(lp);
   await lp
     .getByRole("button", { name: "Komutla görev oluştur", exact: true })
     .click();
@@ -393,6 +389,7 @@ try {
     });
   });
   await lp.locator('.sitem[data-r="home"]').click();
+  await ensureCommandMenu(lp);
   await lp
     .getByRole("button", { name: "Komutla görev oluştur", exact: true })
     .click();
@@ -461,6 +458,7 @@ try {
   const mp = await mobile.newPage();
   mp.on("pageerror", (e) => errors.push(e.message));
   await mp.goto(base + "?demo=task#home");
+  await ensureCommandMenu(mp);
   await mp
     .getByRole("button", { name: "Komutla görev oluştur", exact: true })
     .click();
