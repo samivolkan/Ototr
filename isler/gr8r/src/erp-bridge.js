@@ -285,6 +285,7 @@ export async function writeProfilePhoto(id, image, version) {
 export const refreshWorkspace=()=>refresh(true);
 async function refresh(force = false) {
   if (!session || (!force && document.hidden) || saving || dirty) return;
+  if(!force&&document.activeElement?.dataset?.blur&&document.activeElement.dataset.in!=='drawerTitleDraft')return;
   const healthWasError=S.ui.workspaceHealth?.state==='error';
   try {
     const result = await request('GET');

@@ -51,6 +51,8 @@ export function drawerHtml(t) {
   const acts = D().activity.filter(a => a.task === t.id);
   const tab = u.drawerTab;
   const advancedOpen = !!u.drawerAdvanced[t.id];
+  const titleDraft=u.drawerTitleDrafts?.[t.id];
+  const titleConflict=titleDraft&&titleDraft.base!==t.title&&titleDraft.value.trim()!==t.title;
   const prop = (icon, label, val) => `<dt>${ic(icon, 14)}${label}</dt><dd>${val}</dd>`;
   const ups = (u.uploads || []).filter(x => x.task === t.id);
   const ment =
@@ -81,7 +83,8 @@ export function drawerHtml(t) {
       ${t.lifecycle&&taskStage(t)==='closed'?'<div class="alert ok" translate="no">Kapanış kaydedildi. Teslim ve onay geçmişini aşağıdan inceleyebilirsiniz.</div>':t.status === 'done' ? `<div class="alert ok" style="margin-bottom:12px">${ic('circle-check', 15)}<span>${t.completedAt ? ago(t.completedAt) : ''} tamamlandı. <button class="link" data-a="toggleDone" data-id="${t.id}">Görevi yeniden aç</button></span></div>` : isOver(t) ? `<div class="alert danger" style="margin-bottom:12px">${ic('clock-alert', 15)}<span>${diffD(parse(t.due), TODAY) === 0 ? `Bugün saat ${taskDueTime(t)} itibarıyla gecikti.` : `${-diffD(parse(t.due), TODAY)} gün gecikti.`} <button class="link" data-a="pop" data-pop="date" data-field="due" data-id="${t.id}">Yeniden planla</button></span></div>` : ''}
       ${erpTaskPanel(t)}
       ${!isMemberDemo ? handoffPanel(t.id, u.handoffStates?.[t.id], taskHandoffCurrent(t.id), u.handoffBusy?.[t.id], u.handoffDrafts?.[t.id], D().members) : ''}
-      <textarea class="ttl-edit" id="d-title" rows="1" data-autosize data-blur="commitDrawerTitle" data-key-enter="blur" data-id="${t.id}" aria-label="Task title">${esc(t.title)}</textarea>
+      ${titleConflict?`<p class="alert" data-title-conflict translate="no">Başlık başka bir kullanıcı tarafından değişti. Taslağınız korunuyor. Güncel başlık: <b>${esc(t.title)}</b> <button class="btn btn-sm" data-a="resetDrawerTitle" data-id="${t.id}">Sunucudakini kullan</button></p>`:''}
+      <textarea class="ttl-edit" id="d-title" rows="1" data-autosize data-in="drawerTitleDraft" data-edit-base="${esc(titleDraft?.base??t.title)}" data-blur="commitDrawerTitle" data-key-enter="blur" data-id="${t.id}" aria-label="Task title">${esc(titleDraft?.value??t.title)}</textarea>
       <dl class="kv" style="margin-top:12px;${u.drawerFull ? 'grid-template-columns:112px minmax(0,1fr) 112px minmax(0,1fr)' : ''}">
         ${prop('circle-dot', 'Durum', cellStatus(t))}
         ${prop('signal-high', 'Priority', cellPrio(t))}

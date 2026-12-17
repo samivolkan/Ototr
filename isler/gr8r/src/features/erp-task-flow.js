@@ -24,7 +24,7 @@ export function erpTaskState(t){
  return {...model,ready,busy,row,draft:draftFor(t.id)};
 }
 export async function loadErpTaskFlow(id,{force=false}={}){
- if(!isErpWorkspace()||!task(id)||!canReadTask(task(id))||S.ui.commitBusy)return null;
+ if(!isErpWorkspace()||!task(id)||task(id).workflowMeta?.managed===true||!canReadTask(task(id))||S.ui.commitBusy)return null;
  let row=actorRecord(id)||{actor:D().me};
  if(row.loading||row.acting||(!force&&row.failedStamp===stamp(task(id))))return null;
  const actor=D().me;row.loading=true;row.error='';records.set(id,row);render();
@@ -46,6 +46,7 @@ function flowButton(t,action,{mobile=false}={}){
 export function erpTaskPanel(t,{mobile=false}={}){
  if(!isErpWorkspace())return '';
  const state=erpTaskState(t),{row,draft,actions}=state,d=row?.delivery;
+ if(state.managed)return '<section class="erp-task-flow panel" data-delivery-panel translate="no"><h3>Yönetilen iş akışı</h3><p>Bu görev kendi akışının kabul ve onay adımlarına bağlıdır.</p><button class="btn btn-secondary" data-a="flowSelect" data-id="'+esc(t.id)+'">Ajan ve iş akışları merkezini aç</button></section>';
  const proof=actions.includes('submit'),review=actions.includes('approve')||actions.includes('reject');
  const staleDraft=!!draft.revision&&draft.revision!==d?.source_revision;
  const missingReviewer=!D().members.some(p=>p.status==='active'&&p.id!==t.assignee&&['Owner','Admin'].includes(p.role));
@@ -64,6 +65,7 @@ export function erpTaskPanel(t,{mobile=false}={}){
 }
 export function erpTaskFooter(t){
  const state=erpTaskState(t),primary=state.actions[0];
+ if(state.managed)return '<footer class="mo-detail-actions" data-delivery-panel><button class="mo-button mo-primary" data-a="flowSelect" data-id="'+esc(t.id)+'">İş akışını aç</button></footer>';
  return `<footer class="mo-detail-actions" data-delivery-panel>${primary?flowButton(t,primary,{mobile:true}):`<span class="mo-footer-wait">${state.stage==='closed'?'Görev kapandı':'Yetkili kişinin işlemi bekleniyor'}</span>`}<button class="mo-filter" data-a="mobileComments" data-id="${esc(t.id)}" aria-label="Görev sohbetini aç">${ic('message-circle',24)}</button></footer>`;
 }
 function assertDraft(id,delivery){
@@ -108,6 +110,7 @@ async function runFlowAction(el){
 export function afterErpTaskRender(){
  if(!isErpWorkspace()||!S.ui.drawer||S.ui.commitBusy||S.ui.offline||!navigator.onLine)return;
  const t=task(S.ui.drawer);if(!t||!canReadTask(t))return;
+ if(t.workflowMeta?.managed===true)return;
  const row=actorRecord(t.id);
  if(fresh(t.id,row)||row?.loading||row?.acting||row?.failedStamp===stamp(t))return;
  queueMicrotask(()=>void loadErpTaskFlow(t.id));

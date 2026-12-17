@@ -893,10 +893,25 @@ KEY.commitCell = el => {
 };
 BLUR.commitCell = el => KEY.commitCell(el);
 BLUR.commitTitle = el => DBL._commitTitle(el);
-BLUR.commitDrawerTitle = el => {
-  const t = task(el.dataset.id);
-  const v = el.value.trim();
-  if (t && v && v !== t.title) updateTask(t.id, { title: v });
+IN.drawerTitleDraft=el=>{
+  S.ui.drawerTitleDrafts ||= {};
+  S.ui.drawerTitleDrafts[el.dataset.id]={value:el.value,base:el.dataset.editBase??el.defaultValue};
+};
+A.resetDrawerTitle=el=>{if(S.ui.drawerTitleDrafts)delete S.ui.drawerTitleDrafts[el.dataset.id];render();};
+BLUR.commitDrawerTitle = async el => {
+  const id=el.dataset.id,t=task(id),v=el.value.trim(),base=el.dataset.editBase??el.defaultValue;
+  if(!t||!v)return;
+  if(v===t.title){if(S.ui.drawerTitleDrafts)delete S.ui.drawerTitleDrafts[id];return;}
+  IN.drawerTitleDraft(el);
+  const conflict=()=>{const current=task(id);if(!current||(current.title!==base&&current.title!==v))throw Error('Başlık başka bir kullanıcı tarafından değişti. Taslağınız korundu; güncel başlıkla karşılaştırın.');};
+  try{conflict();}catch(error){toast(error.message,{kind:'err'});return;}
+  if(!new URLSearchParams(location.search).has('demo')){
+    const saved=await commitTaskWrite(()=>{conflict();applyPatch(task(id),{title:v});});
+    if(saved&&S.ui.drawerTitleDrafts?.[id]?.value===el.value)delete S.ui.drawerTitleDrafts[id];
+    render();return;
+  }
+  try{conflict();if(updateTask(id,{title:v})&&S.ui.drawerTitleDrafts?.[id]?.value===el.value)delete S.ui.drawerTitleDrafts[id];}
+  catch(error){toast(error.message,{kind:'err'});render();}
 };
 KEY.blur = el => el.blur();
 

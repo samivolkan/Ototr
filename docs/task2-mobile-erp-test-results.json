@@ -6,14 +6,17 @@
     "Desktop double tap creates one acknowledged task assigned to mobile employee",
     "Desktop creation appears on mobile through automatic synchronization",
     "Reassignment updates personal mobile queue and returns to correct owner",
+    "Server rejects direct workspace closure that bypasses delivery and independent review",
     "Acceptance is recorded and empty evidence cannot create a delivery",
     "Offline controls block writes and reconnect preserves delivery input",
     "Lost delivery response is reconciled from server without duplicate submission",
     "Desktop reviewer returns evidence and mobile shows correction state",
     "Review draft survives synchronization; independent approval and closure reach mobile",
+    "Mobile reassignment reaches the desktop and restores the selected responsible employee",
     "Mobile-created manager task synchronizes to desktop and self approval is rejected by SQL",
     "Observer stays read only; another branch never receives task or task count",
     "Changed source disables stale approval and retains unsent review draft",
+    "Focused title draft survives synchronization and cannot overwrite another user title",
     "Inactive ERP account cannot enter task workspace"
   ],
   "roleChecks": [
@@ -128,5 +131,12 @@
   ],
   "runtimeErrors": [],
   "productionBusinessDataModified": false,
-  "realPhysicalDeviceTested": false
+  "realPhysicalDeviceTested": false,
+  "serverPolicy": {
+    "migration": "20261217025016_task2_workspace_controlled_closure",
+    "active": true,
+    "function": "app_private.task2_validate_assignments",
+    "definitionDigest": "272d5b9d5eda3cf4526971b848f96b50",
+    "permissionsPreserved": true
+  }
 }

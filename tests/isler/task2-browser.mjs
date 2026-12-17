@@ -19,7 +19,9 @@ async function verifyTaskLifecycle(page, name, worker) {
     return (await response.json()).data.tasks.find(item => item.id === id);
   };
   const save = async action => {
-    const pending = page.waitForResponse(response => response.url().endsWith('/api/workspace') && response.request().method() === 'PUT');
+    // A concurrent employee action may produce a 409 followed by the existing
+    // three-way merge retry. Only a final acknowledged write completes this.
+    const pending = page.waitForResponse(response => response.url().endsWith('/api/workspace') && response.request().method() === 'PUT' && response.status() === 200);
     await action();
     const response = await pending;
     assert.equal(response.status(), 200, response.ok() ? undefined : await response.text());
@@ -61,6 +63,7 @@ async function verifyTaskLifecycle(page, name, worker) {
   await drawer.locator('#d-sub').fill('Arşiv testi için kontrol adımı');
   await save(() => drawer.locator('#d-sub').press('Enter'));
   assert.ok((await dataFromServer()).subtasks.some(item => item.title === 'Arşiv testi için kontrol adımı'));
+  assert.equal((await dataFromServer()).status, 'progress', 'Concurrent checklist edit must preserve the employee acceptance/start');
   await drawer.locator('[data-a="closeDrawer"]').click();
   await archive();
   await save(() => archived.locator('[data-a="restoreTask"]').click());

@@ -3,7 +3,7 @@
    ===================================================================== */
 import { $$ } from '../core/utils.js';
 import { S } from '../core/store.js';
-import { render } from '../shell/render.js';
+import { render, isRendering } from '../shell/render.js';
 import { A, BLUR, DBL, IN } from './actions.js';
 
 document.addEventListener(
@@ -70,6 +70,8 @@ document.addEventListener('submit', e => {
   if (n && A[n]) A[n](f, e);
 });
 document.addEventListener('focusout', e => {
+  // Losing focus because the DOM was replaced is not a user's save intent.
+  if(isRendering())return;
   const el = e.target;
   if (el?.dataset?.blur && BLUR[el.dataset.blur]) BLUR[el.dataset.blur](el);
 });

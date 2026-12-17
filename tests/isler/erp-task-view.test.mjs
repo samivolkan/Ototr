@@ -22,6 +22,12 @@ test('viewer, pending read, busy, offline and archived views cannot expose an en
  assert.equal(view(task,receipt,delivery,{offline:true}).disabled,true);
  assert.deepEqual(view({...task,archived:true}).actions,[]);
 });
+test('managed agent workflows cannot bypass their own protocol through ordinary ERP delivery',()=>{
+ for(const status of ['todo','progress','review']){
+  const result=view({status,workflowMeta:{managed:true}},{accepted:true},{...delivery,is_manager:true,current:true,state:'submitted'});
+  assert.equal(result.managed,true);assert.deepEqual(result.actions,[]);
+ }
+});
 test('stale review source returns to acceptance and never reuses approval intent',()=>{
  assert.deepEqual(view({status:'review'},receipt,delivery).actions,['accept']);
  assert.doesNotThrow(()=>assertErpIntent({revision:delivery.source_revision,version:'0'},delivery));

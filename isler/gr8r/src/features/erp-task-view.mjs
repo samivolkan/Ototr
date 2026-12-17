@@ -1,6 +1,7 @@
 // Presentation only. Every transition is still checked by the existing ERP RPCs.
 export function erpTaskView(task,receipt,delivery,{fresh=false,writer=false,busy=false,offline=false}={}){
- const disabled=busy||offline,view={stage:({todo:'assigned',backlog:'evaluation',progress:'working',review:'review',done:'closed'})[task.status]||'unknown',actions:[],disabled};
+ const disabled=busy||offline,view={stage:({todo:'assigned',backlog:'evaluation',progress:'working',review:'review',done:'closed'})[task.status]||'unknown',actions:[],disabled,managed:task.workflowMeta?.managed===true};
+ if(view.managed)return view;
  if(!fresh){view.actions=['refresh'];return view;}
  if(delivery.current){
   if(delivery.state==='rejected')view.stage='correction';

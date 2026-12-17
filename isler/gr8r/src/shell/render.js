@@ -169,7 +169,17 @@ export function makeFocusable() {
 }
 import { notifyAssignedTasks } from '../features/task-app.js';
 
+let rendering=false,renderAgain=false;
+export const isRendering=()=>rendering;
 export function render() {
+  // DOM replacement can synchronously fire focusout. A nested replacement
+  // would remove nodes while the outer render is still moving them.
+  if(rendering){renderAgain=true;return;}
+  rendering=true;
+  try{renderWorkspace();}
+  finally{rendering=false;if(renderAgain){renderAgain=false;queueMicrotask(render);}}
+}
+function renderWorkspace() {
   refreshCalendarDay();
   applyMobileMode();
   applyPrefs();

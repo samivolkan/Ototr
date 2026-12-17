@@ -15,7 +15,7 @@
     "browser:edits": "node task-edit-browser.mjs",
     "browser:profile-command": "node profile-command-browser.mjs",
     "browser:workflow": "node workflow-browser.mjs && node task-locale-browser.mjs && node workflow-live-browser.mjs",
-    "test:operations": "node --test operations-p0.test.mjs lifecycle-p0.test.mjs execution-server.test.mjs pilot.test.mjs management.test.mjs erp-task-view.test.mjs",
+    "test:operations": "node --test operations-p0.test.mjs lifecycle-p0.test.mjs execution-server.test.mjs pilot.test.mjs management.test.mjs erp-task-view.test.mjs erp-closure-server.test.mjs",
     "browser:operations": "node operations-browser.mjs && node pilot-browser.mjs && node management-browser.mjs",
     "browser:mobile": "node mobile-workspace-browser.mjs && node mobile-access-browser.mjs",
     "browser:mobile:erp": "node mobile-erp-browser.mjs",

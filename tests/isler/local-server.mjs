@@ -25,6 +25,7 @@ await db.exec(await fs.readFile(new URL('../../supabase/migrations/2026121601424
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216014305_task2_private_visibility_and_preferences.sql',import.meta.url),'utf8'));
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216014713_task2_pending_account_assignment_guard.sql',import.meta.url),'utf8'));
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216020019_task2_preserve_filtered_history_on_write.sql',import.meta.url),'utf8'));
+if(erpFlow)await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261217025016_task2_workspace_controlled_closure.sql',import.meta.url),'utf8'));
 await call('worker','POST','isler',null,{...sample(),due:new Date().toISOString().slice(0,10),title:'Yerel kontrol işi'});
 const port=Number(process.argv.find(a=>a.startsWith('--port='))?.split('=')[1] || process.env.TASK_TEST_PORT || 43824),origin='http://127.0.0.1:'+port;
 const actorFor=token=>{const raw=token.replace(/^Bearer\s+/,'');if(actors[raw])return raw;try{const sub=JSON.parse(Buffer.from(raw.split('.')[1],'base64url').toString()).sub;return Object.entries(actors).find(([,id])=>id===sub)?.[0]||''}catch{return ''}};
