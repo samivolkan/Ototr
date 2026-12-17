@@ -213,7 +213,7 @@ function gScript(key){
 }
 async function gConnect(){
  if(gReady||gLoading)return;
- const key=mapsConfig.browserKey||'', mapId=mapsConfig.mapId||''; if(!inventoryLoaded||!mapId){gMsg('ERP oturumu ve üretim harita kimliği gerekli.','Yapılandırma bekleniyor');return;}
+ const key=mapsConfig.browserKey||'', mapId=mapsConfig.mapId||''; if(!inventoryLoaded||!mapsConfig.placesConfigured||!mapsConfig.mapsConfigured||!mapId){gMsg('Canlı Google servisi için ERP sunucusunda ayrı Places anahtarı, kısıtlı harita anahtarı ve Map ID gerekli.','Yapılandırma bekleniyor');return;}
  if(!key){gMsg('Google Cloud tarafından oluşturulan, alan adı ve API kısıtlaması uygulanmış web anahtarı gerekli.','Anahtar bekleniyor');return;}
  if(!/^AIza[0-9A-Za-z_-]{15,}$/.test(key)){gMsg('Anahtar biçimi geçersiz görünüyor. Google Cloud web anahtarını kontrol edin.','Anahtar bekleniyor');return;}
  // Do not persist the key or write it to any file. It is supplied only to Google for Maps SDK auth.
@@ -324,7 +324,7 @@ async function loadInventory(){
    });
    BASE.coverage=Object.keys(distCenters).map(d=>{const v=raw.coverage.find(x=>x?.district===d);return v?{...v,sources:Array.isArray(v.sources)?v.sources:[]}:{district:d,notes:'Tarama kaydı yok.',sources:[]};});
    BASE.snapshot_date=typeof raw.snapshot_date==='string'?raw.snapshot_date:'';
-   mapsConfig=raw.maps&&typeof raw.maps==='object'?{browserKey:raw.maps.browserKey,mapId:raw.maps.mapId}:{};
+   mapsConfig=raw.maps&&typeof raw.maps==='object'?{browserKey:raw.maps.browserKey,mapId:raw.maps.mapId,placesConfigured:raw.maps.placesConfigured===true,mapsConfigured:raw.maps.mapsConfigured===true}:{};
    allowExport=raw.permissions?.export===true;inventoryLoaded=true;
    for(const id of ['exportTop','exportJson','exportFiltered'])E(id).hidden=!allowExport;
    E('snapshotLabel').textContent=BASE.snapshot_date?'Arşiv · '+BASE.snapshot_date:'ERP arşivi';
