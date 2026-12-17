@@ -332,7 +332,8 @@ async function loadInventory(){
  if(location.protocol==='file:'){E('erpGateMessage').textContent='Bu modül ERP sunucusu içinde açılır. Yerel HTML dosyası veri içermez.';return;}
  try{
    const response=await erpFetch('/api/market-intelligence/inventory?province=Bursa');
-   if(response.status===401||response.status===403)throw Error('Bu modül için ERP oturumu ve yetki gerekiyor.');
+   if(response.status===401)throw Error('ERP oturumu geçersiz veya süresi dolmuş. Merkez ERP oturumunuzu yenileyip tekrar deneyin.');
+   if(response.status===403)throw Error('Pazar İstihbaratı için bu ERP hesabına modül erişimi tanımlanmamış. Yetkili ERP yöneticisine başvurun. (403)');
    if(response.status===404||response.status===503)throw Error('Pazar envanteri henüz sunucuda hazır değil. ERP yöneticisine başvurun.');
    if(!response.ok)throw Error('ERP envanteri okunamadı (HTTP '+response.status+').');
    const raw=await response.json();
@@ -361,3 +362,4 @@ loadInventory();
 
 </script>
 </body></html>
+
