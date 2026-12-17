@@ -74,8 +74,8 @@ main{min-width:0}.head{display:flex;justify-content:space-between;align-items:ce
     <div class="panelhead"><div><h2>Google Maps canlı işletme profilleri</h2><p>Konum, puan, değerlendirme sayısı ve faal/kapalı durumu aynı oturumda.</p></div><span class="tag gray" id="gState">Bağlı değil</span></div>
     <div class="panelbody">
       <div class="notice"><div><b>Canlı veri katmanı — kalıcı arşivden ayrı.</b> Google verileri yalnızca kullanıcı sorgusunda, Google haritasıyla birlikte gösterilir. Dışa aktarma ve yerel depolamaya Google puanı, yorum adedi, konum veya adres yazılmaz. Place ID eşleştirmesi yetkili ERP düzenleme akışında yapılır.</div></div>
-      <p class="sub">Google Maps yapılandırması ERP sunucusundan güvenli olarak alınır.</p><button class="btn primary" id="gConnect">Google bağlantısını başlat</button>
-      <a class="btn small" href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud anahtar yönetimi ↗</a>
+      <p class="sub">Google Maps yapılandırması ERP sunucusundan güvenli olarak alınır.</p><div class="notice" id="gSetupStatus" role="status">Yapılandırma kontrol ediliyor…</div><div style="margin:10px 0"><button class="btn primary" id="gConnect">Google bağlantısını başlat</button> <button class="btn small" id="gRefreshConfig">Yapılandırmayı yenile</button></div>
+      <a class="btn small" href="https://supabase.com/dashboard/project/bsjkohwbtrfwrqcyhsfz/functions/secrets" target="_blank" rel="noopener noreferrer">Sunucu yapılandırması ↗</a> <a class="btn small" href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud anahtar yönetimi ↗</a>
       <a class="btn small" href="https://developers.google.com/maps/documentation/places/web-service/policies" target="_blank" rel="noopener noreferrer">Google kullanım koşulları ↗</a>
       <p class="sub" id="gMessage">Google Maps bağlantısını başlatarak canlı aramayı kullanın.</p>
     </div>
@@ -93,7 +93,7 @@ main{min-width:0}.head{display:flex;justify-content:space-between;align-items:ce
         <button class="btn primary" id="gSearch">Google'da canlı ara</button>
         <button class="btn" id="gRecordSearch">Seçili şubeyi ara</button>
         <button class="btn" id="gDetails">Seçili Place ID detayını getir</button>
-        <button class="btn" id="gClear">Canlı sonuçları temizle</button>
+        <button class="btn" id="gClear">Canlı sonuçları temizle</button> <label class="sub" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="gKeepResults" checked> Önceki canlı pinleri haritada tut (bu oturum, en fazla 100)</label>
         <button class="btn" id="gExternal">Google Haritalar'da aç ↗</button>
       </div>
       <p class="sub">Canlı veri: <span id="gResultCount">Henüz sorgulanmadı.</span></p>
@@ -197,6 +197,20 @@ function selectLiveRecord(id){
  if(rec)E('gDistrict').value=rec.district;E('gMessage').textContent='Şube seçildi. Önce Google bağlantısını kurun, ardından ID detayı veya arama kullanın.';
 }
 function gMsg(msg,state){E('gMessage').textContent=msg;if(state)E('gState').textContent=state;}
+function applyMapsConfig(raw){
+ mapsConfig=raw&&typeof raw==='object'?{browserKey:raw.browserKey,mapId:raw.mapId,placesConfigured:raw.placesConfigured===true,mapsConfigured:raw.mapsConfigured===true}:{};
+ E('gSetupStatus').textContent='Places API sunucusu: '+(mapsConfig.placesConfigured?'Yapılandırılmış':'Eksik')+' · Maps JavaScript / Map ID: '+(mapsConfig.mapsConfigured?'Yapılandırılmış':'Eksik')+'. Gerçek bağlantı yalnız canlı sorguyla doğrulanır.';
+}
+async function refreshMapsConfig(){
+ E('gRefreshConfig').disabled=true;
+ try{
+   const response=await erpFetch('/api/market-intelligence/inventory?province=Bursa');
+   if(!response.ok)throw Error('Yapılandırma okunamadı (HTTP '+response.status+').');
+   const raw=await response.json();applyMapsConfig(raw.maps);
+   gMsg(mapsConfig.placesConfigured&&mapsConfig.mapsConfigured?'Ayarlar güncel. Google bağlantısını başlatabilirsiniz.':'Eksik anahtarları yetkili sunucu yönetim ekranında yapılandırın.','Yapılandırma kontrolü');
+ }catch(e){gMsg(String(e?.message||'Yapılandırma okunamadı.'),'Yapılandırma hatası');}
+ finally{E('gRefreshConfig').disabled=false;}
+}
 function gEnableButtons(){for(let id of ['gSearch','gRecordSearch','gDetails'])E(id).disabled=!gReady||gBusy;E('gConnect').disabled=gLoading||gReady;}
 function gClearResults(){
  ++gRequestToken;gBusy=false;gMarkers.forEach(m=>{m.map=null});gMarkers=[];gResults=[];E('gResults').replaceChildren();E('gResultCount').textContent='Sonuçlar temizlendi.';gEnableButtons();
@@ -238,7 +252,7 @@ function gCoord(p){if(!p.location)return null;let a=typeof p.location.lat==='fun
 function gStatus(p){return ({OPERATIONAL:'Faaliyette',CLOSED_TEMPORARILY:'Geçici kapalı',CLOSED_PERMANENTLY:'Kalıcı kapalı'})[p.businessStatus]||'Bilinmiyor'}
 function gMapsUrl(p){return safeURL(p.googleMapsURI)||('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.displayName||'Bursa')+'&query_place_id='+encodeURIComponent(p.id||''))}
 function gRender(places){
- gMarkers.forEach(m=>m.map=null);gMarkers=[];gResults=places.filter(p=>p?.id);
+ gMarkers.forEach(m=>m.map=null);gMarkers=[];const combined=new Map((E('gKeepResults').checked?gResults:[]).map(p=>[p.id,p]));for(const p of places.filter(p=>p?.id))combined.set(p.id,p);gResults=[...combined.values()].slice(0,100);
  const bounds=new google.maps.LatLngBounds();
  for(let i=0;i<gResults.length;i++){
    const p=gResults[i],c=gCoord(p);
@@ -260,7 +274,7 @@ async function gRun(mode){
  const r=gRecord();
  if((mode==='record'||mode==='details')&&!r){gMsg('Önce mevcut envanter şubesini seçin.');return;}
  if(mode==='details'&&!r.googlePlaceId){gMsg('Bu şubeye ID bağlanmamış; önce seçili şubeyi arayın.');return;}
- gClearResults();const token=++gRequestToken;gBusy=true;gEnableButtons();gMsg('Google Places sorgusu sürüyor…');
+ if(!E('gKeepResults').checked)gClearResults();const token=++gRequestToken;gBusy=true;gEnableButtons();gMsg('Google Places sorgusu sürüyor…');
  try{
    let result;
    {
@@ -276,12 +290,12 @@ async function gRun(mode){
      result=plist.map(p=>({id:p.id,displayName:p.displayName?.text,formattedAddress:p.formattedAddress,location:p.location?{lat:p.location.latitude,lng:p.location.longitude}:null,rating:p.rating,userRatingCount:p.userRatingCount,googleMapsURI:p.googleMapsUri,businessStatus:p.businessStatus,nationalPhoneNumber:p.nationalPhoneNumber,websiteURI:p.websiteUri,attributions:Array.isArray(p.attributions)?p.attributions:[]}))
    }
    if(token!==gRequestToken)return;
-   gRender(result);gMsg('Canlı sorgu tamamlandı. Şube adreslerini manuel karşılaştırın.','Bağlı');
+   gRender(result);gMsg('Canlı sorgu tamamlandı. Şube adreslerini manuel karşılaştırın; en fazla 100 görünür profil, aynı Place ID tek pin.','Bağlı');
  }catch(e){if(token===gRequestToken)gMsg('Sorgu başarısız. Anahtar, API yetkisi ve kota durumunu kontrol edin. '+String(e?.message||e).slice(0,200),'Sorgu hatası')}
  finally{if(token===gRequestToken){gBusy=false;gEnableButtons()}}
 }
 function gAttach(){gMsg('Place ID ilişkilendirme yetkili ERP düzenleme akışında yapılır.');}
-E('gConnect').onclick=gConnect;E('gSearch').onclick=()=>gRun('search');E('gRecordSearch').onclick=()=>gRun('record');E('gDetails').onclick=()=>gRun('details');E('gClear').onclick=gClearResults;E('gExternal').onclick=()=>{const r=gRecord();let q=r?gRecordQuery(r):gQuery();const id=r?.googlePlaceId?'&query_place_id='+encodeURIComponent(r.googlePlaceId):'';window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)+id,'_blank','noopener,noreferrer')};E('gRecord').onchange=()=>{gSelectedRecord=E('gRecord').value};gEnableButtons();
+E('gConnect').onclick=gConnect;E('gRefreshConfig').onclick=refreshMapsConfig;E('gSearch').onclick=()=>gRun('search');E('gRecordSearch').onclick=()=>gRun('record');E('gDetails').onclick=()=>gRun('details');E('gClear').onclick=gClearResults;E('gExternal').onclick=()=>{const r=gRecord();let q=r?gRecordQuery(r):gQuery();const id=r?.googlePlaceId?'&query_place_id='+encodeURIComponent(r.googlePlaceId):'';window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)+id,'_blank','noopener,noreferrer')};E('gRecord').onchange=()=>{gSelectedRecord=E('gRecord').value};gEnableButtons();
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-live-district],[data-live-term],[data-g-link]');
  if(!a)return;
@@ -293,11 +307,20 @@ document.addEventListener('click',e=>{
 async function erpFetch(path,opts={}){
  const headers=new Headers(opts.headers||{});headers.set('Accept','application/json');
  // Same-origin ERP parent only. Public HTML never includes a static inventory or secret.
- const host=window.parent!==window?window.parent:window;
- const getSession=host.OTOTRGetERPAuthSession;
- if(typeof getSession!=='function')throw Error('ERP içinde açın ve tekrar giriş yapın.');
- const session=await getSession.call(host);
- if(!session?.access_token)throw Error('ERP oturumu doğrulanamadı.');
+ // The publish-time gate is a deferred module; wait for the ERP auth provider
+ // instead of failing immediately on a direct link or a freshly opened iframe.
+ let session=null;
+ for(let attempt=0;attempt<24&&!session?.access_token;attempt++){
+   for(const host of [window,window.parent]){
+     try{
+       const getSession=host.OTOTRGetERPAuthSession;
+       if(typeof getSession==='function')session=await getSession.call(host);
+       if(session?.access_token)break;
+     }catch{/* allow the shared gate to finish */}
+   }
+   if(!session?.access_token)await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ if(!session?.access_token)throw Error('ERP oturumu doğrulanamadı. Merkez ERP hesabınızla giriş yapın ve yeniden deneyin.');
  headers.set('Authorization','Bearer '+session.access_token);
  const base='https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/market-intelligence';
  const prefix='/api/market-intelligence';
@@ -324,7 +347,7 @@ async function loadInventory(){
    });
    BASE.coverage=Object.keys(distCenters).map(d=>{const v=raw.coverage.find(x=>x?.district===d);return v?{...v,sources:Array.isArray(v.sources)?v.sources:[]}:{district:d,notes:'Tarama kaydı yok.',sources:[]};});
    BASE.snapshot_date=typeof raw.snapshot_date==='string'?raw.snapshot_date:'';
-   mapsConfig=raw.maps&&typeof raw.maps==='object'?{browserKey:raw.maps.browserKey,mapId:raw.maps.mapId,placesConfigured:raw.maps.placesConfigured===true,mapsConfigured:raw.maps.mapsConfigured===true}:{};
+   applyMapsConfig(raw.maps);
    allowExport=raw.permissions?.export===true;inventoryLoaded=true;
    for(const id of ['exportTop','exportJson','exportFiltered'])E(id).hidden=!allowExport;
    E('snapshotLabel').textContent=BASE.snapshot_date?'Arşiv · '+BASE.snapshot_date:'ERP arşivi';
