@@ -25,7 +25,7 @@ res=await search();assert.equal(res.status,200);assert.equal((await res.json()).
 res=await req('google/place/TEST_PLACE_ID_01');assert.equal(res.status,200);assert.equal((await res.json()).rating,4.7);assert.equal(googleCalls,2);
 assert.equal(sanitizeSnapshot(fixture).records[0].lat,null);
 assert.throws(()=>sanitizeSnapshot({...fixture,records:[fixture.records[0],fixture.records[0]]}));
-const html=readFileSync(new URL('../market-intelligence/index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../market-intelligence/bursa.html',import.meta.url),'utf8');
 assert(!html.includes('TEST-01'));assert(!html.includes('BUR-0001'));assert(!html.includes('localStorage.setItem'));
 const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const nodes=new Map();function el(id){if(!nodes.has(id))nodes.set(id,{id,clientWidth:900,clientHeight:450,innerHTML:'',textContent:'',value:'',style:{},dataset:{},classList:{toggle(){},add(){},remove(){}},addEventListener(){},replaceChildren(){this.innerHTML=''},append(){},focus(){},scrollIntoView(){},setPointerCapture(){},click(){}});return nodes.get(id)}
