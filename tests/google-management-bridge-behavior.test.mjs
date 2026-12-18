@@ -29,10 +29,15 @@ test('manual sync reports null failure without losing previous reviews',async()=
 });
 test('manual sync reports success only after receiving branch result',async()=>{
   const f=fixture([live]);
-  f.context.parent.OTOTRGoogleReputation.syncGoogleReviewsForBranch=async()=>({syncedBranches:1,receivedReviews:2});
+  f.context.parent.OTOTRGoogleReputation.syncGoogleReviewsForBranch=async(branch,options)=>{assert.equal(options.forceFull,true);return {syncedBranches:1,receivedReviews:2};};
   await f.nodes.get('erpGoogleSync').onclick();
-  assert.match(f.nodes.get('reviewSyncResult').textContent,/2 yeni/);
+  assert.match(f.nodes.get('reviewSyncResult').textContent,/2 kayıt okundu/);
   assert.equal(f.nodes.get('erpGoogleSync').disabled,false);
+});
+test('manual sync exposes the specific upstream incomplete-list error',async()=>{
+ const f=fixture([live]);f.context.parent.OTOTRGoogleReputation.syncGoogleReviewsForBranch=async()=>null;
+ f.context.parent.OTOTRGoogleReputation.getRefreshState=()=>({error:'Google 184 yorum bildiriyor, ancak 179 kayıt doğrulanabildi.'});
+ await f.nodes.get('erpGoogleSync').onclick();assert.match(f.nodes.get('reviewSyncResult').textContent,/184.*179/);assert.equal(f.context.REVIEWS[0].googleReviewId,live.googleReviewId);
 });
 test('empty Google result never retains synthetic Bursa reviews',()=>{
   const {context:c}=fixture();

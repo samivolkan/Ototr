@@ -572,10 +572,10 @@
     if(!notice){notice=document.createElement('p');notice.id='reviewSyncResult';notice.setAttribute('role','status');document.querySelector('main')?.prepend(notice);}
     notice.textContent='Google yorumları kontrol ediliyor…';
     try {
-      const result=await parentApi.syncGoogleReviewsForBranch(currentBranchId(),{quiet:true});
-      if(!result?.syncedBranches) throw Error('Google yorumları yenilenemedi. Önceki kayıtlar korunuyor; son liste güncel olmayabilir.');
+      const result=await parentApi.syncGoogleReviewsForBranch(currentBranchId(),{quiet:true,forceFull:true});
+      if(!result?.syncedBranches) throw Error(parentApi.getRefreshState?.().error||'Google yorumları yenilenemedi. Önceki kayıtlar korunuyor; son liste güncel olmayabilir.');
       hydrateLiveBranch();switchView(STATE.view||'overview');
-      notice.textContent=`Google okuması tamamlandı · ${new Date().toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · ${result.receivedReviews} yeni/güncellenen kayıt. Liste seçili tarih filtresine göre gösterilir.`;
+      notice.textContent=`Google okuması tamamlandı · ${new Date().toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · ${result.receivedReviews} kayıt okundu. Liste seçili tarih filtresine göre gösterilir.`;
     }catch(e){notice.textContent=e.message;toast(e.message,'warn');}
     finally{button.disabled=false;button.textContent=label;}
   };

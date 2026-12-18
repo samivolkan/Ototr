@@ -6,7 +6,7 @@ import { reviewAiModel } from '../_shared/review-ai-model.ts';
 import { handleReviewManagement, loadReviewAccess, assertReviewLifecycle } from '../_shared/review-management.ts';
 import { verifyAiGeneration, recordAiOutcome, AiTelemetryError } from '../_shared/google-review-ai-telemetry.ts';
 
-import { runAutomation, automationStatus, matchesReviewSnapshot } from '../_shared/review-automation.ts';
+import { runAutomation, automationStatus, matchesReviewSnapshot, probeAutomation } from '../_shared/review-automation.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -362,7 +362,19 @@ async function syncReviews(targets: string[], token: string, signal: AbortSignal
       const account_id = selected.accountName.slice('accounts/'.length), location_id = selected.name.slice('locations/'.length);
       const base = `https://mybusiness.googleapis.com/v4/accounts/${account_id}/locations/${location_id}/reviews`;
       const since = Number(sinceByBranch[branch_id] || 0);
-      const page = await googlePages(`${base}?pageSize=50&orderBy=updateTime%20desc`, 'reviews', token, signal, since);
+      let page = await googlePages(`${base}?pageSize=50&orderBy=updateTime%20desc`, 'reviews', token, signal, since);
+      // Google documents inconsistent pagination. One bounded independent order
+      // can recover missing IDs; never infer completeness from nextPageToken alone.
+      if (!since && Number.isSafeInteger(page.totalReviewCount) && new Set(page.reviews.map((r: any) => r.reviewId || r.name)).size !== page.totalReviewCount) {
+        const retry = await googlePages(`${base}?pageSize=50&orderBy=rating%20desc`, 'reviews', token, signal);
+        const combined = new Map<string, any>();
+        for (const review of [...page.reviews, ...retry.reviews]) {
+          const id = review.reviewId || review.name;
+          const old = combined.get(id);
+          if (!old || reviewUpdateEpoch(review) >= reviewUpdateEpoch(old)) combined.set(id, review);
+        }
+        page = { ...retry, reviews: [...combined.values()] };
+      }
       const candidateReviews = since > 0 ? page.reviews.filter((review: any) => reviewUpdateEpoch(review) > since) : page.reviews;
       const unique = new Map<string, any>();
       for (const review of candidateReviews) {
@@ -374,6 +386,7 @@ async function syncReviews(targets: string[], token: string, signal: AbortSignal
       }
       const reviews = [...unique.values()];
       const totalReviewCount = Number.isSafeInteger(page.totalReviewCount) && page.totalReviewCount >= 0 ? page.totalReviewCount : null;
+      if (!since && totalReviewCount !== null && totalReviewCount !== reviews.length) throw new GoogleApiError(`Google ${totalReviewCount} yorum bildiriyor, ancak ${reviews.length} kayıt doğrulanabildi. Alternatif okuma da eksik kaldı; önceki liste korundu ve otomatik yayın durduruldu.`, 502, 'INCOMPLETE_REVIEW_SET');
       const { accountName: _, ...location } = selected;
       const pagination_complete = page.pagination_complete !== false;
       return { branch: { branch_id, account_id, location_id, location, reviews, averageRating: page.averageRating ?? null, totalReviewCount, pagination_complete, incremental: since > 0, since, review_count_matches: totalReviewCount === null || !pagination_complete ? null : totalReviewCount === reviews.length } };
@@ -979,6 +992,16 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json({ error: 'Desteklenmeyen yöntem.' }, 405);
     const body = await req.json();
     const db = admin();
+    if(body.action==='automation_probe') {
+      const branchId=String(body.branch_id||managementBranchId);
+      if(branchId!==managementBranchId) throw new RequestError('Tanılama şubesi geçersiz.',400);
+      return json(await probeAutomation(db,req.headers.get('x-ototr-worker-token')||'',async()=>{
+        const r=await db.from('google_business_connections').select('*').eq('id',connectionId).maybeSingle();
+        databaseFailure(r.error);
+        if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID')) throw new RequestError('Google bağlantısı yenilenmeli.',409);
+        return syncReviews([branchId],await accessToken(await decrypt(r.data.refresh_token_encrypted)),AbortSignal.timeout(25000));
+      },branchId));
+    }
     if(body.action==='automation_tick') {
       const automationBranch=String(body.branch_id||managementBranchId);
       if(!managedBranchId(automationBranch)) throw new RequestError('Geçersiz otomasyon şubesi.',400);
