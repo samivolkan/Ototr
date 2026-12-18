@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const code = readFileSync(new URL('../assets/google-review-management-bridge.js', import.meta.url), 'utf8');
 function fixture(rows = []) {
   const calls = [], listeners = {}, nodes = new Map();
-  const node = () => ({style:{}, after(){}, innerHTML:'', textContent:''});
+  const node = () => ({style:{}, children:[], after(){}, append(...children){this.children.push(...children);}, replaceChildren(...children){this.children=children;}, innerHTML:'', textContent:''});
   const document = {documentElement:{dataset:{}}, querySelector:()=>null, querySelectorAll:()=>[], createElement:node, getElementById(id){if(!nodes.has(id)) nodes.set(id,node());return nodes.get(id);}};
   const api = {getBranchById:()=>({}), fetchGoogleReviews:()=>rows, setCenterView:(...a)=>calls.push(['view',...a]), syncGoogleReviewsForBranch:async(...a)=>calls.push(['sync',...a])};
   const ai = {getWorkflowItems:()=>[], generate:id=>calls.push(['generate',id]), createTask:async(...a)=>{calls.push(['task',...a]);return {id:'task'};}};
@@ -51,10 +51,11 @@ test('real review gets stable numeric UI identity and escaped content',()=>{
   f.listeners.message({origin:'https://erp.test',source:f.context.parent,data:{type:'ototr-google-refresh'}});
   assert.equal(f.context.REVIEWS[0].id,row.id);
 });
-test('live approval and regeneration use ERP AI; demo never calls it',()=>{
+test('legacy preparation works, while regeneration requires the authenticated management API',async()=>{
   const f=fixture([live]), c=f.context, id=c.REVIEWS[0].id;
-  c.openEmail(id); c.regenDraft(id); c.openEmail(1);
-  assert.deepEqual(f.calls.filter(x=>x[0]==='generate'),[['generate',live.id],['generate',live.id]]);
+  c.openEmail(id); await c.regenDraft(id); c.openEmail(1);
+  assert.deepEqual(f.calls.filter(x=>x[0]==='generate'),[['generate',live.id]]);
+  assert.ok(f.calls.some(x=>x[0]==='toast'));
   assert.ok(f.calls.some(x=>x[0]==='demo'));
   assert.equal(c.REVIEWS[0].status,'bekliyor');
 });
@@ -68,6 +69,18 @@ test('mixed bulk approval cannot mutate live reviews or run demo publisher',()=>
   assert.ok(f.calls.some(x=>x[0]==='view'));
   assert.ok(!f.calls.some(x=>x[0]==='demo'));
 });
+test('source-only observations render separately without changing review counts or offering publication',()=>{
+  const f=fixture([live]);
+  f.context.parent.OTOTRGoogleReviewAI.getSourceObservations=()=>[{branch_id:'branch-google-nilufer',reviewer_name:'Fixture',rating:5,comment:'<script>not executable</script>',observed_at:'2026-12-18T21:00:00Z',displayed_age:'bir gün önce',state:'awaiting_api',owner_role:'Merkez teknik takip',last_result:'Gönderim yapılmadı.',next_check_at:'2026-12-19T03:00:00Z'}];
+  f.context.switchView('reviews');
+  const panel=f.nodes.get('googleSourceObservations');
+  assert.equal(panel.hidden,false); assert.match(panel.children[0].textContent,/API bekleniyor \(1\)/);
+  assert.equal(panel.children[2].children[1].textContent,'<script>not executable</script>');
+  assert.equal(panel.innerHTML,''); assert.equal(f.context.REVIEWS.filter(row=>!row.demo).length,1);
+  assert.equal(f.calls.filter(row=>['generate','task'].includes(row[0])).length,0);
+  f.context.switchView('system');assert.equal(panel.hidden,true);
+});
+
 test('foreign-origin refresh message cannot change data',()=>{
   const f=fixture([live]); f.rows.length=0;
   f.listeners.message({origin:'https://evil.test',source:f.context.parent,data:{type:'ototr-google-refresh'}});
@@ -82,7 +95,7 @@ test('role dropdown cannot change live authority and live textarea is read-only'
 });
 test('persisted approval/legal/complaint items open the original ERP records',()=>{
   const f=fixture([live]), ai=f.context.parent.OTOTRGoogleReviewAI;
-  ai.getWorkflowItems=()=>['reply','legal','complaint'].map(kind=>({id:kind+'-id',kind,branch_id:'branch-google-nilufer',review_id:'google-1',status:'open',created_at:'2026-11-13T10:00:00Z',reply_text:'</textarea>',review_snapshot:{reviewer_name:'<img>',comment:'<script>'}}));
+  ai.getWorkflowItems=()=>['reply','legal','complaint'].map(kind=>({id:kind+'-id',kind,branch_id:'branch-google-nilufer',review_id:'google-1',status:kind==='reply'?'approval_pending':'open',created_at:'2026-11-13T10:00:00Z',reply_text:'</textarea>',review_snapshot:{reviewer_name:'<img>',comment:'<script>'}}));
   ai.openItem=id=>f.calls.push(['open',id]);
   f.listeners.message({origin:'https://erp.test',source:f.context.parent,data:{type:'ototr-google-refresh'}});
   f.context.approveApp(f.context.APPROVALS[0].id);

@@ -29,6 +29,7 @@ export async function probeAutomation(db: any, token: string, read: () => Promis
     pagination_complete: b.pagination_complete, count_matches: b.review_count_matches,
     unanswered: (b.reviews || []).filter((r: any) => !String(r.reviewReply?.comment || '').trim()).length,
     newest_created_at: (b.reviews || []).map((r: any) => r.createTime).filter(Boolean).sort().at(-1) || null,
+    ...(b.diagnostic_review_ids ? {diagnostic_review_ids:b.diagnostic_review_ids} : {}),
   })), errors: data.errors || [] };
 }
 const googleStars: Record<string, number> = { ONE:1, TWO:2, THREE:3, FOUR:4, FIVE:5 };

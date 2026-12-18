@@ -2,7 +2,7 @@
   'use strict';
 
   const AI_ENDPOINT = 'https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/google-review-ai';
-  const workflow = { items: [], loaded: false, loading: false, lastSuccessAt: 0, error: '' };
+  const workflow = { observations: [], items: [], loaded: false, loading: false, lastSuccessAt: 0, error: '' };
   const statusNames = { preparing: 'AI yanıtı hazırlanıyor', draft_failed: 'Taslak hazırlanamadı', approval_pending: 'Onay bekliyor', publishing: 'Yayın doğrulanıyor', published: 'Google’da yayımlandı', publish_failed: 'Yayımlanamadı', publish_unknown: 'Yayın sonucu belirsiz', reply_preserved: 'Google’daki yanıt korundu', open: 'Açık görev', done: 'Tamamlandı' };
   const kindNames = { reply: 'Yanıt taslağı', branch: 'Şube yanıt görevi', complaint: 'Müşteri deneyimi görevi', legal: 'Hukuk incelemesi', quality: 'Kalite incelemesi', crisis: 'Kriz incelemesi' };
   const sourceNames = { openai: 'OpenAI taslağı', local_template: 'Yerel şablon · AI bağlantısı başarısız', manual: 'Elle düzenlenen taslak' };
@@ -207,10 +207,11 @@
     const revision = workflowRevision;
     workflow.loading = true; workflow.error = ''; rerender(); notifyWorkflowChanged();
     try {
-      const items = []; let offset = 0;
+      const items = []; let observations = []; let offset = 0;
       do {
         const data = await googleBusinessRequest('workflow_list', { offset });
         if (!Array.isArray(data.items)) throw new Error('Görev listesi okunamadı.');
+        if (offset === 0) observations = Array.isArray(data.source_observations) ? data.source_observations : [];
         items.push(...data.items);
         const next = data.next_offset;
         if (next != null && (!Number.isSafeInteger(next) || next <= offset)) throw new Error('Görev listesi sayfalaması geçersiz.');
@@ -218,11 +219,11 @@
         if (items.length > 10000) throw new Error('Görev listesi çok büyük; yönetici incelemesi gerekli.');
       } while (offset != null);
       if (revision !== workflowRevision) return { skipped: true };
-      workflow.items = items; workflow.loaded = true; workflow.lastSuccessAt = Date.now();
+      workflow.observations = observations; workflow.items = items; workflow.loaded = true; workflow.lastSuccessAt = Date.now();
     } catch (error) {
       if (revision !== workflowRevision) return { skipped: true };
       workflow.error = error.message;
-      if ([401, 403].includes(error.status)) { workflow.items = []; workflow.loaded = false; }
+      if ([401, 403].includes(error.status)) { workflow.items = []; workflow.observations = []; workflow.loaded = false; }
     }
     finally { workflow.loading = false; rerender(); notifyWorkflowChanged(); }
     return { ok: !workflow.error, lastSuccessAt: workflow.lastSuccessAt };
@@ -725,6 +726,7 @@
     formatBusinessError: googleBusinessError,
     getApprovalQueue: () => workflow.items.filter(item => item.kind === 'reply'),
     getWorkflowItems: workflowItems,
+    getSourceObservations: () => workflow.observations.map(row => ({ ...row })),
     getWorkflowState: () => ({ loaded: workflow.loaded, loading: workflow.loading, error: workflow.error, lastSuccessAt: workflow.lastSuccessAt }),
     getRefreshState: () => ({ busy: managementEditing || managementLocks.size > 0 || workflow.loading || automaticVerification.busy || Boolean(editor?.busy) || pendingTasks.size > 0 || editingCards(), lastSuccessAt: workflow.lastSuccessAt }),
     refreshWorkflow, renderWorkflow, createTask, openItem, regenerateItem, regeneratePublishedItem,
