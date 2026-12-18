@@ -186,6 +186,25 @@
     return googleBusinessRequest('status');
   }
 
+  // Private, authenticated observation evidence. Never match a customer by name.
+  function effectiveReview(review, branch) {
+    if (!review || review.demo || review.isReplied || !branch) return review;
+    const item = workflow.items.find(row => row.kind === 'reply' && row.branch_id === branch.id && row.review_id === review.googleReviewId && String(row.location_id) === String(branch.googleBusinessLocationId));
+    const link = review.reviewReplyUrl || item?.review_snapshot?.review_reply_url;
+    const matches = workflow.observations.filter(row => {
+      if (row.branch_id !== branch.id || String(row.location_id) !== String(branch.googleBusinessLocationId) || !String(row.observed_reply || '').trim() || !row.publication_evidence_at) return false;
+      if (row.api_review_id && row.api_review_id === review.googleReviewId) return true;
+      try {
+        const url = new URL(link);
+        if (url.protocol !== 'https:' || !['google.com','www.google.com','maps.google.com','search.google.com','business.google.com'].includes(url.hostname)) return false;
+        if (url.hostname === 'business.google.com' && !url.pathname.startsWith(`/n/${row.location_id}/reviews/`)) return false;
+        return Boolean(row.maps_review_id) && [...url.searchParams.values(), ...url.pathname.split('/').map(decodeURIComponent)].includes(row.maps_review_id);
+      } catch (_) { return false; }
+    });
+    if (matches.length !== 1) return review;
+    return { ...review, isReplied: true, replyText: matches[0].observed_reply, replyUpdatedAt: matches[0].publication_evidence_at, replyEvidenceSource: 'google_owner_ui' };
+  }
+
   function identityFor(review, branch) {
     if (branch?.demo || review?.demo) throw new Error('Demo yorumlar canlı Google iş akışına gönderilemez.');
     // Cached review cards can be rendered before the latest sync metadata is
@@ -198,6 +217,8 @@
       review_id: review.googleReviewId || review.id,
       branch_id: branch.id
     };
+    const existing = workflow.items.find(row => row.kind === 'reply' && row.branch_id === identity.branch_id && row.review_id === identity.review_id && String(row.location_id) === String(identity.location_id));
+    if (existing?.account_id) identity.account_id = existing.account_id;
     if (!identity.account_id || !identity.location_id || !identity.review_id) throw new Error('Önce bu şubenin gerçek Google hesap ve konum kimliklerini doğrulayıp yorumlarını senkronize edin.');
     return identity;
   }
@@ -237,7 +258,7 @@
 
   function renderWorkflow(branchId, options = {}) {
     const items = workflow.items.filter(item => (branchId === 'all' ? Boolean(window.OTOTRGoogleReputation?.getBranchById?.(item.branch_id)) : item.branch_id === branchId) && (!options.tasksOnly || item.kind !== 'reply'));
-    const pending = workflow.loaded ? items.filter(item => item.kind === 'reply' && item.status !== 'published').length : '—';
+    const pending = workflow.loaded ? items.filter(item => item.kind === 'reply' && !['published','reply_preserved'].includes(item.status)).length : '—';
     const tasks = workflow.loaded ? items.filter(item => item.kind !== 'reply' && item.status === 'open').length : '—';
     return `<section class="google-premium-card" data-testid="google-workflow"><div class="google-premium-title"><div><h3>Yanıt onayları ve şube görevleri</h3><p>Genel merkezde ortak kayıt · ${pending} yanıt bekliyor · ${tasks} açık görev</p></div><button type="button" class="google-action-btn" data-google-work-refresh ${workflow.loading ? 'disabled' : ''}>${workflow.loading ? 'Yükleniyor…' : 'Listeyi yenile'}</button></div>${workflow.error ? `<div class="google-ai-warning" role="alert">${esc(workflow.error)}${workflow.loaded ? ' Son alınan kayıtlar gösteriliyor.' : ' Görevler henüz alınamadı.'}</div>` : ''}${items.length ? items.map(item => `<article class="google-workflow-row"><div class="google-workflow-head"><strong>${esc(kindNames[item.kind] || item.kind)}</strong><span class="badge b-blue">${esc(replyStatus(item))}</span></div><p>${esc(item.review_snapshot?.rating || '—')}/5 · ${esc(item.review_snapshot?.comment || 'Yalnız yıldız değerlendirmesi')}</p>${item.kind === 'reply' ? `<small>${esc(sourceNames[item.draft_source] || 'Taslak')}</small><p>${esc(item.reply_text)}</p>` : `<p>${esc(item.note || 'Henüz görev notu yok.')}</p>`}${item.last_error ? `<p role="status">${esc(item.last_error)}</p>` : ''}<button type="button" class="google-action-btn" data-google-work-open="${esc(item.id)}">${item.kind === 'reply' ? 'Yanıtı incele' : 'Görevi aç'}</button></article>`).join('') : `<div class="google-empty">${workflow.loading ? 'Kayıtlar yükleniyor…' : workflow.loaded ? 'Bu şubeye ait kayıtlı yanıt veya görev yok.' : 'Ortak görev listesi henüz alınmadı.'}</div>`}<p style="font-size:12px;color:var(--muted)">Bu kayıtlar yetkili genel merkez kullanıcıları arasında paylaşılır. Şube bildirimi veya e-posta otomatik gönderilmez.</p></section>`;
   }
@@ -461,8 +482,9 @@
   }
 
   function cardContext(reviewId) {
-    const api = window.OTOTRGoogleReputation, review = api?.getReviewById(reviewId);
-    const branch = review && api?.getBranchById(review.branchId);
+    const api = window.OTOTRGoogleReputation, rawReview = api?.getReviewById(reviewId);
+    const branch = rawReview && api?.getBranchById(rawReview.branchId);
+    const review = effectiveReview(rawReview, branch);
     if (!review || !branch) return null;
     const item = workflow.items.find(row => row.kind === 'reply' && row.branch_id === branch.id && row.review_id === review.googleReviewId && String(row.location_id) === String(branch.googleBusinessLocationId));
     if (!cards.has(reviewId)) cards.set(reviewId, { editing: false, text: '', baseVersion: null, approved: null, busy: false, error: '' });
@@ -726,6 +748,7 @@
     formatBusinessError: googleBusinessError,
     getApprovalQueue: () => workflow.items.filter(item => item.kind === 'reply'),
     getWorkflowItems: workflowItems,
+    getEffectiveReview: (review, branch) => effectiveReview(review, branch),
     getSourceObservations: () => workflow.observations.map(row => ({ ...row })),
     getWorkflowState: () => ({ loaded: workflow.loaded, loading: workflow.loading, error: workflow.error, lastSuccessAt: workflow.lastSuccessAt }),
     getRefreshState: () => ({ busy: managementEditing || managementLocks.size > 0 || workflow.loading || automaticVerification.busy || Boolean(editor?.busy) || pendingTasks.size > 0 || editingCards(), lastSuccessAt: workflow.lastSuccessAt }),

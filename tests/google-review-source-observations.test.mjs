@@ -52,3 +52,10 @@ test('Google owner UI links require a verified timestamp and the exact branch lo
  assert.equal(c.safeGoogleReplyLink(r),r.google_reply_url);
  for(const bad of [{reply_access_checked_at:null},{location_id:'999'},{google_reply_url:r.google_reply_url.replace('www.google.com','evil.invalid')},{google_reply_url:r.google_reply_url+'#fake'},{google_reply_url:'javascript:alert(1)'}])assert.equal(c.safeGoogleReplyLink({...r,...bad}),null);
 });
+
+test('Business Profile exact reply link resolves only the expected location',()=>{
+ const b={...branch,reviews:[{reviewId:'AbFv-one',reviewReplyUrl:'https://business.google.com/n/123/reviews/Maps-one'}]};
+ assert.equal(ctx.observedApiMatch(row,[b]),'AbFv-one');
+ b.reviews[0].reviewReplyUrl='https://business.google.com/n/456/reviews/Maps-one';
+ assert.equal(ctx.observedApiMatch(row,[b]),null);
+});

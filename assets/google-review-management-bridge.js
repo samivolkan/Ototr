@@ -89,9 +89,10 @@
     const indexFor = typeof branchIndex === 'function' ? branchIndex : (id => id === liveBranchId ? 0 : -1);
     if (!liveEnabled) return;
     const live = parentApi?.getBranchById?.(branchId);
-    const reviews = parentApi?.fetchGoogleReviews?.(branchId) || [];
+    const sourceReviews = parentApi?.fetchGoogleReviews?.(branchId) || [];
     const aiApi = typeof ai !== 'undefined' ? ai : getAI();
     const items = aiApi?.getWorkflowItems?.() || [];
+    const reviews = sourceReviews.map(review => aiApi?.getEffectiveReview?.(review, live) || review);
     const policy = window.OTOTRReviewManagement?.state?.policy;
     const registry = window.OTOTRReviewLiveViews?.getBranchRegistry?.().find(item => item.id === branchId);
     const slaHours = Number(policy?.default_sla_hours) || Number(registry?.sla_hours) || 24;
@@ -570,7 +571,7 @@
   }
   function renderSourceObservations(view) {
     let panel = document.getElementById('googleSourceObservations');
-    const rows = (getAI()?.getSourceObservations?.() || []).filter(row => row.branch_id === currentBranchId());
+    const rows = (getAI()?.getSourceObservations?.() || []).filter(row => row.branch_id === currentBranchId() && !(row.publication_evidence_at && String(row.observed_reply || '').trim()));
     if (!panel) { panel=document.createElement('section'); panel.id='googleSourceObservations'; document.querySelector('main')?.prepend(panel); }
     panel.hidden = !['reviews','overview'].includes(view) || !rows.length;
     panel.replaceChildren();
