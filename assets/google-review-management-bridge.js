@@ -557,8 +557,36 @@
     note.textContent = ['reviews', 'overview','problems','legal','complaint','approval'].includes(view)
       ? (parentApi?'Bursa: canlı ERP verisi':'ERP oturumu yok · Bursa verisi alınmadı')+' · Gebze / İnegöl: demo. Diğer örnek analizler demo kapsamındadır.'
       : 'Bu bölümdeki örnek ayarlar ve raporlar demo kapsamındadır. Canlı kayıtlar ERP kuyruğunda yönetilir.';
+    renderSourceObservations(view);
     return result;
   };
+  function renderSourceObservations(view) {
+    let panel = document.getElementById('googleSourceObservations');
+    const rows = (getAI()?.getSourceObservations?.() || []).filter(row => row.branch_id === currentBranchId());
+    if (!panel) { panel=document.createElement('section'); panel.id='googleSourceObservations'; document.querySelector('main')?.prepend(panel); }
+    panel.hidden = !['reviews','overview'].includes(view) || !rows.length;
+    panel.replaceChildren();
+    if (panel.hidden) return;
+    panel.style.cssText='margin:12px 0;padding:16px;border:1px solid var(--border,#a9b9b3);border-radius:14px;background:var(--card);color:inherit;max-width:100%;overflow-wrap:anywhere';
+    const title=document.createElement('h3'); title.textContent=`Google’da görüldü · API bekleniyor (${rows.length})`;
+    const note=document.createElement('p');
+    note.textContent='Bu yorumlar kaynaklarıyla sisteme alındı. Google’ın işletme/API listesinde henüz doğrulanamadıkları için normal yanıt kuyruğuna eklenmedi. Otomatik gönderim kapalı; mevcut Google yanıtları korunur. Sizden karar beklenmiyor.';
+    panel.append(title,note);
+    for (const row of rows) {
+      const details=document.createElement('details'); details.style.cssText='padding:10px 0;border-top:1px solid var(--border,#a9b9b3)';
+      const summary=document.createElement('summary'); summary.style.cursor='pointer';
+      summary.textContent=`${row.reviewer_name} · ${row.rating} ★ · ${row.state==='technical_review'?'Teknik incelemede':'Google API bekleniyor'}`;
+      const comment=document.createElement('p'); comment.textContent=row.comment || 'Yorum metni paylaşılmamış.';
+      const evidence=document.createElement('p');
+      evidence.textContent=`Kaynak kontrolü: ${new Date(row.observed_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · Google’da görünen tarih: ${row.displayed_age}. Kesin yorum tarihi API’den bekleniyor.`;
+      const status=document.createElement('p'); status.textContent=`Sorumlu: ${row.owner_role}. ${row.last_result}`;
+      const next=document.createElement('p'); next.textContent=row.next_check_at ? `Sonraki otomatik kontrol: ${new Date(row.next_check_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}` : 'Sonraki adım: Merkez teknik takip, Google işletme/API erişim tutarsızlığını inceleyecek.';
+      const reply=document.createElement('p'); reply.textContent=row.observed_reply ? `Kaynakta mevcut yanıt: ${row.observed_reply}` : 'Son kaynak kontrolünde işletme yanıtı görülmedi. Gönderim yapılmadı.';
+      const link=document.createElement('a'); link.textContent='Google kaynak kaydını aç ↗'; link.target='_blank'; link.rel='noopener noreferrer';
+      try { const url=new URL(row.source_url); if(url.protocol==='https:' && ['www.google.com','maps.google.com'].includes(url.hostname)) link.href=url.href; } catch (_) {}
+      details.append(summary,comment,evidence,reply,status,next,link); panel.append(details);
+    }
+  }
   const controls=document.createElement('div');controls.className='pacts';
   controls.innerHTML='<label class="scope-label">Veri kapsamı <select id="erpScopeLevel" aria-label="Veri kapsamı"><option value="hq">Genel merkez</option><option value="region">Bölge</option><option value="city">İl</option><option value="branch">Şube</option></select></label><select id="erpScopeValue" aria-label="Kapsam seçimi"><option value="all">Tüm canlı şubeler</option><option value="Bursa Nilüfer">Bursa · Nilüfer · Canlı</option><option value="Kocaeli Gebze">Gebze · Demo</option><option value="Bursa İnegöl">İnegöl · Demo</option></select><span class="chip ok">1 Canlı · 2 Demo</span><button class="btn sm" id="erpGoogleSync">Bursa’yı yenile</button><button class="btn sm" id="erpGoogleQueue">Canlı yorumlar</button><button class="btn sm" id="erpGoogleConnect">Bağlantı durumu</button>';
   document.querySelector('main')?.prepend?.(controls);

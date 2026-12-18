@@ -64,8 +64,8 @@ function workflowFixture(options = {}) {
       if (table === 'google_review_branch_registry') return { data: [], error: null };
       if (table === 'google_business_connections') return { data: clone(connection), error: null };
       if (table === 'google_review_management_resources' || table === 'app_users') return {data:mode==='many'?[]:null,error:null};
-      assert.ok(['google_review_work_items','google_review_targets','google_review_policies','google_review_audit_log'].includes(table), 'Unexpected database table');
-      const tableRows = table === 'google_review_policies' ? policies : table === 'google_review_audit_log' ? audit : rows;
+      assert.ok(['google_review_work_items','google_review_targets','google_review_policies','google_review_audit_log','google_review_source_observations'].includes(table), 'Unexpected database table');
+      const tableRows = table === 'google_review_source_observations' ? (options.observations || []) : table === 'google_review_policies' ? policies : table === 'google_review_audit_log' ? audit : rows;
       if (operation === 'select' && state.failReads) return { data: null, error: { code: '42P01', message: 'fixture table unavailable' } };
       if (operation !== 'select') {
         mutations.push({ operation, payload: clone(payload) });
@@ -579,6 +579,16 @@ test('failed Google verification keeps outcome unknown and does not unlock draft
   const edited = await f.request({ action: 'save_draft', ...TARGET, item_id: item.id, expected_version: item.version, reply_text: 'Do not unlock on a failed read.' });
   assert.equal(edited.status, 409);
   assert.equal(f.rows[0].reply_text, REPLY);
+});
+
+test('source observations are scoped, read-only and never enter actionable items', async () => {
+  const observation={id:'observation',connection_id:'ototr-primary',branch_id:BRANCH,state:'awaiting_api',observed_at:'2026-12-18T21:00:00Z',comment:'Fixture only'};
+  const f=workflowFixture({observations:[observation,{...observation,id:'foreign',branch_id:'branch-google-gebze'},{...observation,id:'linked',state:'api_linked'}]});
+  const listed=await f.request({action:'workflow_list'});
+  assert.equal(listed.status,200,JSON.stringify(listed));
+  assert.deepEqual(listed.data.source_observations.map(row=>row.id),['observation']);
+  assert.equal(listed.data.items.length,0); assert.equal(f.state.putCount,0); assert.equal(f.state.aiCount,0);
+  assert.equal(f.rows.length,0);
 });
 
 test('saved branch task is shared, uniquely identified, and can be completed with a version', async () => {

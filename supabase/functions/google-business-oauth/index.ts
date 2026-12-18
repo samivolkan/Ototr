@@ -423,6 +423,42 @@ async function syncReviews(targets: string[], token: string, signal: AbortSignal
   });
   return { connected: true, branches: results.flatMap(result => result.branch ? [result.branch] : []), errors: results.flatMap(result => result.error ? [result.error] : []) };
 }
+// A Maps ID is NOT an API ID. Only Google's own reply URL can link them.
+function observedApiMatch(observation: any, branches: any[]) {
+  const matches = branches.filter(branch => branch.branch_id === observation.branch_id && branch.location_id === observation.location_id)
+    .flatMap(branch => branch.reviews || []).filter((review: any) => {
+      try {
+        const url = new URL(review.reviewReplyUrl);
+        if (url.protocol !== 'https:' || !['google.com','www.google.com','maps.google.com','search.google.com'].includes(url.hostname)) return false;
+        const tokens = [...url.searchParams.values(), ...url.pathname.split('/').map(decodeURIComponent)];
+        return tokens.includes(observation.maps_review_id) && /^[A-Za-z0-9_-]{1,512}$/.test(review.reviewId || '');
+      } catch (_) { return false; }
+    });
+  const ids = [...new Set(matches.map((review: any) => review.reviewId))];
+  return ids.length === 1 ? ids[0] : null;
+}
+function observationCheckPatch(observation: any, result: any, now: Date) {
+  const linked = observedApiMatch(observation, result.branches || []);
+  const count = Math.min(4, observation.check_count + 1);
+  const state = linked ? 'api_linked' : count >= 4 ? 'technical_review' : 'awaiting_api';
+  const detail = linked ? 'Google kaynak bağlantısı API kimliğiyle eşleşti. Normal API akışı geçerli; mevcut yanıt korunur.'
+    : state === 'technical_review' ? 'Dört sınırlı kontrol sonuçsuz. Merkez teknik takip: Google işletme/API destek incelemesi gerekli. Yayın yapılmadı.'
+    : 'Google API ile kesin kimlik eşleşmesi henüz yok. Mevcut yanıtlar korundu; yayın yapılmadı.';
+  return { state, api_review_id: linked, check_count: count, last_checked_at: now.toISOString(),
+    next_check_at: state === 'awaiting_api' ? new Date(now.getTime() + 6 * 3600000).toISOString() : null,
+    last_result: detail, history: [...(observation.history || []), { at: now.toISOString(), state, detail }].slice(-10) };
+}
+async function trackSourceObservations(db: any, branchId: string, result: any) {
+  const now = new Date();
+  const { data, error } = await db.from('google_review_source_observations').select('*')
+    .eq('connection_id', connectionId).eq('branch_id', branchId).eq('state','awaiting_api').lte('next_check_at',now.toISOString()).limit(50);
+  databaseFailure(error);
+  for (const row of data || []) {
+    const update = await db.from('google_review_source_observations').update(observationCheckPatch(row,result,now))
+      .eq('id',row.id).eq('check_count',row.check_count).eq('state','awaiting_api');
+    databaseFailure(update.error);
+  }
+}
 const taskKinds = ['branch', 'complaint', 'legal', 'quality', 'crisis'];
 function reviewUrl(item: { account_id: string; location_id: string; review_id: string }) {
   return `https://mybusiness.googleapis.com/v4/accounts/${item.account_id}/locations/${item.location_id}/reviews/${encodeURIComponent(item.review_id)}`;
@@ -1026,11 +1062,24 @@ Deno.serve(async (req) => {
         databaseFailure(r.error);
         if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID')) throw new RequestError('Google bağlantısı yenilenmeli.',409);
         const token=await accessToken(await decrypt(r.data.refresh_token_encrypted)),signal=AbortSignal.timeout(25000);
+        if(body.source==='direct_alpha'||body.source==='direct_v4') {
+          const ids=body.review_ids,account=String(body.account_id||'114698852482564472140'),location=branches[branchId].locationId;
+          if(!/^\d{1,32}$/.test(account))throw new RequestError('Geçersiz hesap kimliği.',400);
+          if(!Array.isArray(ids)||!ids.length||ids.length>5||ids.some(id=>typeof id!=='string'||!/^[A-Za-z0-9_-]{1,512}$/.test(id)))throw new RequestError('En fazla beş geçerli yorum kimliği gerekli.',400);
+          const reviews:any[]=[],errors:any[]=[];
+          await mapThree(ids,async(id:string)=>{try{
+            const url=body.source==='direct_alpha'?`https://businessprofilereviews.googleapis.com/v1alpha/locations/${location}/reviews/${encodeURIComponent(id)}`:`https://mybusiness.googleapis.com/v4/accounts/${account}/locations/${location}/reviews/${encodeURIComponent(id)}`;
+            const review=await googleJson(url,token,{signal},true);
+            if(review.reviewId!==id)throw new GoogleApiError('Yorum kimliği eşleşmedi.',502,'INVALID_GOOGLE_RESPONSE');
+            reviews.push(review);
+          }catch(error){errors.push({review_id:id,error:error instanceof Error?error.message:'Okunamadı',status:error instanceof GoogleApiError?error.status:502});}});
+          return {branches:[{branch_id:branchId,account_id:account,location_id:location,reviews}],errors};
+        }
         if(body.source==='batch'||body.source==='alpha') {
           const account=String(body.account_id||'114698852482564472140'),location=branches[branchId].locationId;
           if(!/^\d{1,32}$/.test(account))throw new RequestError('Geçersiz hesap kimliği.',400);
           const page=await alternativeReviewRead(body.source,account,location,token,signal);
-          return {branches:[{...page,branch_id:branchId,account_id:account,location_id:location}],errors:[]};
+          return {branches:[{...page,branch_id:branchId,account_id:account,location_id:location,...(body.include_ids===true?{diagnostic_review_ids:page.reviews.slice(0,6).map((r:any)=>({id:r.reviewId,name:r.name,created_at:r.createTime}))}:{})}],errors:[]};
         }
         return syncReviews([branchId],token,signal);
       },branchId));
@@ -1080,7 +1129,7 @@ Deno.serve(async (req) => {
         }
       },
       lifecycle:async(connection:any)=>assertReviewLifecycle({db,connection,branchId:automationBranch}),
-      sync:async(connection:any)=>syncReviews([automationBranch],await accessToken(await decrypt(connection.refresh_token_encrypted)),AbortSignal.timeout(25000),{}, automationBranch===managementBranchId ? {} : {[automationBranch]:{account_id:registryRow(automationRegistry,automationBranch)?.account_id||undefined,location_id:registryRow(automationRegistry,automationBranch)?.location_id||undefined,store_code:registryRow(automationRegistry,automationBranch)?.store_code||undefined}}),
+      sync:async(connection:any)=>{const result=await syncReviews([automationBranch],await accessToken(await decrypt(connection.refresh_token_encrypted)),AbortSignal.timeout(25000),{}, automationBranch===managementBranchId ? {} : {[automationBranch]:{account_id:registryRow(automationRegistry,automationBranch)?.account_id||undefined,location_id:registryRow(automationRegistry,automationBranch)?.location_id||undefined,store_code:registryRow(automationRegistry,automationBranch)?.store_code||undefined}});await trackSourceObservations(db,automationBranch,result);return result;},
       find:async(review:any,branch:any)=>preparationItem(db,workIdentity({branch_id:automationBranch,account_id:branch.account_id,location_id:branch.location_id,review_id:review.reviewId})),
       prepare:async(user:any,connection:any,review:any,branch:any,token:string,replacement:any)=>{
         const r=await prepareDraft(db,user,{
@@ -1370,7 +1419,14 @@ Deno.serve(async (req) => {
       if (!Number.isSafeInteger(offset) || offset < 0) throw new RequestError('Geçersiz liste sayfası.', 400);
       const { data, error } = await db.from(workTable).select('*').eq('connection_id', connectionId).eq('branch_id',branchIdOf(body)).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 99);
       databaseFailure(error);
-      return json({ items: data || [], next_offset: data?.length === 100 ? offset + 100 : null, can_acknowledge: requestedBranch === managementBranchId && access.can_approve === true });
+      let observations = [];
+      if (offset === 0) {
+        const observed = await db.from('google_review_source_observations')
+          .select('id,branch_id,reviewer_name,rating,comment,source_url,observed_at,displayed_age,observed_reply,state,last_checked_at,next_check_at,owner_role,last_result')
+          .eq('connection_id',connectionId).eq('branch_id',branchIdOf(body)).neq('state','api_linked').order('observed_at',{ascending:false}).limit(100);
+        databaseFailure(observed.error); observations = observed.data || [];
+      }
+      return json({ items: data || [], source_observations: observations, next_offset: data?.length === 100 ? offset + 100 : null, can_acknowledge: requestedBranch === managementBranchId && access.can_approve === true });
     }
     if (body.action === 'reconcile_existing_reply') {
       const item = await getWork(db, body);
