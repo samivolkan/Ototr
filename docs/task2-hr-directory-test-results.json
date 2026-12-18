@@ -67,5 +67,11 @@
     "Mail provider and authentication transport were synthetic in local end-to-end tests.",
     "No actual employee, invitation email or business task was created in production for testing.",
     "Physical mobile devices and Safari were not tested."
-  ]
+  ],
+  "supplementaryBaselineFailures": {
+    "file": "tests/google-management-bridge-behavior.test.mjs",
+    "count": 2,
+    "reproducedOnUnchangedOriginMain": true,
+    "scope": "Google review bridge, outside TASK integration"
+  }
 }

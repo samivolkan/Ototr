@@ -46,6 +46,8 @@ Tarayıcı testleri Chromium masaüstü ve dokunmatik mobil emülasyonda, izole 
 
 Tekrar: `npm --prefix tests/isler test`, `run test:operations`, `run test:workflow`; `run serve:hr` ardından ayrı terminalde `run browser:hr`. Alt 2 için `run browser:alt2`; port `ALT2_TEST_ORIGIN` ile belirtilebilir.
 
+Ek birleşim kontrolünde, TASK dışındaki `google-management-bridge-behavior.test.mjs` dosyasının iki testi başarısız oldu: canlı yanıt taslağını yeniden üretme ve kalıcı onay/hukuk/şikâyet kaydına dönme. Aynı dosya ve bağımlılıkları `origin/main` sürümünden ayrı klasöre alınarak tekrar çalıştırıldığında aynı iki hata çıktı. Bu çalışmanın TASK test sonuçlarına dahil edilmedi; Google yorum köprüsü kodu değiştirilmedi. ERP menüsü, Alt 2 girişi ve Google yorum listesinin bütünlük testleri geçti.
+
 ## Canlı SQL düzeltmesi
 
 İK'dan başka şubeye taşınan kişinin eski görev/proje/yardımcı ilişkileri, önceki doğrulamada başka kişilerin yeni normal görev kayıtlarını engelliyordu. Sorun önce izole veritabanında tekrarlandı. Eski ilişkiler aynı haliyle korunarak sonraki kayıtların yapılması sağlandı. Yeni kapsam dışı sorumlu/yardımcı/proje üyeliği ve ham kapanış denemeleri reddedilmeye devam eder.
