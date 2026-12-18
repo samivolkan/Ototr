@@ -1074,6 +1074,7 @@ Deno.serve(async (req) => {
         if (!reviewId) continue;
         const branch = result.branches.find((b: any) => b.branch_id === observation.branch_id && b.location_id === observation.location_id);
         const remote = branch.reviews.find((r: any) => r.reviewId === reviewId);
+        if (remote.reviewReply?.reviewReplyState && remote.reviewReply.reviewReplyState !== 'APPROVED') continue;
         if (!sameGoogleReply(String(remote.reviewReply?.comment || '').trim(), observation.observed_reply.trim())) continue;
         const read = await db.from(workTable).select('*').eq('connection_id',connectionId).eq('branch_id',observation.branch_id).eq('location_id',observation.location_id).eq('review_id',reviewId).eq('kind','reply').maybeSingle();
         databaseFailure(read.error);
