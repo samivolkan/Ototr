@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test integration.test.mjs selection.test.mjs org-routing.test.mjs agent-intake.test.mjs source-bridge.test.mjs profile-command.test.mjs task-all-users.test.mjs workspace-merge.test.mjs task-permissions.test.mjs task-edit.test.mjs hr-directory.test.mjs hr-transfer.test.mjs task-reference.test.mjs project-time.test.mjs hr-quick.test.mjs hr-endpoint.test.mjs",
+    "test": "node --test integration.test.mjs selection.test.mjs org-routing.test.mjs review-contact.test.mjs agent-intake.test.mjs source-bridge.test.mjs profile-command.test.mjs task-all-users.test.mjs workspace-merge.test.mjs task-permissions.test.mjs task-edit.test.mjs hr-directory.test.mjs hr-transfer.test.mjs task-reference.test.mjs project-time.test.mjs hr-quick.test.mjs hr-endpoint.test.mjs",
     "test:workflow": "node --test ../task-agent-workflows.test.mjs ../task-demo-directory.test.mjs",
     "serve": "node local-server.mjs --erp-flow",
     "serve:users": "node local-server.mjs --all-users --port=43825",

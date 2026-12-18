@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {fixture,installOrg,orgCall,actors} from './fixture.mjs';
+test('review contact: assignment, owner visibility, followup, independent closure and no Google writes',async()=>{
+ const {db}=await fixture();
+ try{
+  await installOrg(db);
+  await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261211012839_task2_agent_intake.sql',import.meta.url),'utf8'));
+  await db.exec("alter table app_private.task2_agent_cases drop constraint task2_agent_cases_category_check; alter table app_private.task2_agent_cases add check(category in ('review','complaint','finance','franchise','directive')); create table public.google_review_work_items(id uuid primary key,connection_id text,branch_id text,kind text,status text,reply_text text,review_snapshot jsonb);");
+  const hq='9438849c-5866-4ca2-8ff2-625501a9366c',branch='11111111-1111-1111-1111-111111111111',wid=randomUUID();
+  await db.query("insert into app_private.task2_org_units values($1,null,'OTOTR Genel Merkez','headquarters',true),($2,$1,'OTOTR Bursa Nilüfer · OTOTR-BRS-001','branch',true)",[hq,branch]);
+  for(const m of [[hq,actors.admin,'manage'],[branch,actors.admin,'manage'],[branch,actors.worker,'dispatch'],[branch,actors.other,'manage']])await db.query('insert into app_private.task2_org_members values($1,$2,$3)',m);
+  await db.query('insert into app_private.task2_agent_desks values($1)',[hq]);
+  await db.query("insert into public.google_review_work_items values($1,'ototr-primary','branch-google-nilufer','reply','published','GOOGLE REPLY MUST STAY','{}'::jsonb)",[wid]);
+  await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261218230638_review_contact_task_link.sql',import.meta.url),'utf8'));
+  const call=(who,action,payload={})=>db.transaction(async tx=>{await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[actors[who]]);await tx.exec('set local role authenticated');return(await tx.query('select public.review_contact_task($1,$2) as data',[action,{work_item_id:wid,...payload}])).rows[0].data;});
+  const due=new Date(Date.now()+3*86400000).toISOString().slice(0,10),payload={source_id:hq,owner_id:actors.worker,due_on:due,note:'Müşteriyle görüş; sonucu ve yapılan işlemi kaydet.'};
+  await assert.rejects(call('viewer','read'),{code:'42501'});
+  await assert.rejects(call('admin','create',{...payload,owner_id:actors.viewer}),{code:'42501'});
+  await assert.rejects(call('admin','create',{...payload,note:''}),{code:'22023'});
+  const created=await call('admin','create',payload);assert.equal(created.task.status,'accepted');assert.equal(created.task.owner_name,'Çalışan');
+  const repeated=await call('admin','create',payload);assert.equal(repeated.existing,true);assert.equal(repeated.task.id,created.task.id);
+  assert.equal((await db.query('select count(*)::int as n from app_private.task2_org_tasks')).rows[0].n,1);
+  const c=(who,action,data)=>orgCall(db,who,action,data);
+  let task=(await call('worker','read')).task;assert.equal(task.id,created.task.id);assert(task.actions.includes('submit'));assert(!task.actions.includes('close'));
+  await assert.rejects(c('worker','close',{id:task.id,version:task.version}),{code:'42501'});
+  await assert.rejects(c('worker','submit',{id:task.id,version:task.version,note:''}),{code:'22023'});
+  task=await c('worker','note',{id:task.id,version:task.version,note:'İletişim bilgisi doğrulanamadı. Şube müşteri kaydını kontrol edecek.'});
+  assert.equal(task.status,'accepted');
+  await assert.rejects(c('worker','submit',{id:task.id,version:task.version-1,note:'Eski sürümle teslim yapılmamalı'}),{code:'40001'});
+  task=await c('worker','submit',{id:task.id,version:task.version,note:'SENTETİK: müşteriyle görüşüldü, beklenti açıklandı, ilave işlem talebi yok.'});assert.equal(task.status,'submitted');
+  await assert.rejects(c('worker','close',{id:task.id,version:task.version,note:'Kendi teslimini onaylayamaz'}),{code:'42501'});
+  task=await c('admin','return',{id:task.id,version:task.version,note:'Görüşme sonucu kaydını somutlaştırın.'});assert.equal(task.status,'returned');
+  task=await c('worker','submit',{id:task.id,version:task.version,note:'SENTETİK: işlem açıklaması ve müşteri geri bildirimi kayıt altına alındı.'});
+  task=await c('admin','close',{id:task.id,version:task.version,note:'Sonuç ve aksiyon kaydı kontrol edildi.'});assert.equal(task.status,'closed');
+  assert.equal((await call('worker','read')).task.status,'closed');
+  const linked=(await db.query('select t.status from app_private.task2_agent_cases c join app_private.task2_org_tasks t on t.id=c.task_id')).rows;assert.equal(linked.length,1);assert.equal(linked[0].status,'closed');
+  const untouched=(await db.query('select status,reply_text from public.google_review_work_items')).rows[0];assert.deepEqual(untouched,{status:'published',reply_text:'GOOGLE REPLY MUST STAY'});
+ }finally{await db.close();}
+});

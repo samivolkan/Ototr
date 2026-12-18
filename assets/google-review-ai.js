@@ -737,8 +737,23 @@
     window.OTOTRGoogleReputation.sendToLegal = id => createTask(id, 'legal');
     window.OTOTRGoogleReputation.openQualityAudit = id => createTask(id, 'quality');
     window.OTOTRGoogleReputation.sendToCrisisCenter = id => createTask(id, 'crisis');
+  async function contactTaskRequest(action, payload = {}) {
+    const auth = await session();
+    if (!auth?.access_token) throw new Error('Aktif ERP oturumu gerekli.');
+    const taskAction = ['accept','reassign','note','submit','close','return','cancel','read_task'].includes(action);
+    if (!taskAction && !['read','create'].includes(action)) throw new Error('Geçersiz görüşme işlemi.');
+    const response = await fetch('https://bsjkohwbtrfwrqcyhsfz.supabase.co/rest/v1/rpc/' + (taskAction ? 'task2_org_action' : 'review_contact_task'), {
+      method:'POST',headers:{apikey:supabaseKey(),Authorization:`Bearer ${auth.access_token}`,'Content-Type':'application/json'},
+      body:JSON.stringify({p_action:action === 'read_task' ? 'read' : action,p_data:payload})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Görüşme görevi işlenemedi.');
+    return data;
+  }
+
   window.OTOTRGoogleReviewAI = {
     manageReview,
+    contactTaskRequest,
     setManagementEditing: value => { managementEditing = value === true; },
     generate,
     connectGoogleBusiness,

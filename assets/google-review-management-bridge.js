@@ -366,6 +366,45 @@
   window.regenDraft=id=>liveRow(id)?regenerateLiveReply(id):originalRegen(id);
   window.saveLiveDraft=id=>{const edit=dirty.get(id);if(edit)return act(id,'save',{text:edit.text,version:edit.version});};
   window.verifyLiveReply=id=>act(id,'verify');
+  async function openContactTask(id) {
+    const row=liveRow(id), item=row && currentItem(row), api=getAI();
+    if (!item || !api?.contactTaskRequest) return toast('Görev için kayıtlı yorum ve güncel ERP oturumu gerekli.','warn');
+    let modal=document.getElementById('reviewContactTask');
+    if(modal) modal.remove();
+    modal=document.createElement('dialog');modal.id='reviewContactTask';
+    modal.style.cssText='width:min(620px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:var(--card,#fff);color:var(--text,#173d39);border:1px solid var(--border,#abb);border-radius:16px;padding:22px';
+    modal.setAttribute('aria-label','Şube görüşme görevi');
+    const title=document.createElement('h3');title.textContent='Şube görüşme görevi';
+    const description=document.createElement('p');description.textContent='Google yanıtı korunur. Görüşme, ERP ve koordinatörde aynı görev üzerinden takip edilir.';
+    const content=document.createElement('div'), status=document.createElement('p');status.setAttribute('role','status');
+    const close=document.createElement('button');close.className='btn';close.textContent='Kapat';close.onclick=()=>modal.close();
+    modal.append(title,description,content,status,close);document.body.append(modal);modal.showModal();
+    const field=(label,tag='input')=>{const wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:6px;margin:12px 0';wrap.append(document.createTextNode(label));const input=document.createElement(tag);input.style.cssText='width:100%;box-sizing:border-box;padding:10px;background:inherit;color:inherit;border:1px solid var(--border,#abb);border-radius:8px';wrap.append(input);content.append(wrap);return input;};
+    const action=(label,run)=>{const b=document.createElement('button');b.className='btn';b.textContent=label;b.style.margin='4px';b.onclick=async()=>{b.disabled=true;status.textContent='İşlem kaydediliyor…';try{await run();await load();status.textContent='Görev güncellendi; ERP ve ajanlar aynı kaydı izliyor.';}catch(e){status.textContent=e.message;}finally{b.disabled=false;}};content.append(b);};
+    async function load(){
+      status.textContent='Görev okunuyor…';const data=await api.contactTaskRequest('read',{work_item_id:item.id});content.replaceChildren();
+      const task=data.task;
+      if(!task){
+        const source=field('Gönderen birim','select'), owner=field('Şubedeki sorumlu','select');
+        for(const [list,select] of [[data.sources,source],[data.owners,owner]]) for(const option of list||[]){const o=document.createElement('option');o.value=option.id;o.textContent=option.name;select.append(o);}
+        const date=field('Son görüşme tarihi');date.type='date';date.value=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+        const note=field('Görüşme talimatı','textarea');note.rows=4;note.maxLength=1500;note.value='Müşteriyle görüş; deneyimini ve iyileştirme beklentisini öğren. Görüşme sonucunu, yapılan işlemi ve gerekiyorsa sonraki adımı kaydet. İletişim bilgisi yoksa bunu belirt; isim benzerliğiyle eşleştirme yapma.';
+        action('Görevi ata',()=>api.contactTaskRequest('create',{work_item_id:item.id,source_id:source.value,owner_id:owner.value,due_on:date.value,note:note.value}));
+      }else{
+        const names={pending:'Şube kabulü bekleniyor',accepted:'Sorumluda · Görüşme sürüyor',submitted:'Sonuç kontrolü bekleniyor',returned:'Düzeltme istendi',closed:'Tamamlandı',cancelled:'İptal edildi',declined:'Şube geri çevirdi'};
+        const summary=document.createElement('p');summary.textContent=`${names[task.status]||task.status} · ${task.owner_name||'Şube kuyruğu'} · Son tarih: ${task.due_on}`;content.append(summary);
+        const history=document.createElement('details'),heading=document.createElement('summary');heading.textContent='Görev geçmişi';history.append(heading);
+        for(const event of task.events||[]){const p=document.createElement('p');p.textContent=`${event.actor_name} · ${event.action}: ${event.note||''}`;history.append(p);}content.append(history);
+        const note=field('Görüşme sonucu / yapılan işlem / sonraki adım','textarea');note.rows=4;note.maxLength=2000;
+        let owner=null;if((task.actions||[]).some(a=>['accept','reassign'].includes(a))){owner=field('Görev sorumlusu','select');for(const person of task.eligible_owners||[]){const o=document.createElement('option');o.value=person.id;o.textContent=person.name;owner.append(o);}}
+        const labels={accept:'Teslim al ve ata',note:'Takip notunu kaydet',submit:'Sonucu kontrole gönder',close:'Kontrol ettim, kapat',return:'Düzeltme iste',cancel:'Görevi iptal et',reassign:'Başka sorumluya devret'};
+        for(const name of task.actions||[])if(labels[name])action(labels[name],()=>{if(['submit','close','return','cancel','note','reassign'].includes(name)&&note.value.trim().length<10)throw Error('En az 10 karakterlik somut sonuç veya gerekçe yazın.');return api.contactTaskRequest(name,{id:task.id,version:task.version,note:note.value,...(owner?{owner_id:owner.value}:{})});});
+      }
+      status.textContent='';
+    }
+    try{await load();}catch(e){status.textContent=e.message;}
+  }
+
   const originalRoute=window.routeReview;
   window.routeReview=(id,target)=>liveRow(id)?act(id,target==='store'?'branch':target):originalRoute(id,target);
   const originalCloseRoute=window.closeRouting;
@@ -431,6 +470,10 @@
       actions.innerHTML=`<button class="btn p" onclick="openEmail(${row.id})" ${editable?'':'disabled'}>✓ Onayla</button><button class="btn" onclick="regenDraft(${row.id})">↻ ${item?.reply_text?'Yeniden':'Taslak hazırla'}</button><button class="btn" onclick="saveLiveDraft(${row.id})" ${editable?'':'disabled'}>Kaydet</button>${['publishing','publish_unknown','publish_failed'].includes(item?.status)?`<button class="btn" onclick="verifyLiveReply(${row.id})">Yayın sonucunu kontrol et</button>`:''}`;
     } else if(actions){
       actions.innerHTML=replyProcessing(item) ? `<p role="status">Yanıt işleminin sonucu bekleniyor. Önce yayını doğrulayın.</p>${sentReplyFollowup(row.id)}` : `<div class="review-action-group"><h4>Yanıt</h4><div><button class="btn" onclick="editSentReply(${row.id})">Yanıtı düzenle</button><button class="btn" onclick="regenDraft(${row.id})">Alternatif AI</button>${edit?.published ? `<button class="btn p" onclick="saveLiveUpdatedReply(${row.id})">Kaydet</button><button class="btn" onclick="cancelLiveReplyEdit(${row.id})">Vazgeç</button>` : savedReplacement(item) ? `<button class="btn p" onclick="sendUpdatedReply(${row.id})">Güncel yanıtı gönder</button>` : ''}</div></div>${sentReplyFollowup(row.id)}`;
+    }
+    if (actions && item?.id) {
+      const contact = document.createElement('button'); contact.className='btn'; contact.textContent='Şubeye görüşme görevi aç / takip et';
+      contact.onclick=()=>openContactTask(row.id); actions.append(contact);
     }
     if (actions && replyConflict(item)) {
       const notice=document.createElement('div');
