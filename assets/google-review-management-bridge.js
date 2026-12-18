@@ -565,7 +565,19 @@
   document.getElementById('erpGoogleSync').onclick=async()=>{
     if(!parentApi)return missing();
     if(isEditing())return toast('Önce açık taslağı kaydedin veya işlemi tamamlayın.','warn');
-    try {await parentApi.syncGoogleReviewsForBranch(currentBranchId(),{quiet:true});hydrateLiveBranch();switchView(STATE.view||'overview');}catch(e){toast(e.message,'warn');}
+    const button=document.getElementById('erpGoogleSync');
+    button.disabled=true;
+    const label=button.textContent; button.textContent='Google’dan okunuyor…';
+    let notice=document.getElementById('reviewSyncResult');
+    if(!notice){notice=document.createElement('p');notice.id='reviewSyncResult';notice.setAttribute('role','status');document.querySelector('main')?.prepend(notice);}
+    notice.textContent='Google yorumları kontrol ediliyor…';
+    try {
+      const result=await parentApi.syncGoogleReviewsForBranch(currentBranchId(),{quiet:true});
+      if(!result?.syncedBranches) throw Error('Google yorumları yenilenemedi. Önceki kayıtlar korunuyor; son liste güncel olmayabilir.');
+      hydrateLiveBranch();switchView(STATE.view||'overview');
+      notice.textContent=`Google okuması tamamlandı · ${new Date().toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · ${result.receivedReviews} yeni/güncellenen kayıt. Liste seçili tarih filtresine göre gösterilir.`;
+    }catch(e){notice.textContent=e.message;toast(e.message,'warn');}
+    finally{button.disabled=false;button.textContent=label;}
   };
   document.getElementById('erpGoogleQueue').onclick=()=>switchView('reviews');
   document.getElementById('erpGoogleConnect').onclick=()=>switchView('system');

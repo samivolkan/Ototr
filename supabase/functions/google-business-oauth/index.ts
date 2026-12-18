@@ -889,9 +889,9 @@ async function publishWork(db: any, user: any, body: any, token: string) {
       // list contains this exact review with an approved existing reply. In
       // that case the reply is already on Google; preserve it and close the
       // local uncertainty without attempting another publish.
-      if (directNotFound && currentReply.trim() && String(live.reviewReply?.reviewReplyState || '') === 'APPROVED') {
+      if (replySnapshot.verification_diagnostics?.direct_get === '404' && currentReply.trim() && acceptableExistingReply(currentReply, live)) {
         return { item: await finishPublication(db, item, attemptId, {
-          status: 'reply_preserved',
+          status: 'reply_preserved', attempt_id: null, published_at: null,
           review_snapshot: { ...replySnapshot, google_reply_accepted: true, existing_reply_accepted: true, current_reply: currentReply, verification_source: 'reviews.list', verification_at: new Date().toISOString() },
           last_error: null,
         }) };
@@ -899,7 +899,7 @@ async function publishWork(db: any, user: any, body: any, token: string) {
       if (!sameGoogleReply(currentReply, item.expected_reply)) {
         if (currentReply.trim() && acceptableExistingReply(currentReply, live)) {
           return { item: await finishPublication(db, item, attemptId, {
-            status: 'reply_preserved',
+            status: 'reply_preserved', attempt_id: null, published_at: null,
             review_snapshot: { ...replySnapshot, google_reply_accepted: true, existing_reply_accepted: true, current_reply: currentReply },
             last_error: null,
           }) };

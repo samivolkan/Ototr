@@ -18,6 +18,22 @@ function fixture(rows = []) {
   return {context,calls,listeners,rows,nodes};
 }
 const live = {id:'erp-review-1',googleReviewId:'google-1',branchId:'branch-google-nilufer',rating:5,reviewerName:'<img onerror=alert(1)>',comment:'</textarea><script>x</script>',reviewDate:'2026-11-13T10:00:00Z'};
+
+test('manual sync reports null failure without losing previous reviews',async()=>{
+  const f=fixture([live]);
+  f.context.parent.OTOTRGoogleReputation.syncGoogleReviewsForBranch=async()=>null;
+  await f.nodes.get('erpGoogleSync').onclick();
+  assert.match(f.nodes.get('reviewSyncResult').textContent,/yenilenemedi/);
+  assert.equal(f.context.REVIEWS[0].googleReviewId,live.googleReviewId);
+  assert.equal(f.nodes.get('erpGoogleSync').disabled,false);
+});
+test('manual sync reports success only after receiving branch result',async()=>{
+  const f=fixture([live]);
+  f.context.parent.OTOTRGoogleReputation.syncGoogleReviewsForBranch=async()=>({syncedBranches:1,receivedReviews:2});
+  await f.nodes.get('erpGoogleSync').onclick();
+  assert.match(f.nodes.get('reviewSyncResult').textContent,/2 yeni/);
+  assert.equal(f.nodes.get('erpGoogleSync').disabled,false);
+});
 test('empty Google result never retains synthetic Bursa reviews',()=>{
   const {context:c}=fixture();
   assert.equal(c.REVIEWS.filter(r=>r.store==='Bursa Nilüfer').length,0);
