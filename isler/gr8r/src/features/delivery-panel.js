@@ -19,5 +19,5 @@ export function deliveryPanel(id, data, current, busy = false, draft = {}) {
       }
     }
   }
-  return `<section data-delivery-panel class="alert" style="display:block;margin:12px 0"><h3>Teslim ve inceleme</h3><p>Bu akış mali karar veya ekspertiz raporu onayı vermez.</p>${body}${button('loadTaskDelivery', 'Teslim durumunu yenile')}</section>`;
+  return `<section data-delivery-panel class="alert" style="display:block;margin:12px 0"><h3>Teslim ve inceleme</h3><p>Bu akış mali karar veya ekspertiz raporu onayı vermez.</p>${body}${button('loadTaskProof', 'Kanıt dosyaları')}${button('loadTaskDelivery', 'Teslim durumunu yenile')}</section>`;
 }

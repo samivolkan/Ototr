@@ -435,6 +435,29 @@ export async function readOrgSnapshot() {
   return error ? null : { source: 'task2', data };
 }
 
+export const hasTaskWorkspaceSession = () => Boolean(session) && !new URLSearchParams(location.search).has('demo');
+
+export async function taskCorrectionIntervene(id, action = 'read', payload = {}) {
+  if (!session) throw Error('Aktif ERP oturumu gerekli.');
+  const { data, error } = await client.rpc('task2_correction_intervene', { p_task_id: id, p_action: action, p_data: payload });
+  if (error) throw Error(error.message || 'Koordinatör işlemi tamamlanamadı.');
+  return data;
+}
+
+export async function taskCorrectionQueue(id) {
+  if (!session) throw Error('Aktif ERP oturumu gerekli.');
+  const { data, error } = await client.rpc('task2_correction_queue', id ? { p_task_id: id } : {});
+  if (error) throw Error(error.message || 'Düzeltme takibi okunamadı.');
+  return data;
+}
+
+export async function taskProofAction(kind, id, action, payload = {}) {
+  if (!session) throw Error('Aktif ERP oturumu gerekli.');
+  const { data, error } = await client.rpc('task2_proof', { p_kind: kind, p_task_id: id, p_action: action, p_data: payload });
+  if (error) throw Error(error.message || 'Kanıt dosyası işlemi tamamlanamadı.');
+  return data;
+}
+
 export async function orgTaskAction(action, payload = {}, configure = false) {
   if (!session || new URLSearchParams(location.search).has('demo')) throw Error('Aktif ERP oturumu gerekli.');
   const { data, error } = await client.rpc(configure ? 'task2_org_config' : 'task2_org_action', { p_action: action, p_data: payload });

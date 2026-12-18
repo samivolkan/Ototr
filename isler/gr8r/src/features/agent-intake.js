@@ -1,5 +1,5 @@
 import { esc } from '../core/utils.js';
-import { orgTaskAction, agentIntakeAction } from '../erp-bridge.js';
+import { orgTaskAction, agentIntakeAction, taskCorrectionQueue } from '../erp-bridge.js';
 import { agentPolicy, agentReport } from '../../../../ajan-ofisi/task2-agent-policy.mjs';
 import { openOrgRouting, statuses } from './org-routing.js';
 import './org-routing.css';
@@ -56,21 +56,39 @@ export async function openAgentIntake(initialId) {
     </section>`;
   }
 
+  function queueSections(queue, corrections) {
+    const covered = new Set(corrections.map(row => row.case_id).filter(Boolean));
+    const correctionItems = rows => rows.length ? `<ul class="org-list">${rows.map(row =>
+      `<li><button type="button" data-agent-action="task" data-id="${esc(row.id)}">
+        <strong>${esc(row.title)} · ${row.overdue ? 'Düzeltme teslimi gecikti' : 'Düzeltme bekliyor'}</strong>
+        <span>${esc(row.target_name)} · ${esc(row.owner_name || 'Aktif sorumlu yok')} · Son teslim ${stamp(row.due_at)}</span>
+      </button></li>`).join('')}</ul>` : '';
+    const lateCorrections = corrections.filter(row => row.overdue);
+    queue = queue.filter(row => !covered.has(row.id));
+    const items = queue.map(row => ({ id: row.id, ...agentReport(row) }));
+    const list = rows => `<ul class="org-list">${rows.map(item =>
+      `<li><button type="button" data-agent-action="read" data-id="${esc(item.id)}">
+        <strong>${esc(item.title)} · ${esc(item.state)}</strong><span>${esc(item.waiting)}</span>
+      </button></li>`).join('')}</ul>`;
+    const overdue = items.filter(item => item.overdue);
+    const remaining = items.filter(item => !item.overdue);
+    return `<section aria-labelledby="agent-overdue-heading"><h3 id="agent-overdue-heading">Geciken işler</h3>
+      ${correctionItems(lateCorrections)}${overdue.length ? list(overdue) : lateCorrections.length ? '' : '<p>Kabul veya teslim süresi geçmiş açık iş yok.</p>'}</section>
+      <section aria-labelledby="agent-queue-heading"><h3 id="agent-queue-heading">Koordinatör takibi</h3>
+      ${correctionItems(corrections.filter(row => !row.overdue))}${remaining.length ? list(remaining) : corrections.some(row => !row.overdue) ? '' : '<p>Takipte başka kayıt yok.</p>'}</section>`;
+  }
+
   async function home(message = '', cursor = {}) {
     catalog = await agentIntakeAction('directory');
-    const [queue, tasks] = await Promise.all([
+    const [queue, tasks, corrections] = await Promise.all([
       catalog.coordinator ? agentIntakeAction('list') : [],
       taskList(cursor),
+      catalog.coordinator ? taskCorrectionQueue() : [],
     ]);
     body.innerHTML = `${message ? `<p role="status">${esc(message)}</p>` : ''}
       ${btn('Yenile','home')}
       ${catalog.sources.some(unit => unit.desks.length) ? btn('Koordinatöre ilet','new') : ''}
-      ${catalog.coordinator ? `<h3>Koordinatör takibi</h3><ul class="org-list">${queue.map(row => {
-        const item = agentReport(row);
-        return `<li><button type="button" data-agent-action="read" data-id="${esc(row.id)}">
-          <strong>${esc(item.title)} · ${esc(item.state)}</strong><span>${esc(item.waiting)}</span>
-        </button></li>`;
-      }).join('')}</ul>${queue.length ? '' : '<p>Bekleyen ajan kaydı yok.</p>'}` : ''}
+      ${catalog.coordinator ? queueSections(queue, corrections) : ''}
       ${tasks}`;
   }
 

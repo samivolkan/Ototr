@@ -1,8 +1,9 @@
 import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { orgTaskAction as erpAction } from '../erp-bridge.js';
+import { orgTaskAction as erpAction, taskCorrectionQueue, taskCorrectionIntervene } from '../erp-bridge.js';
 import './org-routing.css';
 import './org-dispatch.css';
+import { openTaskProof } from './task-proof.js';
 
 export const statuses = {
   pending: 'Kabul bekliyor', accepted: 'İşlemde', declined: 'Reddedildi',
@@ -11,10 +12,12 @@ export const statuses = {
 const actions = {
   create: 'Atandı', accept: 'Kabul et', decline: 'Reddet', submit: 'Sonucu teslim et',
   close: 'Onayla ve kapat', cancel: 'İptal et', return: 'Düzeltmeye gönder',
-  reassign: 'Sorumluyu değiştir',
+  reassign: 'Sorumluyu değiştir', extend_correction: 'Ek süre ver', reassign_correction: 'Yeniden ata',
   note: 'Not ekle',
 };
 const historyActions = {
+  correction_extended: 'Ek süre verildi',
+  correction_overdue: 'Düzeltme gecikmesi Koordinatöre iletildi',
   create: 'Atandı', accept: 'Kabul edildi', decline: 'Reddedildi', submit: 'Teslim edildi',
   close: 'Onaylandı ve kapandı', cancel: 'İptal edildi', return: 'Düzeltme istendi', reassign: 'Sorumlu değişti',
   note: 'Not eklendi',
@@ -254,8 +257,14 @@ export async function openOrgRouting(initialId, options = {}) {
       </details>`;
   }
 
-  function detail(job) {
-    selected = job;
+  async function detail(job) {
+    const escalations = demo ? [] : await taskCorrectionQueue(job.id);
+    const events = [...job.events, ...escalations.map(item => ({
+      action: 'correction_overdue', actor_name: 'TASK2 Ajanı', occurred_at: item.occurred_at,
+      note: 'Düzeltme teslimi gecikti. Görev Koordinatör kuyruğuna alındı.',
+    }))].sort((left, right) => Date.parse(left.occurred_at) - Date.parse(right.occurred_at));
+    const intervention = job.status === 'returned' && escalations.length ? await taskCorrectionIntervene(job.id) : null;
+    selected = { ...job, intervention };
     body.innerHTML = `
       <div class="dispatch-toolbar">${button('Listeye dön', 'refresh')}${batchLink(job)}</div>
       <h3>${esc(job.title)}</h3>
@@ -268,10 +277,13 @@ export async function openOrgRouting(initialId, options = {}) {
       ${job.children.length ? `<ul class="org-list" aria-label="Erişebildiğiniz alt işler">${job.children.map(child =>
         `<li>${button(esc(child.title) + ' · ' + esc(statuses[child.status]), 'detail', child.id)}</li>`).join('')}</ul>` : ''}
       <div class="org-tools">
+        ${intervention ? button(actions.extend_correction, 'transition', 'extend_correction') : ''}
+        ${intervention?.eligible_owners.length ? button(actions.reassign_correction, 'transition', 'reassign_correction') : ''}
         ${job.actions.map(action => button(actions[action], 'transition', action)).join('')}
         ${job.can_delegate ? button('Alt iş ata', 'delegate') : ''}
+        ${demo ? '' : button('Kanıt dosyaları', 'proof')}
       </div>
-      <ol class="org-history" aria-label="İşlem geçmişi">${job.events.map(event =>
+      <ol class="org-history" aria-label="İşlem geçmişi">${events.map(event =>
         `<li>${esc(historyActions[event.action])} · ${esc(event.actor_name)} · ${date(event.occurred_at)}
           ${event.owner_name ? `<p>Sorumlu · ${esc(event.owner_name)}</p>` : ''}
           ${event.note ? `<p class="org-text">${esc(event.note)}</p>` : ''}</li>`).join('')}</ol>`;
@@ -334,15 +346,17 @@ export async function openOrgRouting(initialId, options = {}) {
   }
 
   function transition(action) {
-    const required = ['decline', 'submit', 'return', 'cancel', 'reassign', 'note'].includes(action);
+    const required = ['decline', 'submit', 'return', 'cancel', 'reassign', 'note', 'extend_correction', 'reassign_correction'].includes(action);
+    const owners = action === 'reassign_correction' ? selected.intervention.eligible_owners : selected.eligible_owners;
     body.innerHTML = `
       ${button('Geri', 'current')}
       <h3>${esc(actions[action])}</h3>
       <p>${esc(selected.title)} · ${esc(selected.target_name)}</p>
       <form class="org-form" data-kind="${esc(action)}">
-        ${['accept', 'reassign'].includes(action) ? `<label>Sorumlu<select name="owner_id" ${action === 'reassign' ? 'required' : ''}>
+        ${action === 'extend_correction' ? '<label>Ek süre (saat)<input type="number" name="hours" min="1" max="168" value="24" required></label>' : ''}
+        ${['accept', 'reassign', 'reassign_correction'].includes(action) ? `<label>Sorumlu<select name="owner_id" ${action !== 'accept' ? 'required' : ''}>
           <option value="">${action === 'accept' ? 'Kendim' : 'Sorumluyu seçin'}</option>
-          ${selected.eligible_owners.map(person => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}
+          ${owners.map(person => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('')}
         </select></label>` : ''}
         <label>${action === 'submit' ? 'Sonuç ve kanıt açıklaması' : 'İşlem açıklaması'}
           <textarea name="note" rows="4" maxlength="5000" ${required ? 'required' : ''}></textarea>
@@ -364,13 +378,14 @@ export async function openOrgRouting(initialId, options = {}) {
       if (orgAction === 'settings') settings(await orgTaskAction('read', {}, true));
       if (orgAction === 'report') await report();
       if (orgAction === 'next') await list(cursor);
-      if (orgAction === 'detail') detail(await orgTaskAction('read', { id }));
+      if (orgAction === 'detail') await detail(await orgTaskAction('read', { id }));
       if (orgAction === 'new') creation();
       if (orgAction === 'dispatch') creation(null,true);
       if (orgAction === 'batch') await track(id);
       if (orgAction === 'delegate') creation(selected);
-      if (orgAction === 'current') detail(await orgTaskAction('read', { id: selected.id }));
+      if (orgAction === 'current') await detail(await orgTaskAction('read', { id: selected.id }));
       if (orgAction === 'transition') transition(id);
+      if (orgAction === 'proof') await openTaskProof('unit', selected.id);
     });
   });
   dialog.addEventListener('change', event => {
@@ -407,16 +422,21 @@ export async function openOrgRouting(initialId, options = {}) {
         delete payload.target;
         const jobs = await orgTaskAction('create_batch', { ...payload, targets });
         if (options.branch || jobs.length>1) showBatch(jobs);
-        else detail(jobs[0]);
+        else await detail(jobs[0]);
         return;
       }
-      detail(await orgTaskAction(kind, { id: selected.id, version: selected.version, ...payload }));
+      if (kind === 'extend_correction' || kind === 'reassign_correction') {
+        await detail(await taskCorrectionIntervene(selected.id, kind === 'extend_correction' ? 'extend' : 'reassign',
+          { ...payload, version: selected.version }));
+        return;
+      }
+      await detail(await orgTaskAction(kind, { id: selected.id, version: selected.version, ...payload }));
     });
   });
 
   await run(async () => {
     await loadDirectory();
-    if (initialId) detail(await orgTaskAction('read', { id: initialId }));
+    if (initialId) await detail(await orgTaskAction('read', { id: initialId }));
     else if (options.branch && demo) {
       const jobs = await orgTaskAction('list',{direction:'outgoing',filter:'all',search:''});
       if (jobs.length) await track(jobs[0].id);

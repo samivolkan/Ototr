@@ -3,7 +3,7 @@ import { hrAccountLink } from '../../../../gm-ik2/task-connection.mjs';
 import { isFlowTask } from '../features/workflow-engine.mjs';
 import { enrichTask } from '../features/agent-registry.js';
 import { visibleNotifications } from '../core/store.js';
-import { readTaskHandoff, advanceTaskHandoff } from '../erp-bridge.js';
+import { readTaskHandoff, advanceTaskHandoff, taskProofAction, hasTaskWorkspaceSession } from '../erp-bridge.js';
 import { readTaskDelivery, advanceTaskDelivery, readAssignmentReceipt, acceptAssignment } from '../erp-bridge.js';
 /* =====================================================================
    ACTIONS · INPUT HANDLERS · DRAG & DROP · KEYBOARD · INIT
@@ -538,11 +538,33 @@ A.taskAudienceMenu = el => {
   S.ui.audienceKind = el.dataset.kind;
   render();
 };
-A.toggleDone = el => {
+
+A.loadTaskProof = async el => {
+  const id = el.dataset.id;
+  try {
+    const { openTaskProof } = await import('../features/task-proof.js');
+    await openTaskProof('personal', id, file => {
+      S.ui.deliveryDrafts ||= {};
+      S.ui.deliveryDrafts[id] = { ...S.ui.deliveryDrafts[id], reference: 'TASK2-KANIT:' + file.id };
+      render();
+    });
+  } catch (error) { toast(error.message); }
+};
+A.toggleDone = async el => {
   const t = task(el.dataset.id);
   if (!t) return;
   if(t.lifecycle){A.openTask({dataset:{id:t.id}});return;}
   const wasDone = t.status === 'done';
+  if (hasTaskWorkspaceSession()) {
+    if (el instanceof HTMLInputElement) el.checked = wasDone;
+    try {
+      const { required } = await taskProofAction('personal', t.id, 'list');
+      if (required) {
+        toast(wasDone ? 'Kapanmış denetimli görev için yeni bir takip görevi açın.' : 'Bu görev kanıt ve bağımsız yönetici onayıyla kapatılır.');
+        return;
+      }
+    } catch (error) { toast(error.message); return; }
+  }
   S.ui.pop = null;
   const changed = updateTask(t.id, { status: wasDone ? (t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo') : 'done' });
   if (!wasDone && changed) toast(`“${t.title}” tamamlandı`, { action: 'Geri al', onAction: () => updateTask(t.id, { status: t.prevStatus || 'todo' }) });
