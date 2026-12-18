@@ -392,11 +392,12 @@
         action('Görevi ata',()=>api.contactTaskRequest('create',{work_item_id:item.id,source_id:source.value,owner_id:owner.value,due_on:date.value,note:note.value}));
       }else{
         const names={pending:'Şube kabulü bekleniyor',accepted:'Sorumluda · Görüşme sürüyor',submitted:'Sonuç kontrolü bekleniyor',returned:'Düzeltme istendi',closed:'Tamamlandı',cancelled:'İptal edildi',declined:'Şube geri çevirdi'};
-        const summary=document.createElement('p');summary.textContent=`${names[task.status]||task.status} · ${task.owner_name||'Şube kuyruğu'} · Son tarih: ${task.due_on}`;content.append(summary);
+        const requested=data.owners?.find(p=>p.id===data.requested_owner);
+        const summary=document.createElement('p');summary.textContent=`${names[task.status]||task.status} · ${task.owner_name||(requested?'Önerilen: '+requested.name:'Şube kuyruğu')} · Son tarih: ${task.due_on}`;content.append(summary);
         const history=document.createElement('details'),heading=document.createElement('summary');heading.textContent='Görev geçmişi';history.append(heading);
         for(const event of task.events||[]){const p=document.createElement('p');p.textContent=`${event.actor_name} · ${event.action}: ${event.note||''}`;history.append(p);}content.append(history);
         const note=field('Görüşme sonucu / yapılan işlem / sonraki adım','textarea');note.rows=4;note.maxLength=2000;
-        let owner=null;if((task.actions||[]).some(a=>['accept','reassign'].includes(a))){owner=field('Görev sorumlusu','select');for(const person of task.eligible_owners||[]){const o=document.createElement('option');o.value=person.id;o.textContent=person.name;owner.append(o);}}
+        let owner=null;if((task.actions||[]).some(a=>['accept','reassign'].includes(a))){owner=field('Görev sorumlusu','select');for(const person of task.eligible_owners||[]){const o=document.createElement('option');o.value=person.id;o.textContent=person.name;o.selected=person.id===data.requested_owner;owner.append(o);}}
         const labels={accept:'Teslim al ve ata',note:'Takip notunu kaydet',submit:'Sonucu kontrole gönder',close:'Kontrol ettim, kapat',return:'Düzeltme iste',cancel:'Görevi iptal et',reassign:'Başka sorumluya devret'};
         for(const name of task.actions||[])if(labels[name])action(labels[name],()=>{if(['submit','close','return','cancel','note','reassign'].includes(name)&&note.value.trim().length<10)throw Error('En az 10 karakterlik somut sonuç veya gerekçe yazın.');return api.contactTaskRequest(name,{id:task.id,version:task.version,note:note.value,...(owner?{owner_id:owner.value}:{})});});
       }

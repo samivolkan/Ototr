@@ -15,6 +15,7 @@ test('review contact: assignment, owner visibility, followup, independent closur
   await db.query('insert into app_private.task2_agent_desks values($1)',[hq]);
   await db.query("insert into public.google_review_work_items values($1,'ototr-primary','branch-google-nilufer','reply','published','GOOGLE REPLY MUST STAY','{}'::jsonb)",[wid]);
   await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261218230638_review_contact_task_link.sql',import.meta.url),'utf8'));
+  await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261218231227_review_contact_branch_acceptance.sql',import.meta.url),'utf8'));
   const call=(who,action,payload={})=>db.transaction(async tx=>{await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[actors[who]]);await tx.exec('set local role authenticated');return(await tx.query('select public.review_contact_task($1,$2) as data',[action,{work_item_id:wid,...payload}])).rows[0].data;});
   const due=new Date(Date.now()+3*86400000).toISOString().slice(0,10),payload={source_id:hq,owner_id:actors.worker,due_on:due,note:'Müşteriyle görüş; sonucu ve yapılan işlemi kaydet.'};
   await assert.rejects(call('viewer','read'),{code:'42501'});
@@ -38,5 +39,13 @@ test('review contact: assignment, owner visibility, followup, independent closur
   assert.equal((await call('worker','read')).task.status,'closed');
   const linked=(await db.query('select t.status from app_private.task2_agent_cases c join app_private.task2_org_tasks t on t.id=c.task_id')).rows;assert.equal(linked.length,1);assert.equal(linked[0].status,'closed');
   const untouched=(await db.query('select status,reply_text from public.google_review_work_items')).rows[0];assert.deepEqual(untouched,{status:'published',reply_text:'GOOGLE REPLY MUST STAY'});
+  const second=randomUUID();
+  await db.query("delete from app_private.task2_org_members where unit_id=$1 and user_id=$2",[branch,actors.admin]);
+  await db.query("insert into public.google_review_work_items values($1,'ototr-primary','branch-google-nilufer','reply','published','PRESERVE','{}'::jsonb)",[second]);
+  const pending=await call('admin','create',{...payload,work_item_id:second});assert.equal(pending.task.status,'pending');
+  assert.equal(pending.task.owner_name,null);
+  const branchRead=await call('other','read',{work_item_id:second});assert.equal(branchRead.requested_owner,actors.worker);
+  const accepted=await c('other','accept',{id:pending.task.id,version:pending.task.version,owner_id:branchRead.requested_owner});assert.equal(accepted.owner_name,'Çalışan');
+  assert.equal((await call('worker','read',{work_item_id:second})).task.status,'accepted');
  }finally{await db.close();}
 });
