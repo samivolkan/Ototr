@@ -33,3 +33,12 @@ Private tables with RLS, service-role access only. ERP authenticated JWT + activ
 
 ## Reproduction
 Migration creates schema and ingestion routines. Deployment additionally populated public geography tables from geography.json and scheduled the two jobs; private inventory and credentials never committed. Run node --test tests/market*.test.mjs for unit and mock validation; verify production with authenticated ERP session and network response. 
+
+
+## 18 Aralık 2026 genişleme
+- Yamanlar 167 ayrı şube (54 il, 166 marka dizini koordinatı), Ümran 124 ayrı kayıt (47 il); Google’dan türetilmiş konum kullanılmadı. Bursa listeli arşiv kayıtları güncel markanın ulusal resmi dizini ile görünümde değiştirilir; araştırma adayları korunur.
+- NoterBurada bağımsız rehberinden 81 il/2.383 noterlik ve Bursa 72 adres/telefon, 17 ilçeye eşleşebilir; TNB resmî doğrulaması değildir. Kaynak sayım tarihi ayrı tutulur; koordinatsız kayıtlar haritada kesin nokta olarak çizilmez. Galeri ve diğer saha noktaları kullanıcı tarafından kanıtlı eklenir/kaldırılır.
+- Aylık sekiz kaynak (Pilot, Experix, Yamanlar, Ümran, noter il toplamı, Bursa noter listesi ve iki TÜİK araç parkı serisi); mevcut 18'i 06:00 / 06:10 TRT cron işleri aynı korumalı fonksiyonları çağırır. Aylık özet ve kaynak hata bildirimi ERP kuyruğunda; Google taraması zamanlanmaz.
+- TÜİK devir serisi: Kaynaklar > CSV şablonu; yalnız CEO/GM, 81 farklı il, aynı ay, resmi kaynak URL, tam sayı toplam ve otomobil devirleri. Atomik içe aktarım; eksik/yanlış/eski dönem reddedilir. Resmi veri erişimi henüz yok; veri uydurulmaz. Devir doğrudan satış değildir.
+- Google sekmesi: kaynak satırından canlı arama açılır; kullanıcı adres/telefon kontrolüyle aynı fiziksel şubeyi eşleştirirse puan ve yorum sayısı envanterde yalnız oturumda görünür. Place ID bazında tekrar önlenir; canlı içeriğin kalıcı kopyası veya dışa aktarımı yapılmaz.
+- Bağımsızlar, Otorapor, RS, Oto Seç, diğer marka ve ulusal noter/galeri adres kapsamı tam değildir; dizin şekli ve doğruluğu teyit edilmeden işlenmedi. Ajan, eksik kaynağı açıkça işaretlemelidir. 
