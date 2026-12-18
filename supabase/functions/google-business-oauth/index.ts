@@ -291,6 +291,32 @@ async function mapThree<T, R>(items: T[], request: (item: T) => Promise<R>): Pro
   }));
   return results;
 }
+async function alternativeReviewRead(source: string, account: string, location: string, token: string, signal: AbortSignal) {
+  const resource = `accounts/${account}/locations/${location}`;
+  if (source === 'alpha') {
+    const page = await googlePages(`https://businessprofilereviews.googleapis.com/v1alpha/locations/${location}/reviews?pageSize=50`, 'reviews', token, signal);
+    return { ...page, totalReviewCount: page.totalSize, reviews: page.reviews.map((r: any) => {
+      if (r.name !== `locations/${location}/reviews/${r.reviewId}`) throw new GoogleApiError('Alternatif Google yorum kimliği eşleşmedi.',502,'INVALID_GOOGLE_RESPONSE');
+      return { ...r, name: `${resource}/reviews/${r.reviewId}`, starRating: ['','ONE','TWO','THREE','FOUR','FIVE'][r.starRating] || r.starRating };
+    }) };
+  }
+  const reviews: any[] = [], seen = new Set<string>(); let pageToken = '';
+  do {
+    const page = await googleJson(`https://mybusiness.googleapis.com/v4/accounts/${account}/locations:batchGetReviews`, token, {
+      method: 'POST', signal, headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({locationNames:[resource],pageSize:50,orderBy:'updateTime desc',ignoreRatingOnlyReviews:false,...(pageToken?{pageToken}:{})}),
+    },true);
+    if (!page || (page.locationReviews != null && !Array.isArray(page.locationReviews))) throw new GoogleApiError('Alternatif Google listesi okunamadı.',502,'INVALID_GOOGLE_RESPONSE');
+    for (const item of page.locationReviews || []) {
+      if (item.name !== resource || !item.review?.reviewId || (item.review.name && item.review.name !== `${resource}/reviews/${item.review.reviewId}`)) throw new GoogleApiError('Alternatif Google konumu eşleşmedi.',502,'INVALID_GOOGLE_RESPONSE');
+      reviews.push({...item.review,name:`${resource}/reviews/${item.review.reviewId}`});
+    }
+    pageToken = page.nextPageToken || '';
+    if (typeof pageToken !== 'string' || pageToken.length > 8192 || (pageToken && (seen.has(pageToken) || seen.size >= 500))) throw new GoogleApiError('Alternatif Google sayfalaması tamamlanamadı.',502,'INCOMPLETE_PAGINATION');
+    if(pageToken) seen.add(pageToken);
+  } while(pageToken);
+  return {reviews,pagination_complete:true};
+}
 async function syncReviews(targets: string[], token: string, signal: AbortSignal, sinceByBranch: Record<string, number> = {}, branchConfigs: Record<string, { account_id?: string; store_code?: string; location_id?: string }> = {}) {
   // One request-scoped token; no global token or customer-data cache. Reads only.
   // An advanced connection with account + location IDs is an exact resource
@@ -999,7 +1025,14 @@ Deno.serve(async (req) => {
         const r=await db.from('google_business_connections').select('*').eq('id',connectionId).maybeSingle();
         databaseFailure(r.error);
         if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID')) throw new RequestError('Google bağlantısı yenilenmeli.',409);
-        return syncReviews([branchId],await accessToken(await decrypt(r.data.refresh_token_encrypted)),AbortSignal.timeout(25000));
+        const token=await accessToken(await decrypt(r.data.refresh_token_encrypted)),signal=AbortSignal.timeout(25000);
+        if(body.source==='batch'||body.source==='alpha') {
+          const account=String(body.account_id||'114698852482564472140'),location=branches[branchId].locationId;
+          if(!/^\d{1,32}$/.test(account))throw new RequestError('Geçersiz hesap kimliği.',400);
+          const page=await alternativeReviewRead(body.source,account,location,token,signal);
+          return {branches:[{...page,branch_id:branchId,account_id:account,location_id:location}],errors:[]};
+        }
+        return syncReviews([branchId],token,signal);
       },branchId));
     }
     if(body.action==='automation_tick') {
