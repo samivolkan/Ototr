@@ -16,6 +16,6 @@ export async function hrRequest(action,payload) {
   });
   const result = await res.json();
   if (!res.ok) throw Error(result.error || result.message || 'ERP hesap servisi yanıt vermedi.');
-  if(['create','update','invite','assign_manager'].includes(action)&&['saved','sent','unchanged'].includes(result.state))publishPersonnelChange();
+  if(['create','quick_create','update','invite','assign_manager'].includes(action)&&['saved','sent','unchanged'].includes(result.state))publishPersonnelChange();
   return result;
 }

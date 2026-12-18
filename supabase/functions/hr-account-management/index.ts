@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
+import { provisionQuickAccount } from './quick-account.mjs';
 
 const allowedOrigin = Deno.env.get('HR_ACCOUNT_ORIGIN') ?? 'https://samivolkan.github.io';
 const redirectTo = Deno.env.get('HR_ACCOUNT_REDIRECT') ?? 'https://samivolkan.github.io/Ototr/gm-ik2/access-password.html';
@@ -25,6 +26,10 @@ Deno.serve(async request => {
   if (authError || !data.user) return json({error:'ERP oturumu doğrulanamadı.'},401);
 
   const body = await request.json().catch(()=>null);
+  if (body?.action === 'quick_create') {
+    const result = await provisionQuickAccount({db,actorAuth:data.user.id,payload:body.payload});
+    return json(result.body,result.status);
+  }
   if (body?.action === 'assign_manager') {
     const result = await db.rpc('hr_assign_manager',{actor_auth:data.user.id,assignment:body.payload ?? {}});
     if (result.error) {
@@ -50,7 +55,9 @@ Deno.serve(async request => {
     return json({error:'Şifre 12–64 karakter arasında olmalı.'},400);
   }
   const payload = body.action==='password' ? {id:body.payload.id,version:body.payload.version} : body.payload ?? {};
-  const prepared = await run(body.action,payload);
+  const prepared = body.action==='create'
+    ? await db.rpc('hr_quick_account_operation',{actor_auth:data.user.id,operation:'legacy_create',payload})
+    : await run(body.action,payload);
   if (prepared.error) {
     const code = prepared.error.code;
     const expected = ['42501','22023','40001'].includes(code);

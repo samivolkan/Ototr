@@ -21,3 +21,21 @@ body.account-page { display:block; min-height:100vh; background:#f3f6fa; color:#
 #error { color:#8a2626 }
 @media(max-width:600px) { .account-shell { padding:15px } }
 .person-pending { color:#78450a; background:#fff6e1; font-weight:600 }
+.account-hint { color:#52657a; line-height:1.6; max-width:840px }
+.account-page #instant-choice { display:flex; gap:8px; align-items:start; line-height:1.5; padding:10px; background:#edf7ff; border-radius:8px }
+.account-page #instant-choice[hidden] { display:none }
+.account-page dialog input:not([type=checkbox]),.account-page dialog select { width:100%; min-width:0; box-sizing:border-box }
+.account-page #credentials label { display:grid; gap:5px; margin:12px 0 }
+.account-page button[data-account-action=deactivate] { color:#9a2b2b; border-color:#e7b6b6 }
+.account-page dialog { box-sizing:border-box; max-width:calc(100vw - 24px); max-height:calc(100dvh - 32px); overflow:auto }
+@media(max-width:600px) {
+ .account-table { border:0; overflow:visible }
+ .account-page table,.account-page tbody { display:block }
+ .account-page thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+ .account-page tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 10px; margin:12px 0; padding:12px; background:#fff; border:1px solid #dbe4ef; border-radius:12px }
+ .account-page td { min-width:0; white-space:normal; overflow-wrap:anywhere; padding:8px 0; border:0 }
+ .account-page td::before { display:block; content:attr(data-label); color:#52657a; font-size:12px; margin-bottom:5px }
+ .account-page td:first-child,.account-page td:nth-child(2),.account-page td:last-child { grid-column:1/-1 }
+ .account-page td:first-child { font-weight:650; font-size:17px }
+ .account-page td:last-child button { min-height:44px; max-width:100%; white-space:normal }
+}

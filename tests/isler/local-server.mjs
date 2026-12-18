@@ -6,7 +6,7 @@ import {fixture,sample,actors,installOrg,orgCall} from './fixture.mjs';
 import { seedDemoUnits } from './demo-units.mjs';
 import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 import { seedTaskTestRoster } from './task-user-roster.mjs';
-import {setupHrFixture,hrFixtureRequest} from './hr-directory-fixture.mjs';
+import {setupHrFixture,hrFixtureRequest,hrTestPasswords} from './hr-directory-fixture.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const erpFlow=process.argv.includes('--erp-flow');
 const hrAccounts=process.argv.includes('--hr-accounts');
@@ -68,7 +68,7 @@ const server=http.createServer(async(req,res)=>{
       const chunks=[];for await(const chunk of req)chunks.push(chunk);
       let body={};try{body=JSON.parse(Buffer.concat(chunks).toString()||'{}')}catch{}
       const name=url.pathname.endsWith('/token')?String(body.email||body.refresh_token||'').split('@')[0]:actorFor(actor);
-      if(!actors[name] || (url.pathname.endsWith('/token')&&body.password!=='local-test-only')){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'}));return}
+      if(!actors[name] || (url.pathname.endsWith('/token')&&body.password!==(hrTestPasswords.get(name)||'local-test-only'))){res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'invalid_grant',error_description:'Invalid login credentials'}));return}
       const user={id:actors[name],email:name+'@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{}};
       res.setHeader('Content-Type','application/json');res.end(JSON.stringify(url.pathname.endsWith('/user')?user:{access_token:name,refresh_token:name,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));return;
     }

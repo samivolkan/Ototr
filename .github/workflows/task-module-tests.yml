@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'gm-ik2/**'
       - 'isler/gr8r/**'
       - 'isler/app/**'
       - 'supabase/migrations/**'
@@ -14,6 +15,7 @@ on:
       - '.github/workflows/task-module-tests.yml'
   pull_request:
     paths:
+      - 'gm-ik2/**'
       - 'isler/**'
       - 'supabase/**'
       - 'tests/isler/**'
@@ -39,6 +41,11 @@ jobs:
         run: npm test --prefix tests/isler
       - name: Verify department workflows and directory migration
         run: npm run test:workflow --prefix tests/isler
+      - name: Check central HR account interface
+        run: |
+          node --check gm-ik2/accounts.mjs
+          node --check gm-ik2/hr-account-client.mjs
+          node --check gm-ik2/quick-access.mjs
       - name: Install application dependencies
         run: npm ci --prefix isler/gr8r --ignore-scripts --no-audit --no-fund
       - name: Lint and build task module

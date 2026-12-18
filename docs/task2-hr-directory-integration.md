@@ -2,9 +2,11 @@
 
 18 Aralık 2026. Gerçek TASK çalışma alanındaki çalışan ekleme ve davet işlemleri mevcut ERP hesap yönetimine bağlandı. Ayrı bir kişi veritabanı veya ikinci kullanıcı oluşturma servisi eklenmedi.
 
+Güncelleme: Varsayılan ekleme artık [e-posta onayı beklemeyen ilk şifreli hızlı giriş](hr-quick-access.md) akışıdır. Listede **Pasifleştir / Yeniden etkinleştir** kısa işlemleri bulunur. Aşağıdaki ilk sürüm test kaydı korunur; yeni akışın güncel kabul kaydı ilgili belgede yer alır.
+
 ## Kişi nereden eklenir?
 
-Gerçek [TASK](https://samivolkan.github.io/Ototr/isler/app/) içindeki **Çalışan ekle / Davet et**, ana sayfanın **Çalışan ekle** düğmesi ve organizasyonun çalışan ekleme işlemleri [İK ERP hesap yönetimini](https://samivolkan.github.io/Ototr/gm-ik2/accounts.html) açar. Yetkili kişi ad, giriş e-postası, rol ve şubeyi mevcut merkez formunda kaydeder; davet aynı merkezden ayrıca gönderilir. Bağlantıya tıklamak tek başına davet göndermez. Hesap oluşturma ve e-posta gönderme sonuçları sunucu tarafından doğrulanır.
+Gerçek [TASK](https://samivolkan.github.io/Ototr/isler/app/) içindeki **Çalışan ekle / Davet et**, ana sayfanın **Çalışan ekle** düğmesi ve organizasyonun çalışan ekleme işlemleri [İK ERP hesap yönetimini](https://samivolkan.github.io/Ototr/gm-ik2/accounts.html) açar. Yetkili kişi ad, giriş e-postası, rol/şube ve ilk şifreyle hesabı hemen açar; davet veya e-posta onayı beklenmez. Yalnız personel kaydı seçeneğinde davet aynı merkezden daha sonra gönderilebilir. Hesap oluşturma ve isteğe bağlı e-posta gönderme sonuçları sunucu tarafından doğrulanır.
 
 TASK ekranı açık kalır; taslak korunur. Merkezde **Görev Takip’e dön** bağlantısı bulunur. Dönüş adresi aynı site içindeki TASK girişine sınırlandırılır. TASK’taki eski rol değiştirme, kişiyi kaldırma ve yeniden davet etme işlemleri de merkezdeki ilgili hesaba yönlenir. İsim, hesap rolü, etkinlik veya yeni kullanıcı TASK’ın yerel verisiyle taklit edilemez. Mevcut profil fotoğrafı işlemleri korunur.
 
