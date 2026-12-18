@@ -45,6 +45,7 @@ const roles = {
   OPERATIONS: 'Operasyon',
   INSPECTION_TECHNICIAN: 'Ekspertiz uzmanı',
   RECEPTION_STAFF: 'Karşılama',
+  AUDITOR:'Denetçi',MARKETING:'Pazarlama',SUPPORT_AGENT:'Destek çalışanı',ACADEMY_MANAGER:'Akademi yöneticisi',
 };
 const rights = {
   view: 'Görüntüleme',
@@ -225,17 +226,31 @@ function start() {
     person: null,
     tab: 'staff',
     data: null,
+    lastRead:0,
+    loading:false,
   });
   const panel = S.ui.params?.panel || new URLSearchParams(location.search).get('panel');
   if (panel === 'people') s.view = 'people';
   if (panel === 'operations' && canOperate()) s.view = 'operations';
-  if (!isDemo)
-    loadOrgData().then((data) => {
-      if (s !== current || s.owner !== D().me || S.ui.route !== 'organization') return;
-      s.data = data;
-      render();
-    });
+  if (!isDemo)void refreshOrganization({force:true});
   return s;
+}
+
+export async function refreshOrganization({force=false}={}){
+  if(isDemo)return false;
+  const s=current;
+  if(!s||s.owner!==D().me||S.ui.contextReloading)return false;
+  if(S.ui.route!=='organization'){s.lastRead=0;return false;}
+  if(s.loading||(!force&&(document.hidden||Date.now()-s.lastRead<10000)))return false;
+  s.loading=true;
+  try{
+    const data=await loadOrgData();
+    if(current!==s||s.owner!==D().me||S.ui.route!=='organization'||S.ui.contextReloading)return false;
+    const clearRestricted=data.source!=='hr'&&(s.data?.source==='hr'||s.view==='people');
+    const changed=JSON.stringify(data)!==JSON.stringify(s.data);s.data=data;s.lastRead=Date.now();
+    if(clearRestricted)Object.assign(s,clean,{panel:false,selected:null,view:'chart'});
+    if(changed)render();return true;
+  }finally{s.loading=false;}
 }
 
 function getModel(s) {
@@ -517,7 +532,7 @@ function topbar(m, s) {
     ['list', 'Birim listesi', 'list', m.order.length],
     ...(managers ? [['managers', 'Yöneticiler', 'users', managers]] : []),
   ];
-  const canAdd = mayEdit();
+  const canAdd = mayEdit(),central=!isDemo;
   const selected = m.nodes.get(s.selected);
   const expandLabel = s.expanded ? 'Normal görünüme dön' : 'Geniş görünüm';
   const searchLabel = m.restricted ? 'Birim ara' : 'Birim, çalışan veya pozisyon ara';
@@ -525,13 +540,14 @@ function topbar(m, s) {
     <div class="th-top">
       <h1>Organizasyon</h1>
       <div class="og-actions ${canAdd ? 'th-create' : 'th-links'}">
-        ${!canAdd ? '' : s.view === 'people' ? `<button data-a="invite" class="og-add">${ic('user-round-plus', 16)} Ekle</button>` : `<button class="og-add" data-a="orgAdd" data-id="${esc(m.root.id)}" title="Departman ekle">${ic('plus', 16)} Ekle</button>`}
+        ${central?`<button data-a="invite" class="og-add">${ic('user-round-plus',16)} Çalışan ekle</button>`:!canAdd ? '' : s.view === 'people' ? `<button data-a="invite" class="og-add">${ic('user-round-plus', 16)} Ekle</button>` : `<button class="og-add" data-a="orgAdd" data-id="${esc(m.root.id)}" title="Departman ekle">${ic('plus', 16)} Ekle</button>`}
         <button class="th-menu" data-a="orgMenu" aria-expanded="${!!s.menu}" aria-label="Organizasyon işlemleri" title="Organizasyon işlemleri">${canAdd ? ic('chevron-down', 15) : ic('ellipsis', 17)}</button>
         ${
           s.menu
             ? `<div class="og-context og-views">
           ${canAdd && selected && !['other', 'root'].includes(selected.kind) ? `<button data-a="orgAdd" data-id="${esc(selected.id)}" title="${esc(selected.name)}">${ic('network', 16)} Alt birim ekle</button>` : ''}
           ${canAdd && s.view !== 'people' ? `<button data-a="invite">${ic('user-round-plus', 16)} Çalışan ekle</button>` : ''}
+          ${central?`<button data-a="hrAccounts" data-organization="true">${ic('contact',16)} İK personel ve yöneticiler</button><button data-a="hrAccounts">${ic('shield-check',16)} ERP hesap yönetimi</button>`:''}
           ${!isDemo ? `<button data-a="orgReload">${ic('refresh-cw', 16)} Yenile</button>` : ''}
           ${!isDemo || canAdd ? `<button data-a="branchDispatch">${ic('send', 16)} Şube görevleri</button>` : ''}
           <button data-a="go" data-r="tasks">${ic('list-checks', 16)} Görevlere dön</button>
@@ -569,6 +585,7 @@ function topbar(m, s) {
 
 export function pageOrganization() {
   const s = current?.owner === D().me ? current : start();
+  if(!isDemo)queueMicrotask(()=>void refreshOrganization());
   if (!isDemo && !s.data) return '<div class="og-empty" role="status">Birimler yükleniyor…</div>';
   s.cleanup?.();
   s.cleanup = null;
@@ -693,6 +710,7 @@ function assignPerson(options) {
   });
 }
 export function registerOrganization() {
+  if(!isDemo)setInterval(()=>{if(!document.hidden)void refreshOrganization();},10000);
   registerOps(() => current, update, reveal, getModel);
   registerEmployeeCards({
     avatar,

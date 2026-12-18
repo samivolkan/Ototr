@@ -1,4 +1,5 @@
 import {assertErpClientTransitions} from './erp-task-view.mjs';
+import {assertAccountDirectoryEdits} from './account-directory.mjs';
 import { D, S, me, save } from "../core/store.js";
 import { taskWriter } from "../core/task-permissions.mjs";
 import { isMemberDemo } from "../data/member-demo.js";
@@ -39,7 +40,7 @@ export async function commitTaskWrite(change) {
     before = structuredClone(D());
     change();
     assertLifecycleEdits(before,D());
-    if(!new URLSearchParams(location.search).has('demo'))assertErpClientTransitions(before.tasks,D().tasks);
+    if(!new URLSearchParams(location.search).has('demo')){assertErpClientTransitions(before.tasks,D().tasks);assertAccountDirectoryEdits(before.members,D().members);}
     proof = taskWriteProof(before.tasks, D().tasks);
     render();
     if (localDemo) {

@@ -1,4 +1,5 @@
 import { taskDueTime } from '../core/task-time.js';
+import { hrAccountLink } from '../../../../gm-ik2/task-connection.mjs';
 import { isFlowTask } from '../features/workflow-engine.mjs';
 import { enrichTask } from '../features/agent-registry.js';
 import { visibleNotifications } from '../core/store.js';
@@ -35,6 +36,10 @@ export const A = {},
   KEY = {},
   DBL = {},
   BLUR = {};
+function centralAccountAction(intent='list',id){
+  if(new URLSearchParams(location.search).has('demo'))return false;
+  A.hrAccounts?.({dataset:{intent,id}});return true;
+}
 
 /* ---------- task mutations ---------- */
 export function nextKey(p) {
@@ -305,6 +310,7 @@ A.setPref = el => {
 
 /* ---------- popovers ---------- */
 A.pop = el => {
+  if(el.dataset.pop==='role'&&centralAccountAction('update',el.dataset.id))return;
   const d = el.dataset;
   const p = S.ui.pop;
   if (p && p.type === d.pop && p.id === d.id && p.key === d.key && p.i == (d.i != null ? +d.i : undefined) && p.field === d.field) {
@@ -381,6 +387,7 @@ A.popPick = el => {
     return;
   }
   if (p.type === 'role') {
+    if(centralAccountAction('update',p.id))return;
     const m = mem(p.id);
     mutate(() => {
       m.role = v;
@@ -451,7 +458,7 @@ A.ctxStatus = ctxTo('status');
 A.ctxAssign = ctxTo('assignee');
 A.ctxPrio = ctxTo('priority');
 A.ctxMove = ctxTo('project');
-A.ctxRole = ctxTo('role');
+A.ctxRole = el => {if(!centralAccountAction('update',el.dataset.id))ctxTo('role')(el);};
 
 /* ---------- tasks ---------- */
 A.openTask = el => {
@@ -1592,6 +1599,7 @@ IN.shareQ = el => {
 A.shareAdd = el => {
   const p = proj(el.dataset.id);
   const m = mem(el.dataset.mid);
+  if(!new URLSearchParams(location.search).has('demo')&&m?.status!=='active')return toast('Önce İK merkezindeki etkin giriş hesabını kontrol edin.',{kind:'err'});
   mutate(() => {
     p.members.push(m.id);
   });
@@ -1610,6 +1618,7 @@ A.shareInvite = () => {
   }
   const ex = D().members.find(x => x.email.toLowerCase() === v.toLowerCase() || x.name.toLowerCase() === v.toLowerCase());
   if (ex) {
+    if(!new URLSearchParams(location.search).has('demo')&&ex.status!=='active')return toast('Bu kişinin etkin giriş hesabı yok. Erişimini İK merkezinden kontrol edin.',{kind:'err'});
     if (!p.members.includes(ex.id))
       mutate(() => {
         p.members.push(ex.id);
@@ -1625,6 +1634,7 @@ A.shareInvite = () => {
     toast('Enter a valid email address, like name@company.com', { kind: 'err' });
     return;
   }
+  if(centralAccountAction('create'))return;
   const nm = v
     .split('@')[0]
     .replace(/[._-]+/g, ' ')
@@ -1664,12 +1674,14 @@ IN.shareAccess = el => {
   });
 };
 A.invite = () => {
+  if(centralAccountAction('create'))return;
   S.ui.inviteDraft = '';
   S.ui.errors = {};
   S.ui.pop = null;
   openModal({ type: 'invite' });
 };
 A.submitInvite = () => {
+  if(centralAccountAction('create'))return;
   const raw = $('#inv-emails').value;
   S.ui.inviteDraft = raw;
   const role = $('#inv-role').value;
@@ -1719,8 +1731,9 @@ A.submitInvite = () => {
     toast(`${list.length} invitation${list.length > 1 ? 's' : ''} sent`);
   });
 };
-A.copyInviteLink = () => copy(`https://gr8rstudio.com/join/${D().ws.url}-7f3k2`, 'Invite link copied');
+A.copyInviteLink = () => new URLSearchParams(location.search).has('demo')?copy(`https://gr8rstudio.com/join/${D().ws.url}-7f3k2`, 'Invite link copied'):copy(hrAccountLink(location.href),'İK hesap yönetimi bağlantısı kopyalandı');
 A.resendInvite = el => {
+  if(centralAccountAction('invite',el.dataset.id))return;
   S.ui.pop = null;
   render();
   toast(`Invite resent to ${mem(el.dataset.id).email}`);
@@ -1731,6 +1744,7 @@ A.assignToMember = el => {
   A.newTask({ dataset: { assignee: el.dataset.id } });
 };
 A.removeMember = el => {
+  if(centralAccountAction('update',el.dataset.id))return;
   const m = mem(el.dataset.id);
   S.ui.pop = null;
   const n = allTasks().filter(t => t.assignee === m.id && t.status !== 'done').length;
@@ -2104,6 +2118,7 @@ A.avColor = el => {
   render();
 };
 A.saveProfile = () => {
+  if(centralAccountAction('list',D().me))return;
   const n = $('#pf-name').value.trim();
   if (!n) {
     S.ui.errors.pname2 = 'Adınızı girin';

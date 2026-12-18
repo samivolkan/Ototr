@@ -11,6 +11,7 @@ import { mergeWorkspaceEdits } from './features/workspace-merge.mjs';
 import { taskWriteConfirmed } from './features/task-write-proof.mjs';
 import {useErpTaskStages} from './features/operations-context.mjs';
 import { lockVault } from './features/local-vault.js';
+import {assertAccountDirectoryEdits} from './features/account-directory.mjs';
 
 const cfg = window.OTOTR_SUPABASE_CONFIG;
 const client = isMemberDemo ? null : createClient(cfg.url, cfg.publishableKey);
@@ -22,6 +23,7 @@ let saving = false;
 let dirty = false;
 let lastSnapshot = '';
 let lastSaveError = null;
+let authority=null;
 
 function currentSnapshot() {
   return JSON.stringify({ data: S.data, prefs: S.prefs, views: S.views, collapsed: S.ui.collapsed });
@@ -107,6 +109,7 @@ export async function startWorkspace() {
   useErpTaskStages();
   const [workspace, userResult] = await Promise.all([request('GET'), request('GET', undefined, 'users')]);
   const identity = workspace.identity;
+  authority={id:identity.id,scope:identity.scope,role:identity.role};
   await loadAssigneeBranches(identity.scope);
   const users = Array.isArray(workspace.directory) ? workspace.directory : Array.isArray(userResult) ? userResult : [{ id: identity.id, name: identity.name }];
   const hasWorkspace = Number(workspace.version || 0) > 0 && workspace.data?.tasks && workspace.data?.projects && workspace.data?.members;
@@ -183,6 +186,7 @@ function persist() {
       const snapshot = currentSnapshot();
       if (snapshot === lastSnapshot) { dirty = false; return true; }
       const values = JSON.parse(snapshot);
+      assertAccountDirectoryEdits(JSON.parse(lastSnapshot).data.members,values.data.members);
       const data = { ...values.data, tasks: values.data.tasks.map(task => ({ ...task, desc: sanitizeHtml(task.desc) })),
         _task2: { prefs: values.prefs, views: values.views, collapsed: values.collapsed } };
       let result;
@@ -284,11 +288,15 @@ export async function writeProfilePhoto(id, image, version) {
 
 export const refreshWorkspace=()=>refresh(true);
 async function refresh(force = false) {
-  if (!session || (!force && document.hidden) || saving || dirty) return;
+  if (!session || S.ui.contextReloading || (!force && document.hidden) || saving || dirty) return;
   if(!force&&document.activeElement?.dataset?.blur&&document.activeElement.dataset.in!=='drawerTitleDraft')return;
   const healthWasError=S.ui.workspaceHealth?.state==='error';
   try {
     const result = await request('GET');
+    if(authority&&(result.identity?.id!==authority.id||result.identity?.scope!==authority.scope||result.identity?.role!==authority.role)){
+      S.ui.contextReloading=true;lockVault();
+      const {render}=await import('./shell/render.js');render();location.reload();return;
+    }
     if (Number(result.version) > version && !dirty) {
       const actor = S.data.me;
       if (result.identity?.id !== actor) return;

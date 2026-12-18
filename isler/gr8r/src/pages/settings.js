@@ -301,14 +301,14 @@ export function settingsBody(sec, title) {
     case 'profile': {
       const err = S.ui.errors.pname2;
       return (
-        H('Çalışma alanında diğer üyelere nasıl göründüğünüzü düzenleyin.') +
+        H(new URLSearchParams(location.search).has('demo')?'Çalışma alanında diğer üyelere nasıl göründüğünüzü düzenleyin.':'Ad, hesap ve yetki bilgileri İK merkezinden yönetilir. Profil fotoğrafınızı ve simge renginizi buradan değiştirebilirsiniz.') +
         `<form data-submit="saveProfile" class="col" style="gap:16px;max-width:440px">
       <div class="row" style="gap:14px">${av(d.me, 'xl', false)}<div><div class="label" style="margin-bottom:6px">Profil simgesi rengi</div><div class="swatches">${['#5A67D8', '#C54B78', '#3B82C4', '#23918A', '#C48A1E', '#8662C9'].map(c => `<button type="button" class="sw ${me().c === c ? 'on' : ''}" style="--c:${c};width:22px;height:22px" data-a="avColor" data-v="${c}" aria-label="Renk"></button>`).join('')}</div></div></div>
       <div>${profilePhotoButton(d.me)}</div>
-      <div class="field"><label class="label" for="pf-name">Ad soyad</label><input class="input ${err ? 'is-error' : ''}" id="pf-name" value="${esc(P.name)}">${err ? `<span class="err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
-      <div class="field"><label class="label" for="pf-title">Unvan</label><input class="input" id="pf-title" value="${esc(P.title)}"></div>
+      <div class="field"><label class="label" for="pf-name">Ad soyad</label><input class="input ${err ? 'is-error' : ''}" id="pf-name" value="${esc(P.name)}" ${new URLSearchParams(location.search).has('demo')?'':'readonly'}>${err ? `<span class="err">${ic('circle-alert', 12)}${err}</span>` : ''}</div>
+      <div class="field"><label class="label" for="pf-title">Unvan</label><input class="input" id="pf-title" placeholder="İK’da belirtilmedi" value="${esc(new URLSearchParams(location.search).has('demo')?P.title:me().title==='OTOTR'?'':me().title||'')}" ${new URLSearchParams(location.search).has('demo')?'':'readonly'}></div>
       <div class="field"><label class="label" for="pf-email">E-posta</label><input class="input" id="pf-email" value="${esc(me().email)}" disabled><span class="hint">Giriş e-postanızı değiştirmek için çalışma alanı yöneticisine başvurun.</span></div>
-      <div><button class="btn btn-primary" data-a="saveProfile" id="pf-save">Profili kaydet</button></div></form>`
+      <div><button class="btn btn-primary" data-a="saveProfile" id="pf-save">${new URLSearchParams(location.search).has('demo')?'Profili kaydet':'İK hesap yönetimini aç'}</button></div></form>`
       );
     }
     case 'preferences':

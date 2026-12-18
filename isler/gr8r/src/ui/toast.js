@@ -1,4 +1,5 @@
 import {assertErpClientTransitions} from '../features/erp-task-view.mjs';
+import {assertAccountDirectoryEdits} from '../features/account-directory.mjs';
 /* ---------- toasts ---------- */
 import { $, esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
@@ -39,7 +40,7 @@ export function mutate(fn, label) {
     return false;
   }
   const before = structuredClone(S.data);
-  try{fn();assertLifecycleEdits(before,S.data);if(!new URLSearchParams(location.search).has('demo'))assertErpClientTransitions(before.tasks,S.data.tasks);}catch(error){S.data=before;toast(error.message,{kind:'err'});render();return false;}
+  try{fn();assertLifecycleEdits(before,S.data);if(!new URLSearchParams(location.search).has('demo')){assertErpClientTransitions(before.tasks,S.data.tasks);assertAccountDirectoryEdits(before.members,S.data.members);}}catch(error){S.data=before;toast(error.message,{kind:'err'});render();return false;}
   if (!save()) { S.data = before; render(); return false; }
   render();
   return true;

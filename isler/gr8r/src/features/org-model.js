@@ -101,6 +101,6 @@ export function assignProject(person, actor, member, projects) {
     actor.role === 'Guest'
   )
     return null;
-  const eligible = projects.filter((p) => !p.archived && p.status !== 'complete' && p.members?.includes(member.id));
+  const eligible = projects.filter((p) => !p.archived && p.status !== 'complete' && (p.members?.includes(member.id)||!p.private));
   return eligible.find((p) => person.units.includes(p.team)) || eligible[0] || null;
 }

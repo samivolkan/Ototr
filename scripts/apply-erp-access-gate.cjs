@@ -21,6 +21,10 @@ function walk(dir){for(const item of fs.readdirSync(dir,{withFileTypes:true})){
     if(!html.includes('data-task2-erp-auth'))throw new Error('TASK2 session entry is missing');
     continue;
   }
+  if(file===path.join(root,'isler','alt2','index.html')){
+    if(!html.includes('data-task2-alt2')||!html.includes("connect-src 'none'"))throw new Error('Alt 2 isolated reference entry is missing');
+    continue;
+  }
   if(file===path.join(root,'muhasebe-v2','index.html')){
     if(!html.includes('assets/finance-erp-session.mjs'))throw new Error('Finance session gate is missing');
     continue;
