@@ -43,3 +43,12 @@ test('observation storage is private, unique and distinct from actionable workfl
  const panel=ui.slice(ui.indexOf('function renderSourceObservations'),ui.indexOf("const controls=document.createElement"));
  assert.match(panel,/textContent=row.comment/); assert.doesNotMatch(panel,/innerHTML|publish_reply|prepare_draft/);
 });
+
+test('Google owner UI links require a verified timestamp and the exact branch location',()=>{
+ const ui=readFileSync(new URL('../assets/google-review-management-bridge.js',import.meta.url),'utf8');
+ const code=ui.slice(ui.indexOf('function safeGoogleReplyLink'),ui.indexOf('function renderSourceObservations'));
+ const c=vm.createContext({URL,Date});vm.runInContext(code,c);
+ const r={location_id:'123',reply_access_checked_at:'2026-12-18T21:30:00Z',google_reply_url:'https://www.google.com/local/business/123/customers/reviews/reply?p=observed'};
+ assert.equal(c.safeGoogleReplyLink(r),r.google_reply_url);
+ for(const bad of [{reply_access_checked_at:null},{location_id:'999'},{google_reply_url:r.google_reply_url.replace('www.google.com','evil.invalid')},{google_reply_url:r.google_reply_url+'#fake'},{google_reply_url:'javascript:alert(1)'}])assert.equal(c.safeGoogleReplyLink({...r,...bad}),null);
+});

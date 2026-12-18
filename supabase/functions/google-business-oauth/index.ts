@@ -293,8 +293,9 @@ async function mapThree<T, R>(items: T[], request: (item: T) => Promise<R>): Pro
 }
 async function alternativeReviewRead(source: string, account: string, location: string, token: string, signal: AbortSignal) {
   const resource = `accounts/${account}/locations/${location}`;
-  if (source === 'alpha') {
-    const page = await googlePages(`https://businessprofilereviews.googleapis.com/v1alpha/locations/${location}/reviews?pageSize=50`, 'reviews', token, signal);
+  if (source === 'alpha' || source === 'alpha_search') {
+    const url = source === 'alpha_search' ? `https://businessprofilereviews.googleapis.com/v1alpha/locations:searchReviews?account=accounts/${account}&locationNames=locations/${location}&pageSize=50` : `https://businessprofilereviews.googleapis.com/v1alpha/locations/${location}/reviews?pageSize=50`;
+    const page = await googlePages(url, 'reviews', token, signal);
     return { ...page, totalReviewCount: page.totalSize, reviews: page.reviews.map((r: any) => {
       if (r.name !== `locations/${location}/reviews/${r.reviewId}`) throw new GoogleApiError('Alternatif Google yorum kimliği eşleşmedi.',502,'INVALID_GOOGLE_RESPONSE');
       return { ...r, name: `${resource}/reviews/${r.reviewId}`, starRating: ['','ONE','TWO','THREE','FOUR','FIVE'][r.starRating] || r.starRating };
@@ -1075,7 +1076,7 @@ Deno.serve(async (req) => {
           }catch(error){errors.push({review_id:id,error:error instanceof Error?error.message:'Okunamadı',status:error instanceof GoogleApiError?error.status:502});}});
           return {branches:[{branch_id:branchId,account_id:account,location_id:location,reviews}],errors};
         }
-        if(body.source==='batch'||body.source==='alpha') {
+        if(body.source==='batch'||body.source==='alpha'||body.source==='alpha_search') {
           const account=String(body.account_id||'114698852482564472140'),location=branches[branchId].locationId;
           if(!/^\d{1,32}$/.test(account))throw new RequestError('Geçersiz hesap kimliği.',400);
           const page=await alternativeReviewRead(body.source,account,location,token,signal);
@@ -1422,7 +1423,7 @@ Deno.serve(async (req) => {
       let observations = [];
       if (offset === 0) {
         const observed = await db.from('google_review_source_observations')
-          .select('id,branch_id,reviewer_name,rating,comment,source_url,observed_at,displayed_age,observed_reply,state,last_checked_at,next_check_at,owner_role,last_result')
+          .select('id,branch_id,location_id,reviewer_name,rating,comment,source_url,observed_at,displayed_age,observed_reply,state,last_checked_at,next_check_at,owner_role,last_result,google_reply_url,reply_access_checked_at')
           .eq('connection_id',connectionId).eq('branch_id',branchIdOf(body)).neq('state','api_linked').order('observed_at',{ascending:false}).limit(100);
         databaseFailure(observed.error); observations = observed.data || [];
       }

@@ -24,6 +24,12 @@ test('alpha diagnostic normalizes rating without altering reply',async()=>{
  const f=alternativeFixture([{totalSize:1,reviews:[{name:'locations/456/reviews/a',reviewId:'a',starRating:5,reviewReply:{comment:'preserve'}}]}]);
  const r=await f.read('alpha');assert.equal(r.totalReviewCount,1);assert.equal(r.reviews[0].starRating,'FIVE');assert.equal(r.reviews[0].reviewReply.comment,'preserve');assert.equal(f.calls[0].init.signal.aborted,false);assert.equal(f.calls[0].init.method,undefined);
 });
+test('alpha search is a scoped paginated GET and preserves existing replies',async()=>{
+ const f=alternativeFixture([{nextPageToken:'next',reviews:[{name:'locations/456/reviews/a',reviewId:'a',starRating:5,reviewReply:{comment:'preserve'}}]},{reviews:[{name:'locations/456/reviews/b',reviewId:'b',starRating:4}]}]);
+ const r=await f.read('alpha_search');assert.equal(r.reviews.length,2);assert.equal(r.reviews[0].reviewReply.comment,'preserve');
+ const u=new URL(f.calls[0].url);assert.equal(u.pathname,'/v1alpha/locations:searchReviews');assert.equal(u.searchParams.get('account'),'accounts/123');assert.equal(u.searchParams.get('locationNames'),'locations/456');
+ assert.ok(f.calls.every(c=>!c.init.method));
+});
 const row=(id,extra={})=>({reviewId:id,name:`accounts/123/locations/456/reviews/${id}`,createTime:'2026-12-18T12:00:00Z',...extra});
 function fixture(pages){
  const calls=[];

@@ -560,6 +560,14 @@
     renderSourceObservations(view);
     return result;
   };
+  function safeGoogleReplyLink(row) {
+    if(!row.reply_access_checked_at || !Number.isFinite(Date.parse(row.reply_access_checked_at)))return null;
+    try {
+      const url=new URL(row.google_reply_url);
+      if(url.origin!=='https://www.google.com' || url.username || url.password || url.hash || !/^\/local\/business\/\d+\/customers\/reviews\/reply$/.test(url.pathname) || url.pathname!==`/local/business/${row.location_id}/customers/reviews/reply` || !url.searchParams.get('p'))return null;
+      return url.href;
+    }catch(_){return null;}
+  }
   function renderSourceObservations(view) {
     let panel = document.getElementById('googleSourceObservations');
     const rows = (getAI()?.getSourceObservations?.() || []).filter(row => row.branch_id === currentBranchId());
@@ -568,14 +576,15 @@
     panel.replaceChildren();
     if (panel.hidden) return;
     panel.style.cssText='margin:12px 0;padding:16px;border:1px solid var(--border,#a9b9b3);border-radius:14px;background:var(--card);color:inherit;max-width:100%;overflow-wrap:anywhere';
-    const title=document.createElement('h3'); title.textContent=`Google’da görüldü · API bekleniyor (${rows.length})`;
+    const replyable=rows.filter(row=>safeGoogleReplyLink(row)).length;
+    const title=document.createElement('h3'); title.textContent=replyable ? `Google’dan yanıtlanabilir (${replyable}) · API aktarımı bekleniyor` : `Google’da görüldü · API bekleniyor (${rows.length})`;
     const note=document.createElement('p');
-    note.textContent='Bu yorumlar kaynaklarıyla sisteme alındı. Google’ın işletme/API listesinde henüz doğrulanamadıkları için normal yanıt kuyruğuna eklenmedi. Otomatik gönderim kapalı; mevcut Google yanıtları korunur. Sizden karar beklenmiyor.';
+    note.textContent='Bu yorumlar kaynaklarıyla sisteme alındı. Google’ın işletme/API listesinde henüz doğrulanamadıkları için normal yanıt kuyruğuna eklenmedi. API üzerinden otomatik gönderim kapalı. Doğrulanan bağlantı, ilgili yorumun Google yanıt ekranını açar. Açılan ekranda mevcut yanıt varsa değiştirmeyin. Sizden karar beklenmiyor.';
     panel.append(title,note);
     for (const row of rows) {
       const details=document.createElement('details'); details.style.cssText='padding:10px 0;border-top:1px solid var(--border,#a9b9b3)';
       const summary=document.createElement('summary'); summary.style.cursor='pointer';
-      summary.textContent=`${row.reviewer_name} · ${row.rating} ★ · ${row.state==='technical_review'?'Teknik incelemede':'Google API bekleniyor'}`;
+      summary.textContent=`${row.reviewer_name} · ${row.rating} ★ · ${safeGoogleReplyLink(row)?'Google yanıt ekranı hazır':row.state==='technical_review'?'Teknik incelemede':'Google API bekleniyor'}`;
       const comment=document.createElement('p'); comment.textContent=row.comment || 'Yorum metni paylaşılmamış.';
       const evidence=document.createElement('p');
       evidence.textContent=`Kaynak kontrolü: ${new Date(row.observed_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · Google’da görünen tarih: ${row.displayed_age}. Kesin yorum tarihi API’den bekleniyor.`;
@@ -584,7 +593,14 @@
       const reply=document.createElement('p'); reply.textContent=row.observed_reply ? `Kaynakta mevcut yanıt: ${row.observed_reply}` : 'Son kaynak kontrolünde işletme yanıtı görülmedi. Gönderim yapılmadı.';
       const link=document.createElement('a'); link.textContent='Google kaynak kaydını aç ↗'; link.target='_blank'; link.rel='noopener noreferrer';
       try { const url=new URL(row.source_url); if(url.protocol==='https:' && ['www.google.com','maps.google.com'].includes(url.hostname)) link.href=url.href; } catch (_) {}
-      details.append(summary,comment,evidence,reply,status,next,link); panel.append(details);
+      details.append(summary,comment,evidence,reply,status,next,link);
+      const replyUrl=safeGoogleReplyLink(row);
+      if(replyUrl){
+        const access=document.createElement('p'); access.textContent=`Google yanıt ekranı ${new Date(row.reply_access_checked_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} tarihinde doğru yorum ve boş yanıt alanıyla doğrulandı. Formun açılması yayınlandığı anlamına gelmez.`;
+        const action=document.createElement('a');action.className='btn';action.textContent='Google’da yanıt ekranını aç ↗';action.href=replyUrl;action.target='_blank';action.rel='noopener noreferrer';
+        details.append(access,action);
+      }
+      panel.append(details);
     }
   }
   const controls=document.createElement('div');controls.className='pacts';
