@@ -36,22 +36,26 @@ Deno.serve(createHandler({
  },
  snapshot:async()=>{const {data,error}=await db.from('market_intelligence_snapshots').select('payload').eq('province','Bursa').maybeSingle();if(error)throw Error('snapshot');return data?.payload||null},
  nationalData:async()=>{
-  const [metrics,branches,runs,alerts,points,assessments,archive,geoDistricts]=await Promise.all([
-   rows('market_intelligence_metrics','province_code,vehicle_count,car_count,park_period,transfer_count,car_transfers,transfer_period,park_source,transfer_source,updated_at',100),
+  const [metrics,branches,runs,alerts,points,assessments,archive,geoDistricts,referencePoints]=await Promise.all([
+   rows('market_intelligence_metrics','province_code,vehicle_count,car_count,park_period,transfer_count,car_transfers,transfer_period,park_source,transfer_source,notary_count,notary_source,notary_source_date,updated_at',100),
    rows('market_intelligence_branches','source_id,source_key,brand,branch,province_code,district_code,district_match,address,phone,source_url,lat,lon,coordinate_source,presence,first_seen,last_seen,last_changed,missing_runs',20000,q=>q.order('source_id')),
    rows('market_intelligence_source_runs','source_key,source_url,period,state,row_count,finished_at,note',500,q=>q.order('period',{ascending:false}).order('source_key')),
    rows('market_intelligence_alerts','id,event_type,source_key,province_code,district_code,title,detail,recipients,created_at,status',500,q=>q.order('created_at',{ascending:false}).order('id',{ascending:false})),
    rows('market_intelligence_points','id,province_code,district_code,kind,label,address,lat,lon,source_url,source_note,created_at',1000,q=>q.eq('active',true).order('id')),
    rows('market_intelligence_assessments','id,province_code,district_code,assessment,created_at',200,q=>q.order('created_at',{ascending:false}).order('id')),
    db.from('market_intelligence_snapshots').select('payload').eq('province','Bursa').maybeSingle(),
-   rows('market_geo_districts','code,province,name',1000)
+   rows('market_geo_districts','code,province,name',1000),
+   rows('market_intelligence_reference_points','source_id,source_key,province_code,district_code,kind,label,address,phone,lat,lon,source_url,source_note,source_date',5000,q=>q.eq('active',true).order('source_id'))
   ]);
   if(archive.error)throw Error('archive');
   const districtMap=new Map(geoDistricts.filter(d=>d.province===16).map(d=>[d.name,d.code]));
   // Complete official Pilot source is the national display's canonical Pilot set; pilot history remains in Bursa legacy archive.
-  const replaces=new Set(branches.filter(b=>b.province_code===16&&b.presence==='listed').map(b=>b.source_key==='pilot'?'pilot garage':b.source_key==='umran'?'ümran':b.source_key==='experix'?'experix':''));
+  const replaces=new Set(branches.filter(b=>b.province_code===16&&b.presence==='listed').map(b=>b.source_key==='pilot'?'pilot garage':b.source_key==='umran'?'ümran':b.source_key==='experix'?'experix':b.source_key==='yamanlar'?'yamanlar':''));
   const records=sanitizeArchive(archive.data?.payload).filter(r=>!(r.status==='Kaynakta listeli'&&[...replaces].filter(Boolean).some(b=>r.brand.toLocaleLowerCase('tr').includes(b)))).map(r=>({source_id:'archive:'+r.id,source_key:'bursa_archive',brand:r.brand,branch:r.branch,province_code:16,district_code:districtMap.get(r.district)||null,district_match:districtMap.has(r.district)?'archive':'unknown',address:r.address,phone:r.phone,source_url:r.source,lat:r.lat,lon:r.lon,coordinate_source:r.coordinateSource,presence:r.kind==='OtoTR'?'own':r.status==='Kaynakta listeli'||r.status==='Saha doğrulandı'?'listed':'candidate',archive_status:r.status,google_place_id:r.googlePlaceId,first_seen:r.sourceDate,last_seen:r.sourceDate}));
-  return {metrics,branches:[...records,...branches],runs,alerts,points,assessments,coverage:{bursa_archive_records:sanitizeArchive(archive.data?.payload).length,branch_limit_reached:branches.length>=20000}};
+  return {metrics,branches:[...records,...branches],runs,alerts,points,referencePoints,assessments,coverage:{bursa_archive_records:sanitizeArchive(archive.data?.payload).length,branch_limit_reached:branches.length>=20000}};
+ },
+ importTransfers:async(items:any,period:string,sourceUrl:string)=>{
+  const {data,error}=await db.rpc('market_import_transfers',{items,ref_period:period,source_url:sourceUrl});if(error)throw Error('transfer import');return data;
  },
  geoLookup:lookup,
  saveAssessment:async(uid:string,p:number,d:number|null,assessment:any,geo:any)=>{
@@ -62,3 +66,4 @@ Deno.serve(createHandler({
  deactivatePoint:async(id:string)=>{const {error}=await db.from('market_intelligence_points').update({active:false}).eq('id',id);if(error)throw Error('point')},
  consume:async(uid:string)=>{const {data,error}=await db.rpc('market_intelligence_consume', {actor_uid:uid});if(error)throw Error('quota');return data===true}
 }));
+
