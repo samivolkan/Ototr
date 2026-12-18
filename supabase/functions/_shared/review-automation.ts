@@ -17,6 +17,20 @@ export async function automationStatus(db: any, branchId = AUTOMATION_BRANCH) {
   if (state.error || runs.error || ai.error) throw Object.assign(new Error('Servis durumu okunamadı.'),{status:503});
   return {automation:state.data,runs:runs.data||[],ai:ai.data?.[0]||null,checked_at:new Date().toISOString()};
 }
+// Operational diagnostics: authenticate the scheduler, read Google, never claim,
+// draft, publish, or alter the queue. Only aggregate data leaves this endpoint.
+export async function probeAutomation(db: any, token: string, read: () => Promise<any>, branchId = AUTOMATION_BRANCH) {
+  await verifyWorker(db, token, false, branchId);
+  const data = await read();
+  return { checked_at: new Date().toISOString(), branches: (data.branches || []).map((b: any) => ({
+    branch_id: b.branch_id, account_id: b.account_id, location_id: b.location_id,
+    maps_uri: b.location?.metadata?.mapsUri || null,
+    received: b.reviews?.length || 0, reported: b.totalReviewCount,
+    pagination_complete: b.pagination_complete, count_matches: b.review_count_matches,
+    unanswered: (b.reviews || []).filter((r: any) => !String(r.reviewReply?.comment || '').trim()).length,
+    newest_created_at: (b.reviews || []).map((r: any) => r.createTime).filter(Boolean).sort().at(-1) || null,
+  })), errors: data.errors || [] };
+}
 const googleStars: Record<string, number> = { ONE:1, TWO:2, THREE:3, FOUR:4, FIVE:5 };
 export function matchesReviewSnapshot(review: any, snapshot: any) {
   return Boolean(review && snapshot) && String(review.comment || '').slice(0, 6000) === snapshot.comment &&

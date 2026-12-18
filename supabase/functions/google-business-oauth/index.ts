@@ -6,7 +6,7 @@ import { reviewAiModel } from '../_shared/review-ai-model.ts';
 import { handleReviewManagement, loadReviewAccess, assertReviewLifecycle } from '../_shared/review-management.ts';
 import { verifyAiGeneration, recordAiOutcome, AiTelemetryError } from '../_shared/google-review-ai-telemetry.ts';
 
-import { runAutomation, automationStatus, matchesReviewSnapshot } from '../_shared/review-automation.ts';
+import { runAutomation, automationStatus, matchesReviewSnapshot, probeAutomation } from '../_shared/review-automation.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -291,6 +291,32 @@ async function mapThree<T, R>(items: T[], request: (item: T) => Promise<R>): Pro
   }));
   return results;
 }
+async function alternativeReviewRead(source: string, account: string, location: string, token: string, signal: AbortSignal) {
+  const resource = `accounts/${account}/locations/${location}`;
+  if (source === 'alpha') {
+    const page = await googlePages(`https://businessprofilereviews.googleapis.com/v1alpha/locations/${location}/reviews?pageSize=50`, 'reviews', token, signal);
+    return { ...page, totalReviewCount: page.totalSize, reviews: page.reviews.map((r: any) => {
+      if (r.name !== `locations/${location}/reviews/${r.reviewId}`) throw new GoogleApiError('Alternatif Google yorum kimliği eşleşmedi.',502,'INVALID_GOOGLE_RESPONSE');
+      return { ...r, name: `${resource}/reviews/${r.reviewId}`, starRating: ['','ONE','TWO','THREE','FOUR','FIVE'][r.starRating] || r.starRating };
+    }) };
+  }
+  const reviews: any[] = [], seen = new Set<string>(); let pageToken = '';
+  do {
+    const page = await googleJson(`https://mybusiness.googleapis.com/v4/accounts/${account}/locations:batchGetReviews`, token, {
+      method: 'POST', signal, headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({locationNames:[resource],pageSize:50,orderBy:'updateTime desc',ignoreRatingOnlyReviews:false,...(pageToken?{pageToken}:{})}),
+    },true);
+    if (!page || (page.locationReviews != null && !Array.isArray(page.locationReviews))) throw new GoogleApiError('Alternatif Google listesi okunamadı.',502,'INVALID_GOOGLE_RESPONSE');
+    for (const item of page.locationReviews || []) {
+      if (item.name !== resource || !item.review?.reviewId || (item.review.name && item.review.name !== `${resource}/reviews/${item.review.reviewId}`)) throw new GoogleApiError('Alternatif Google konumu eşleşmedi.',502,'INVALID_GOOGLE_RESPONSE');
+      reviews.push({...item.review,name:`${resource}/reviews/${item.review.reviewId}`});
+    }
+    pageToken = page.nextPageToken || '';
+    if (typeof pageToken !== 'string' || pageToken.length > 8192 || (pageToken && (seen.has(pageToken) || seen.size >= 500))) throw new GoogleApiError('Alternatif Google sayfalaması tamamlanamadı.',502,'INCOMPLETE_PAGINATION');
+    if(pageToken) seen.add(pageToken);
+  } while(pageToken);
+  return {reviews,pagination_complete:true};
+}
 async function syncReviews(targets: string[], token: string, signal: AbortSignal, sinceByBranch: Record<string, number> = {}, branchConfigs: Record<string, { account_id?: string; store_code?: string; location_id?: string }> = {}) {
   // One request-scoped token; no global token or customer-data cache. Reads only.
   // An advanced connection with account + location IDs is an exact resource
@@ -362,7 +388,19 @@ async function syncReviews(targets: string[], token: string, signal: AbortSignal
       const account_id = selected.accountName.slice('accounts/'.length), location_id = selected.name.slice('locations/'.length);
       const base = `https://mybusiness.googleapis.com/v4/accounts/${account_id}/locations/${location_id}/reviews`;
       const since = Number(sinceByBranch[branch_id] || 0);
-      const page = await googlePages(`${base}?pageSize=50&orderBy=updateTime%20desc`, 'reviews', token, signal, since);
+      let page = await googlePages(`${base}?pageSize=50&orderBy=updateTime%20desc`, 'reviews', token, signal, since);
+      // Google documents inconsistent pagination. One bounded independent order
+      // can recover missing IDs; never infer completeness from nextPageToken alone.
+      if (!since && Number.isSafeInteger(page.totalReviewCount) && new Set(page.reviews.map((r: any) => r.reviewId || r.name)).size !== page.totalReviewCount) {
+        const retry = await googlePages(`${base}?pageSize=50&orderBy=rating%20desc`, 'reviews', token, signal);
+        const combined = new Map<string, any>();
+        for (const review of [...page.reviews, ...retry.reviews]) {
+          const id = review.reviewId || review.name;
+          const old = combined.get(id);
+          if (!old || reviewUpdateEpoch(review) >= reviewUpdateEpoch(old)) combined.set(id, review);
+        }
+        page = { ...retry, reviews: [...combined.values()] };
+      }
       const candidateReviews = since > 0 ? page.reviews.filter((review: any) => reviewUpdateEpoch(review) > since) : page.reviews;
       const unique = new Map<string, any>();
       for (const review of candidateReviews) {
@@ -374,6 +412,7 @@ async function syncReviews(targets: string[], token: string, signal: AbortSignal
       }
       const reviews = [...unique.values()];
       const totalReviewCount = Number.isSafeInteger(page.totalReviewCount) && page.totalReviewCount >= 0 ? page.totalReviewCount : null;
+      if (!since && totalReviewCount !== null && totalReviewCount !== reviews.length) throw new GoogleApiError(`Google ${totalReviewCount} yorum bildiriyor, ancak ${reviews.length} kayıt doğrulanabildi. Alternatif okuma da eksik kaldı; önceki liste korundu ve otomatik yayın durduruldu.`, 502, 'INCOMPLETE_REVIEW_SET');
       const { accountName: _, ...location } = selected;
       const pagination_complete = page.pagination_complete !== false;
       return { branch: { branch_id, account_id, location_id, location, reviews, averageRating: page.averageRating ?? null, totalReviewCount, pagination_complete, incremental: since > 0, since, review_count_matches: totalReviewCount === null || !pagination_complete ? null : totalReviewCount === reviews.length } };
@@ -889,9 +928,9 @@ async function publishWork(db: any, user: any, body: any, token: string) {
       // list contains this exact review with an approved existing reply. In
       // that case the reply is already on Google; preserve it and close the
       // local uncertainty without attempting another publish.
-      if (directNotFound && currentReply.trim() && String(live.reviewReply?.reviewReplyState || '') === 'APPROVED') {
+      if (replySnapshot.verification_diagnostics?.direct_get === '404' && currentReply.trim() && acceptableExistingReply(currentReply, live)) {
         return { item: await finishPublication(db, item, attemptId, {
-          status: 'reply_preserved',
+          status: 'reply_preserved', attempt_id: null, published_at: null,
           review_snapshot: { ...replySnapshot, google_reply_accepted: true, existing_reply_accepted: true, current_reply: currentReply, verification_source: 'reviews.list', verification_at: new Date().toISOString() },
           last_error: null,
         }) };
@@ -899,7 +938,7 @@ async function publishWork(db: any, user: any, body: any, token: string) {
       if (!sameGoogleReply(currentReply, item.expected_reply)) {
         if (currentReply.trim() && acceptableExistingReply(currentReply, live)) {
           return { item: await finishPublication(db, item, attemptId, {
-            status: 'reply_preserved',
+            status: 'reply_preserved', attempt_id: null, published_at: null,
             review_snapshot: { ...replySnapshot, google_reply_accepted: true, existing_reply_accepted: true, current_reply: currentReply },
             last_error: null,
           }) };
@@ -979,6 +1018,23 @@ Deno.serve(async (req) => {
     if (req.method !== 'POST') return json({ error: 'Desteklenmeyen yöntem.' }, 405);
     const body = await req.json();
     const db = admin();
+    if(body.action==='automation_probe') {
+      const branchId=String(body.branch_id||managementBranchId);
+      if(branchId!==managementBranchId) throw new RequestError('Tanılama şubesi geçersiz.',400);
+      return json(await probeAutomation(db,req.headers.get('x-ototr-worker-token')||'',async()=>{
+        const r=await db.from('google_business_connections').select('*').eq('id',connectionId).maybeSingle();
+        databaseFailure(r.error);
+        if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID')) throw new RequestError('Google bağlantısı yenilenmeli.',409);
+        const token=await accessToken(await decrypt(r.data.refresh_token_encrypted)),signal=AbortSignal.timeout(25000);
+        if(body.source==='batch'||body.source==='alpha') {
+          const account=String(body.account_id||'114698852482564472140'),location=branches[branchId].locationId;
+          if(!/^\d{1,32}$/.test(account))throw new RequestError('Geçersiz hesap kimliği.',400);
+          const page=await alternativeReviewRead(body.source,account,location,token,signal);
+          return {branches:[{...page,branch_id:branchId,account_id:account,location_id:location}],errors:[]};
+        }
+        return syncReviews([branchId],token,signal);
+      },branchId));
+    }
     if(body.action==='automation_tick') {
       const automationBranch=String(body.branch_id||managementBranchId);
       if(!managedBranchId(automationBranch)) throw new RequestError('Geçersiz otomasyon şubesi.',400);

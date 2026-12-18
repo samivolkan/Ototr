@@ -3528,7 +3528,7 @@ function googleApplyLiveBranch(branch,payload){
   if(!liveReviews.length&&!previousRows.length&&!incremental&&total>0) throw new Error('Google yorum yanıtı boş döndü; önceki veriler korunuyor.');
   const complete=payload.pagination_complete===true&&mergedReviews.length===total;
   const listWasComplete=branch.reviewListComplete===true;
-  const listComplete=incremental?(listWasComplete||complete):complete;
+  const listComplete=incremental?((listWasComplete||complete)&&mergedReviews.length===total):complete;
   const negative=mergedReviews.filter(review=>['negative','critical'].includes(review.riskLevel)).length;
   const critical=mergedReviews.filter(review=>review.riskLevel==='critical'||review.legalRisk==='Yüksek').length;
   const retained=googleReputationData.reviews.filter(review=>review.branchId!==branch.id);
@@ -3560,7 +3560,7 @@ async function syncLiveGoogleReviews(branchId='',options={}){
     if(!targets.length) throw new Error('Aktif ve canlı Google şubesi bulunamadı. Şube bağlantı ayarlarını kontrol edin.');
     let payload;
     try {
-      payload=await api.googleBusinessRequest('sync_reviews',{branch_ids:targets.map(branch=>branch.id),since_by_branch:Object.fromEntries(targets.filter(branch=>Number(branch.lastSyncEpoch)>0).map(branch=>[branch.id,Number(branch.lastSyncEpoch)])),branch_configs:Object.fromEntries(targets.map(branch=>[branch.id,{account_id:branch.googleBusinessGroupId||'',store_code:branch.storeCode||'',location_id:branch.googleBusinessLocationId||''}]))});
+      payload=await api.googleBusinessRequest('sync_reviews',{branch_ids:targets.map(branch=>branch.id),since_by_branch:Object.fromEntries(targets.filter(branch=>!options.forceFull&&branch.reviewListComplete===true&&Number(branch.lastSyncEpoch)>0).map(branch=>[branch.id,Number(branch.lastSyncEpoch)])),branch_configs:Object.fromEntries(targets.map(branch=>[branch.id,{account_id:branch.googleBusinessGroupId||'',store_code:branch.storeCode||'',location_id:branch.googleBusinessLocationId||''}]))});
     } catch(error) {
       // Only an explicit unsupported action permits the old read path during rollout.
       if(error.status===400&&(error.code==='UNSUPPORTED_ACTION'||error.message==='Geçersiz işlem.')) payload=await googleLegacyReviewBatch(targets);
@@ -4032,7 +4032,7 @@ window.OTOTRGoogleReputation={
   render:refreshGoogleReputationPage,
   setDemoMode:googleSetDemoMode,
   isDemoMode(){ return googleReputationState.demoMode===true; },
-  getRefreshState(){ return {busy:googleReputationState.loading,connected:googleReputationState.connected===true,lastSuccessAt:googleReputationState.lastAllSyncAt||Math.max(0,...googleBranches().map(branch=>Number(branch.lastSyncEpoch)||0))}; },
+  getRefreshState(){ return {busy:googleReputationState.loading,connected:googleReputationState.connected===true,error:googleReputationState.error||'',lastSuccessAt:googleReputationState.lastAllSyncAt||Math.max(0,...googleBranches().map(branch=>Number(branch.lastSyncEpoch)||0))}; },
   setError(message){ googleReputationState.error=String(message||''); refreshGoogleReputationPage(); },
   getReviewById:getGoogleReviewById,
   getBranchById:getGoogleBranchById,

@@ -24,6 +24,16 @@ test('AI delegation requires a live lease',async()=>{
  const f=fixture();await assert.rejects(context.verifyWorker(f.db,token,true));
  f.state.lease_id='lease';f.state.lease_until=new Date(Date.now()+60000).toISOString();await context.verifyWorker(f.db,token,true);
 });
+test('read-only worker probe authenticates before Google access and never writes',async()=>{
+ const f=fixture();let reads=0;
+ const read=async()=>{reads++;return {branches:[{branch_id:'branch-google-nilufer',totalReviewCount:2,pagination_complete:true,review_count_matches:true,reviews:[{reviewId:'private-id',comment:'private text',createTime:'2026-12-18T10:00:00Z'},{createTime:'2026-12-17T10:00:00Z',reviewReply:{comment:'existing reply'}}]}]}};
+ await assert.rejects(context.probeAutomation(f.db,'',read));assert.equal(reads,0);
+ const result=await context.probeAutomation(f.db,token,read);
+ assert.equal(result.branches[0].received,2);assert.equal(result.branches[0].unanswered,1);
+ assert.equal(result.branches[0].newest_created_at,'2026-12-18T10:00:00Z');
+ assert.equal(f.writes.length,0);assert.equal(f.published.length,0);
+ assert.doesNotMatch(JSON.stringify(result),/private-id|private text|existing reply/);
+});
 test('closed-browser worker prepares unanswered only and publishes only eligible safe output',async()=>{
  const f=fixture();const r=await context.runAutomation(f.db,token,f.deps);
  assert.deepEqual(f.prepared,['safe','risk']);assert.deepEqual(f.published,['safe']);assert.equal(r.status,'succeeded');assert.equal(r.published,1);

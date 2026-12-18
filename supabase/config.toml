@@ -1,0 +1,5 @@
+[functions.google-business-oauth]
+# Handler authenticates ERP users with auth.getUser and scheduled workers
+# with verifyWorker (hashed secret + enabled branch + lease). OAuth callbacks
+# validate signed state. Platform JWT-only auth rejects those worker requests.
+verify_jwt = false
