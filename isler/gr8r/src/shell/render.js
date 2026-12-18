@@ -180,6 +180,7 @@ export function render() {
   finally{rendering=false;if(renderAgain){renderAgain=false;queueMicrotask(render);}}
 }
 function renderWorkspace() {
+  if(S.ui.contextReloading){$('#app').textContent='ERP erişiminiz güncellendi. Görev alanı yenileniyor…';$('#layer').replaceChildren();return;}
   refreshCalendarDay();
   applyMobileMode();
   applyPrefs();

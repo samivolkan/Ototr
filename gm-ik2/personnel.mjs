@@ -1,4 +1,6 @@
-import { hrRequest, roles } from './hr-account-client.mjs';
+import { hrRequest, roleLabel } from './hr-account-client.mjs?v=task-directory-20261218-1';
+import {mountTaskReturn} from './task-connection.mjs?v=task-directory-20261218-1';
+mountTaskReturn();
 const byId=id=>document.getElementById(id);
 const permissionLabels={manage:'Yönetim',dispatch:'İş yönlendirme',view:'Görüntüleme'};
 let snapshot, selection, saving=false;
@@ -28,7 +30,7 @@ function openAssignment(kind,subject) {
   byId('manager-subject').textContent=subject.name;
   byId('manager-error').textContent=candidates.length?'':'Seçilebilir etkin hesap bulunamadı.';
   choice.replaceChildren(new Option('Yönetici seçin',''),...candidates.map(p=>
-    new Option(p.name+' · '+(roles[p.role]||p.role)+(p.branch?' · '+p.branch:''),p.id)));
+    new Option(p.name+' · '+(roleLabel(p.role))+(p.branch?' · '+p.branch:''),p.id)));
   choice.value=candidates.some(p=>p.id===subject.manager_id)?subject.manager_id:'';
   managerSave.disabled=!candidates.length;
   dialog.showModal();
@@ -78,11 +80,11 @@ function render() {
     if(filter==='pending'&&person.manager_status!=='pending') return false;
     if(filter==='unplaced'&&(person.branch||person.center)) return false;
     if(filter==='no-unit'&&person.units.length) return false;
-    return [person.name,roles[person.role]||person.role,placement(person),...person.units.flatMap(unit=>unit.path)]
+    return [person.name,roleLabel(person.role),placement(person),...person.units.flatMap(unit=>unit.path)]
       .some(value=>value.toLocaleLowerCase('tr-TR').includes(search));
   });
   byId('people').replaceChildren(...filtered.map(person=>{
-    const row=tableRow([person.name,roles[person.role]||person.role,placement(person),'',
+    const row=tableRow([person.name,roleLabel(person.role),placement(person),'',
       person.manager_status==='root'?'Merkez kökü':person.manager_name||'Atama bekliyor',
       person.branch_manager||(person.branch?'Atama bekliyor':'—')]);
     const units=row.cells[3];

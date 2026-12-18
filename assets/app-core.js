@@ -1501,6 +1501,7 @@ const pageNavGroups = [
         "Güncel Task",
         "list-checks"
       ],
+      ["task-alt2", "Alt 2", "copy"],
       ["kisa-film", "Kısa Film Stüdyosu", "film"],
       ["github-deneme", "GitHub Deneme", "flask-conical"],
       [
@@ -2879,6 +2880,10 @@ function renderNav(){
     }
     if(b.dataset.navRoute==='isler-v24'){
       window.location.assign('isler/app/#home');
+      return;
+    }
+    if(b.dataset.navRoute==='task-alt2'){
+      window.location.assign('isler/alt2/?demo=task#projects');
       return;
     }
     if(b.dataset.navRoute==='saha-satis'){

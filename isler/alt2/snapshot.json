@@ -1,0 +1,102 @@
+{
+  "name": "Alt 2",
+  "sourceCommit": "feffb11e2040503b754164138f8d9a53d82557dd",
+  "requestedUrl": "https://samivolkan.github.io/Ototr/isler/app/?demo=task&v=fa54b29#projects",
+  "verifiedPublishedBundle": "index-VCeMV535.js",
+  "sourcePath": "isler/app/",
+  "mode": "isolated-demo",
+  "entry": "./?demo=task#projects",
+  "storagePrefix": "ototr.alt2.feffb11.",
+  "assets": {
+    "assets/agent-intake-DU0FHXBQ.js": {
+      "sourceSha256": "8d8931a41703a0023197c71e0129d516b0e755fafa683b449c2a1f90bd3bd9d3",
+      "sha256": "8d8931a41703a0023197c71e0129d516b0e755fafa683b449c2a1f90bd3bd9d3",
+      "adapted": false
+    },
+    "assets/icons-CMEbCtB7.js": {
+      "sourceSha256": "55642039c7b057273cfe80e248d7e31a8d24719920680c85e7543ac58b22d50b",
+      "sha256": "3113cbd3ad3bee64a4d6f8a0e524a41aefcf07d2620a65b1b1d5d7551f1546e0",
+      "adapted": true
+    },
+    "assets/index-CLWAfxbP.css": {
+      "sourceSha256": "104ea725275c18fbd455a74f07cf0429bd426f1524863550702d12b8d5353b0c",
+      "sha256": "104ea725275c18fbd455a74f07cf0429bd426f1524863550702d12b8d5353b0c",
+      "adapted": false
+    },
+    "assets/index-VCeMV535.js": {
+      "sourceSha256": "08354bb52faa1ee83f04677565f08910a826e8525584512794fca9f1f451c663",
+      "sha256": "321cee8642d6930aa1872baacc1cdaa4d788acde667cca80e35d1900d9097fa4",
+      "adapted": true
+    },
+    "assets/org-routing-kZzpedX0.js": {
+      "sourceSha256": "ab2f9e3eea5e3062fb78e279812e7e72aec9e1532abb83fed87693315777ca1b",
+      "sha256": "ab2f9e3eea5e3062fb78e279812e7e72aec9e1532abb83fed87693315777ca1b",
+      "adapted": false
+    },
+    "assets/org-routing-r8HZfNlo.css": {
+      "sourceSha256": "6802de672fb5e41bb4816aa07a0f120b40a79a95e519f973fa946a22d9b16f4c",
+      "sha256": "6802de672fb5e41bb4816aa07a0f120b40a79a95e519f973fa946a22d9b16f4c",
+      "adapted": false
+    },
+    "demo-task.webmanifest": {
+      "sourceSha256": "dd96fc6679f863e9fed72379058e46dcb2a1fe86a35c8faf84a04821a64de0cd",
+      "sha256": "7885e63b9e95e15949d4db002da9a716d3db3be3a55ddae3d8a398e70e88f1e0",
+      "adapted": true
+    },
+    "favicon.svg": {
+      "sourceSha256": "851f55e7fc03e91028197ba3e3b08f86c8d8ad4bc9fcfcd855b6f4f187df60ab",
+      "sha256": "851f55e7fc03e91028197ba3e3b08f86c8d8ad4bc9fcfcd855b6f4f187df60ab",
+      "adapted": false
+    },
+    "icon-192.png": {
+      "sourceSha256": "6c157cabfbefb8c542449d087ba5a176e395ab5549a9f24654616f11c147d0a3",
+      "sha256": "6c157cabfbefb8c542449d087ba5a176e395ab5549a9f24654616f11c147d0a3",
+      "adapted": false
+    },
+    "icon-512.png": {
+      "sourceSha256": "7b4e7784f56c2c2358f15bb5db77753bd80833fae6b70128c57e7a952853f873",
+      "sha256": "7b4e7784f56c2c2358f15bb5db77753bd80833fae6b70128c57e7a952853f873",
+      "adapted": false
+    },
+    "index.html": {
+      "sourceSha256": "d698306be0a2aafd41a8bef835ddae7e17cd48e8b3c4a40c7fee89524807747b",
+      "sha256": "d39dd0b60b03c49c87c0c03606b70c4ecb1251ec768e9e4211a7e8f815068305",
+      "adapted": true
+    },
+    "manifest.webmanifest": {
+      "sourceSha256": "3868a3b13bc9e5da91e0929046821559e4930d366637bacb9ecb113290a3b742",
+      "sha256": "7885e63b9e95e15949d4db002da9a716d3db3be3a55ddae3d8a398e70e88f1e0",
+      "adapted": true
+    },
+    "mobile/brand-logo.svg": {
+      "sourceSha256": "5226e9c0fd157b6bc706dc615138dd0f1a89168ea625f651c28aa0367ea67612",
+      "sha256": "5226e9c0fd157b6bc706dc615138dd0f1a89168ea625f651c28aa0367ea67612",
+      "adapted": false
+    },
+    "mobile/ribbon.svg": {
+      "sourceSha256": "0dc448a2f7e1fd3c9f7a7d461fff361c9720d46aaf1ca956b390c43c1fa7d564",
+      "sha256": "0dc448a2f7e1fd3c9f7a7d461fff361c9720d46aaf1ca956b390c43c1fa7d564",
+      "adapted": false
+    },
+    "mobile/storefront.webp": {
+      "sourceSha256": "2deae7176b708ea80c0ef2a3d5f5930b4362e0b7f159bf81a2a35d654a0a73b4",
+      "sha256": "2deae7176b708ea80c0ef2a3d5f5930b4362e0b7f159bf81a2a35d654a0a73b4",
+      "adapted": false
+    },
+    "public-task-demo.webmanifest": {
+      "sourceSha256": "817d5111d7c205cb4d05137e1982698b861cbc81fc7797edf97beedaacb14963",
+      "sha256": "7885e63b9e95e15949d4db002da9a716d3db3be3a55ddae3d8a398e70e88f1e0",
+      "adapted": true
+    },
+    "project-time.mjs": {
+      "sourceSha256": "ea27a2e2ab98fa6135ed9b05c89dd6f0b0fd3ab2d0a677735db14805bdc85664",
+      "sha256": "ea27a2e2ab98fa6135ed9b05c89dd6f0b0fd3ab2d0a677735db14805bdc85664",
+      "adapted": false,
+      "supplemental": true
+    }
+  },
+  "compatibilityFixes": [
+    "Normalize legacy minutes and epoch-millisecond project activity values; prevents Invalid time value from blanking the original project screen.",
+    "Translate the existing Recently active sort label to Son etkinlik; no layout change."
+  ]
+}

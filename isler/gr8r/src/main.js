@@ -7,6 +7,7 @@ import './styles/index.css';
 import './features/mobile-workspace.css';
 import {applyMobileMode} from './features/mobile-mode.js';
 import {registerErpTaskFlow} from './features/erp-task-flow.js';
+import {registerHrAccountIntegration} from './features/hr-account-integration.js';
 import {registerMobileWorkspace} from './features/mobile-actions.js';
 import './i18n-tr.js';
 import './core/utils.js';
@@ -114,6 +115,7 @@ else {
   registerManagement();
   registerMobileWorkspace();
   registerErpTaskFlow();
+  registerHrAccountIntegration();
   A.branchDispatch = async () => {
     if (workspace.demo && !(isHostedDemo && canManageDemo())) return;
     try {

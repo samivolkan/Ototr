@@ -62,6 +62,7 @@ export function ctxMenu(p) {
   if (p.ctx === 'member') {
     const m = mem(p.id);
     if (!m) return '';
+    if(!new URLSearchParams(location.search).has('demo'))return I('viewProfile','user','Profili görüntüle')+I('assignToMember','plus','Görev ata')+I('hrAccountMember','shield-check','İK hesap yönetiminde aç');
     const canRm = m.role !== 'Owner' && m.id !== D().me;
     return (
       I('viewProfile', 'user', 'View profile') +

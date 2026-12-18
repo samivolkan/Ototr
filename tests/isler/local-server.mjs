@@ -6,8 +6,11 @@ import {fixture,sample,actors,installOrg,orgCall} from './fixture.mjs';
 import { seedDemoUnits } from './demo-units.mjs';
 import {createHandler} from '../../supabase/functions/isler-api/handler.mjs';
 import { seedTaskTestRoster } from './task-user-roster.mjs';
+import {setupHrFixture,hrFixtureRequest} from './hr-directory-fixture.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const erpFlow=process.argv.includes('--erp-flow');
+const hrAccounts=process.argv.includes('--hr-accounts');
+if(hrAccounts)Object.assign(actors,{hq:'10000000-0000-0000-0000-000000000007',hr:'10000000-0000-0000-0000-000000000008',hqworker:'10000000-0000-0000-0000-000000000009'});
 if(erpFlow)actors.reviewer='10000000-0000-0000-0000-000000000006';
 const {db,call,workspace}=await fixture();
 if(erpFlow){
@@ -26,6 +29,8 @@ await db.exec(await fs.readFile(new URL('../../supabase/migrations/2026121601430
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216014713_task2_pending_account_assignment_guard.sql',import.meta.url),'utf8'));
 await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261216020019_task2_preserve_filtered_history_on_write.sql',import.meta.url),'utf8'));
 if(erpFlow)await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261217025016_task2_workspace_controlled_closure.sql',import.meta.url),'utf8'));
+if(hrAccounts)await setupHrFixture(db,actors);
+if(erpFlow||hrAccounts)await db.exec(await fs.readFile(new URL('../../supabase/migrations/20261218204703_task2_transferred_person_history.sql',import.meta.url),'utf8'));
 await call('worker','POST','isler',null,{...sample(),due:new Date().toISOString().slice(0,10),title:'Yerel kontrol işi'});
 const port=Number(process.argv.find(a=>a.startsWith('--port='))?.split('=')[1] || process.env.TASK_TEST_PORT || 43824),origin='http://127.0.0.1:'+port;
 const actorFor=token=>{const raw=token.replace(/^Bearer\s+/,'');if(actors[raw])return raw;try{const sub=JSON.parse(Buffer.from(raw.split('.')[1],'base64url').toString()).sub;return Object.entries(actors).find(([,id])=>id===sub)?.[0]||''}catch{return ''}};
@@ -34,6 +39,17 @@ const handler=createHandler({origins:[origin],authenticate:async token=>Boolean(
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,origin);
+    if(hrAccounts&&url.pathname==='/gm-ik2/account-endpoint.mjs'){
+      res.setHeader('Content-Type','text/javascript');res.end(`export const project='${origin}';export const apikey='local-public';`);return;
+    }
+    if(hrAccounts&&url.pathname==='/saha-satis/erp-access.js'){
+      res.setHeader('Content-Type','text/javascript');res.end(`window.OTOTRGetERPAuthSession=async()=>JSON.parse(localStorage.getItem('ototr-dealer-supabase-session-v1')||'null');document.documentElement.classList.remove('ototr-access-locked');`);return;
+    }
+    if(hrAccounts&&url.pathname==='/functions/v1/hr-account-management'&&req.method==='POST'){
+      const chunks=[];for await(const chunk of req)chunks.push(chunk);res.setHeader('Content-Type','application/json');
+      try{const value=await hrFixtureRequest(db,actors,actorFor(req.headers.authorization||''),JSON.parse(Buffer.concat(chunks).toString()));res.end(JSON.stringify(value));}
+      catch(error){res.statusCode=error.code==='42501'?403:error.code==='40001'?409:400;res.end(JSON.stringify({error:error.message}));}return;
+    }
     if(url.pathname==='/task-merkezi-v2/js/runtime-config.js'){
       res.setHeader('Content-Type','text/javascript');res.end(`window.OTOTR_SUPABASE_CONFIG={url:'${origin}',publishableKey:'local-public',islerApi:'${origin}/api'};`);return;
     }

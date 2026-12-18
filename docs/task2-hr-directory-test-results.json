@@ -1,0 +1,71 @@
+{
+  "verifiedOn": "2026-12-18",
+  "applicationAsset": "index-B73pf-mY.js",
+  "tests": {
+    "node": {
+      "taskCore": 92,
+      "operations": 39,
+      "departmentWorkflow": 18,
+      "existingHrSql": 2,
+      "erpAssignmentDeliveryClients": 5,
+      "erpNavigation": 2
+    },
+    "browser": {
+      "hrIntegration": 15,
+      "desktopMobileLifecycle": 17,
+      "mobileDemo": 37,
+      "mobileAccess": 7,
+      "referenceAndProjectDates": 7
+    }
+  },
+  "hrIntegration": {
+    "checks": [
+      "TASK organization add opens the authenticated central HR form with a safe return and no workspace write",
+      "One central HR record is created despite double submit and appears on the already open organization",
+      "An unlinked pending HR account is visible in the organization but cannot receive an executable task",
+      "Verified HR invitation activates the same account in another user session and keeps the open task draft",
+      "A newly active HR person can receive a task directly from the organization without a second member record",
+      "The central HR account signs in with its own identity, receives the assigned mobile task and records acceptance",
+      "Manager assignment in HR updates the open TASK organization while preserving return navigation",
+      "Role changes update organization fields even when no task workspace version changes",
+      "Deactivation removes assignment eligibility and active organization presence, revokes login and retains task history",
+      "Branch changes rebuild the affected user scope and prevent the previous branch task from remaining on screen",
+      "Existing transferred-person history no longer blocks the next ordinary task write",
+      "Home add uses the same HR centre and duplicate email failure cannot create a phantom TASK member",
+      "TASK role editing opens central HR authority management without a local role mutation",
+      "Branch managers cannot gain central account provisioning rights through TASK entry links",
+      "Mobile add and invitation controls use the same central account form"
+    ],
+    "errors": [],
+    "outboundProductionRequests": [],
+    "syntheticMailOnly": true,
+    "productionWrites": false
+  },
+  "referenceAndProjectDates": {
+    "checks": [
+      "Alt 2 opens the pinned project design as a demo even without query parameters",
+      "Reference task creation saves only in the Alt 2 store and leaves current demo data untouched",
+      "Alt 2 reference edits survive reload independently",
+      "Historical organization and project screens remain reachable without current mobile redesign",
+      "Reference emits no live API requests or JavaScript errors",
+      "Current desktop project cards render ERP-style activity timestamps without crashing",
+      "Current desktop projects also tolerate legacy elapsed minutes and missing activity values"
+    ],
+    "errors": [],
+    "liveRequests": []
+  },
+  "liveSchema": {
+    "applied": true,
+    "migration": "20261218204703_task2_transferred_person_history",
+    "function": "app_private.task2_workspace_dispatch(text,jsonb)",
+    "normalizedSourceBefore": "326243e4199ebf06ac3605a5b6e72785",
+    "normalizedSourceAfter": "043286fceac64e3506ba74e800df0dc6",
+    "privilegesUnchanged": true,
+    "businessRowWrites": false
+  },
+  "limitations": [
+    "Mail provider and authentication transport were synthetic in local end-to-end tests.",
+    "No actual employee, invitation email or business task was created in production for testing.",
+    "Physical mobile devices and Safari were not tested."
+  ]
+}
