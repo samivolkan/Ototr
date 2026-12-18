@@ -28,7 +28,7 @@ function config(env){const serverKey=env('MARKET_PLACES_SERVER_KEY'),browserKey=
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const safeText=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const finite=(x,min,max)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
-export function createHandler({origins,authenticate,actor,snapshot,consume,env,googleFetch=fetch,nationalData,geoLookup,saveAssessment,savePoint,deactivatePoint}){
+export function createHandler({origins,authenticate,actor,snapshot,consume,env,googleFetch=fetch,nationalData,geoLookup,saveAssessment,savePoint,deactivatePoint,importTransfers}){
  const allowed=new Set(origins);
  return async req=>{
   const origin=req.headers.get('origin');
@@ -55,7 +55,16 @@ export function createHandler({origins,authenticate,actor,snapshot,consume,env,g
    if(path==='national'&&req.method==='GET'){
     if(!nationalData)return out({error:'Ulusal veri henüz hazır değil.'},503);
     const data=await nationalData();
-    return out({...data,maps:config(env),permissions:{export:['CEO','GENERAL_MANAGER'].includes(user.role),plan:canPlanMarket(user)}});
+    return out({...data,maps:config(env),permissions:{export:['CEO','GENERAL_MANAGER'].includes(user.role),plan:canPlanMarket(user),importTransfers:['CEO','GENERAL_MANAGER'].includes(user.role)}});
+   }
+   if(path==='transfers/import'&&req.method==='POST'){
+    if(!['CEO','GENERAL_MANAGER'].includes(user.role))return out({error:'Yalnız CEO ve Genel Müdür veri içe aktarabilir.'},403);
+    if(!importTransfers)return out({error:'İçe aktarım hazır değil.'},503);
+    const raw=await req.text();if(raw.length>25000)return out({error:'İstek çok uzun.'},413);
+    let b;try{b=JSON.parse(raw)}catch{return out({error:'Geçersiz JSON.'},400)}
+    const items=b?.items,period=b?.period,sourceUrl=b?.sourceUrl;
+    if(typeof period!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)||typeof sourceUrl!=='string'||sourceUrl.length>700||!/^https:\/\/(data|veriportali)\.tuik\.gov\.tr(\/|$)/.test(sourceUrl)||!Array.isArray(items)||items.length!==81||new Set(items.map(x=>x?.province_code)).size!==81||items.some(x=>!x||!Number.isInteger(x.province_code)||x.province_code<1||x.province_code>81||!Number.isInteger(x.transfer_count)||!Number.isInteger(x.car_transfers)||x.car_transfers<0||x.car_transfers>x.transfer_count||x.transfer_count>100000000))return out({error:'81 farklı il, resmi TÜİK kaynak URL, dönem ve geçerli devir sayıları gerekli.'},400);
+    try{const count=await importTransfers(items.map(({province_code,transfer_count,car_transfers})=>({province_code,transfer_count,car_transfers})),period,sourceUrl);return out({count,status:'saved'},201)}catch{return out({error:'İçe aktarım reddedildi: dönem veya kaynak kapsamını kontrol edin.'},400)}
    }
    if((path==='assessment'||path==='point')&&req.method==='POST'){
     if(!canPlanMarket(user))return out({error:'Lokasyon planlama yetkisi gerekli.'},403);
@@ -125,4 +134,5 @@ export function createHandler({origins,authenticate,actor,snapshot,consume,env,g
   }catch{return out({error:'ERP hizmeti hazır değil veya geçici hata var.'},503)}
  };
 }
+
 
