@@ -51,6 +51,14 @@
       heading.setAttribute('data-gm-franchise-heading', '');
       nav.append(heading, node);
     }
+    const legal = document.createElement('div');
+    legal.className = 'nav-node';
+    const review = document.createElement('button');
+    review.type = 'button';
+    review.innerHTML = '<i data-lucide="file-check-2" aria-hidden="true"></i><span>Franchise Hukuk İncelemesi</span>';
+    review.addEventListener('click', () => window.location.assign(new URL('gm-franchise/legal-review.html', document.baseURI)));
+    legal.appendChild(review);
+    node.after(legal);
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
       window.lucide.createIcons();
     }
