@@ -1,5 +1,6 @@
 import {browserRuntimeConfig, createFranchiseLiveClient} from './franchise-live-client.mjs';
 import {buildLegalOutline} from './legal-outline.mjs';
+import {legalReviewActions} from './legal-review-actions.mjs';
 
 const $ = id => document.getElementById(id);
 const config = browserRuntimeConfig();
@@ -17,7 +18,7 @@ const franchiseLiveClient=createFranchiseLiveClient({getSession:async()=>{
 let token = null, snapshot = null;
 const drafts = new Map();
 let activeClause = null;
-const labels = {pending:'Bekliyor',comment:'Yorumlu',changes:'Revizyon',accepted:'Kabul'};
+const labels = {pending:'Bekliyor',comment:'Yorumlu',changes:'Revizyon',accepted:'Hukuki kabul',suggested:'YZ önerisi kaydedildi',commercial_accepted:'Ticari onay'};
 function message(s=''){ $('message').textContent=s; }
 function element(tag, text, cls){
   const e=document.createElement(tag); if(text!==undefined)e.textContent=text;
@@ -116,37 +117,49 @@ function render(){
       history.forEach(r=>details.append(element('p',r.reviewer+' · '+labels[r.decision]+' · '+new Date(r.created_at).toLocaleString('tr-TR')+' · '+r.note)));
       card.append(details);root.append(card);continue;
     }
-    const choice=element('select'); choice.setAttribute('aria-label','Madde önerisi');
-    const blank=element('option','Seçim yapın'); blank.value=''; choice.append(blank);
-    c.options.forEach((o,i)=>{const opt=element('option',o);opt.value=String(i);choice.append(opt);});
     const draft=drafts.get(String(c.id));
-    choice.value=draft?.choice??(saved?.choice!=null?String(saved.choice):'');
-    const cl=element('label','Seçenek'); cl.append(choice);card.append(cl);
-    const note=element('textarea'); note.maxLength=5000;note.value=draft?.note??saved?.note??'';
-    const nl=element('label','Avukat notu / önerilen metin');nl.append(note);card.append(nl);
-    const confirm=element('input');confirm.type='checkbox';confirm.style.width='auto';
-    confirm.checked=draft?.confirm||false;
-    const remember=()=>drafts.set(String(c.id),{choice:choice.value,note:note.value,confirm:confirm.checked});
-    choice.addEventListener('change',remember);note.addEventListener('input',remember);confirm.addEventListener('change',remember);
-    const al=element('label');al.append(confirm,document.createTextNode(' Bu sürümdeki maddeyi inceleyip kabul ediyorum.'));card.append(al);
-    al.append(element('small',' İnceleme onayı sözleşme imzası veya hukuki geçerlilik garantisi değildir.'));
     const actions=element('div',undefined,'actions');
-    for(const [decision,label] of [['comment','Yorum kaydet'],['changes','Revizyon iste'],['accepted','Maddeyi kabul et']]){
-      const btn=element('button',label,decision==='accepted'?'':'secondary');btn.type='button';
-      btn.addEventListener('click',async()=>{
-        if(decision==='accepted'&&(!confirm.checked||choice.value!=='0')){message('Kabul için ilk öneriyi seçin ve inceleme onayını işaretleyin.');return;}
-        if(decision!=='accepted'&&!note.value.trim()){message('Yorum veya revizyon gerekçesi yazın.');note.focus();return;}
-        btn.disabled=true;
-        try{
-          await request('/rest/v1/rpc/franchise_legal_review_save',{p_version:snapshot.id,p_clause:c.id,
-            p_decision:decision,p_choice:choice.value===''?null:Number(choice.value),
-            p_note:note.value.trim(),p_expected:saved?.id||null});
-          drafts.delete(String(c.id));
-          await load();message('İnceleme sunucuya kaydedildi.');
-        }catch(e){message(e.message);}finally{btn.disabled=false;}
+    const editor=element('div',undefined,'review-editor');
+    let mode=draft?.mode||null;
+    const note=element('textarea');note.maxLength=5000;note.value=draft?.note||'';
+    const noteLabel=element('label');noteLabel.append(element('span','Not / talep'),note);
+    const confirm=element('input');confirm.type='checkbox';confirm.style.width='auto';
+    const confirmLabel=element('label');confirmLabel.append(confirm,document.createTextNode(' Bu sürümdeki maddeyi inceleyip onaylıyorum.'));
+    const save=element('button','Kaydet');save.type='button';
+    const cancel=element('button','Vazgeç','secondary');cancel.type='button';
+    const editorActions=element('div',undefined,'actions');editorActions.append(save,cancel);
+    editor.append(noteLabel,confirmLabel,element('small','Onay sözleşme imzası değildir.'),editorActions);
+    function updateEditor(){
+      editor.hidden=!mode;noteLabel.hidden=mode==='accepted'||mode==='commercial_accepted';
+      confirmLabel.hidden=!(mode==='accepted'||mode==='commercial_accepted');
+      confirmLabel.lastChild.textContent=mode==='commercial_accepted'?' Bu maddeyi ticari açıdan onaylıyorum.':' Bu maddeyi ve ilk öneriyi inceleyip onaylıyorum.';
+      save.textContent=mode==='suggested'?'Öneriyi revizyon kaydı olarak kaydet':'Kaydet';
+    }
+    function remember(){drafts.set(String(c.id),{mode,note:note.value});}
+    note.addEventListener('input',remember);
+    for(const [decision,label] of legalReviewActions(snapshot.role)){
+      const btn=element('button',label,decision==='changes'?'secondary':'');btn.type='button';
+      btn.addEventListener('click',()=>{
+        if(mode!==decision){note.value=decision==='suggested'?(c.options[0]||''):'';confirm.checked=false;}
+        mode=decision;remember();updateEditor();
+        if(!noteLabel.hidden)note.focus();else confirm.focus();
       });actions.append(btn);
     }
-    card.append(actions);
+    save.addEventListener('click',async()=>{
+      if(!mode)return;
+      if((mode==='accepted'||mode==='commercial_accepted')&&!confirm.checked){message('Onay kutusunu işaretleyin.');return;}
+      if((mode==='suggested'||mode==='changes')&&!note.value.trim()){message('Öneri veya talep metnini yazın.');note.focus();return;}
+      save.disabled=true;
+        try{
+          await request('/rest/v1/rpc/franchise_legal_review_save',{p_version:snapshot.id,p_clause:c.id,
+            p_decision:mode,p_choice:(mode==='suggested'||mode==='accepted')?0:null,
+            p_note:noteLabel.hidden?'':note.value.trim(),p_expected:saved?.id||null});
+          drafts.delete(String(c.id));
+          await load();message('İnceleme sunucuya kaydedildi.');
+        }catch(e){message(e.message);}finally{save.disabled=false;}
+    });
+    cancel.addEventListener('click',()=>{mode=null;drafts.delete(String(c.id));note.value='';confirm.checked=false;updateEditor();});
+    updateEditor();card.append(actions,editor);
     if(snapshot.role==='admin'){
       const history=(snapshot.reviews||[]).filter(r=>r.clause_id===c.id);
       const details=element('details');details.append(element('summary','İnceleme geçmişi ('+history.length+')'));

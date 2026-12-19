@@ -13,5 +13,8 @@ main{max-width:none;width:100%;padding:8px 12px 40px}
 .outline-group a:hover{background:#f1f2f3}
 .outline-group a[aria-current]{background:#fcebe8;color:#842019;font-weight:700;border-left:3px solid var(--red)}
 .review-content{min-width:0}
+.review-editor{margin-top:12px;padding:12px;background:#f4f5f6;border-radius:6px}
+.review-editor small{display:block;color:#555}
+.actions{flex-wrap:wrap}
 .clause{scroll-margin-top:12px}
 @media(max-width:760px){.review-layout{grid-template-columns:minmax(0,1fr);gap:8px}.outline{position:relative;top:auto;max-height:42vh}main{padding:8px 8px 40px}.filters{grid-template-columns:minmax(0,1fr) minmax(105px,1fr);gap:8px}}
