@@ -1,13 +1,25 @@
 // Relocate existing controls so the demo's native events and state stay intact.
 const app = document.querySelector('#app');
 
-function compactMobile() {
+let previousData = null;
+let cachedData = null;
+
+function demoData() {
+  try {
+    const raw = localStorage.getItem('ototr.alt2.feffb11.ototr.isler.public-task-demo.v1');
+    if (raw !== previousData) {
+      const parsed = JSON.parse(raw)?.data;
+      previousData = raw;
+      cachedData = parsed;
+    }
+    return cachedData;
+  } catch { return null; }
+}
+
+function compactMobile(state) {
   const bar = app.querySelector('.mo-header .mo-brandbar');
   if (!bar || bar.querySelector('.alt2-mobile-persona')) return;
-  let state;
-  try {
-    state = JSON.parse(localStorage.getItem('ototr.alt2.feffb11.ototr.isler.public-task-demo.v1'))?.data;
-  } catch { return; }
+
   const users = state?.members?.filter(person => person.status === 'active');
   if (!users?.length) return;
   const search = document.createElement('button');
@@ -33,7 +45,10 @@ function compactMobile() {
 }
 
 function compactShell() {
-  compactMobile();
+  const state = demoData();
+  const actor = state?.members?.find(person => person.id === state.me);
+  document.documentElement.toggleAttribute('data-alt2-readonly', actor?.role === 'Guest');
+  compactMobile(state);
   const main = app.querySelector('main.main');
   if (!main) return;
   const bar = main.querySelector(':scope > .topbar');

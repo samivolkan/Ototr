@@ -96,12 +96,12 @@
     },
     "compact-layout.js": {
       "sourceSha256": null,
-      "sha256": "a3e3f0884e865ea7f21b7c65fc5c219d132a6a9b920753719d17a9a14f3151f8",
+      "sha256": "205a33987383c5616a232cda2f55a9401b1eb552d736f6fbc3209421317c2d50",
       "adapted": true
     },
     "compact-layout.css": {
       "sourceSha256": null,
-      "sha256": "967ab0dbf3b44ceb32c9348a6cb93d7f91a052e2d6b6c287476d70cd8d648295",
+      "sha256": "6b871d1a9d21b5d95219c7a0622018607c3adcd215884d10e0ccc29146364e07",
       "adapted": true
     },
     "compact-density.css": {

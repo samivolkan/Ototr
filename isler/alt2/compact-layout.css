@@ -131,3 +131,8 @@ html[data-task2-alt2] .mo-screen-heading h1 { font-size: 19px; margin-block: 0; 
   font-size: 12px;
   text-overflow: ellipsis;
 }
+/* Read-only demo roles cannot create tasks through any list, board or calendar. */
+html[data-task2-alt2][data-alt2-readonly] button:is([data-a="newTask"],[data-a="startComposer"]),
+html[data-task2-alt2][data-alt2-readonly] .task-table tbody tr:has(> td > button[data-a="newTask"]) {
+  display: none !important;
+}
