@@ -45,7 +45,7 @@ async function load(){
 }
 function render(){
   const list=snapshot.version.clauses, accepted=list.filter(c=>latest(c.id)?.decision==='accepted').length;
-  $('progress').textContent=accepted+' / '+list.length+' maddeyi kendi hesabınızla kabul ettiniz.';
+  $('progress').textContent=snapshot.role==='viewer'?'Yönetici görünümü · Tüm inceleme kayıtları':accepted+' / '+list.length+' maddeyi kendi hesabınızla kabul ettiniz.';
   const query=$('search').value.toLocaleLowerCase('tr'), filter=$('filter').value;
   const root=$('clauses'); root.replaceChildren();
   for(const c of list){
@@ -57,6 +57,12 @@ function render(){
     const body=element('div',c.body,'body'); card.append(body);
     const suggestion=element('div',undefined,'suggestion');
     suggestion.append(element('strong','YZ önerisi'),element('p',c.rationale)); card.append(suggestion);
+    if(snapshot.role==='viewer'){
+      const history=(snapshot.reviews||[]).filter(r=>r.clause_id===c.id);
+      const details=element('details');details.append(element('summary','İnceleme geçmişi ('+history.length+')'));
+      history.forEach(r=>details.append(element('p',r.reviewer+' · '+labels[r.decision]+' · '+new Date(r.created_at).toLocaleString('tr-TR')+' · '+r.note)));
+      card.append(details);root.append(card);continue;
+    }
     const choice=element('select'); choice.setAttribute('aria-label','Madde önerisi');
     const blank=element('option','Seçim yapın'); blank.value=''; choice.append(blank);
     c.options.forEach((o,i)=>{const opt=element('option',o);opt.value=String(i);choice.append(opt);});
