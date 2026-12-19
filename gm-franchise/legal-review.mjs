@@ -1,6 +1,7 @@
 import {browserRuntimeConfig, createFranchiseLiveClient} from './franchise-live-client.mjs';
 import {buildLegalOutline} from './legal-outline.mjs';
-import {legalReviewActions} from './legal-review-actions.mjs?v=2';
+import {legalReviewActions} from './legal-review-actions.mjs?v=3';
+import {splitLegalParts} from './legal-parts.mjs';
 
 const $ = id => document.getElementById(id);
 const config = browserRuntimeConfig();
@@ -16,6 +17,7 @@ const franchiseLiveClient=createFranchiseLiveClient({getSession:async()=>{
   return null;
 }});
 let token = null, snapshot = null;
+let proposals=[];
 const drafts = new Map();
 let activeClause = null;
 const labels = {pending:'Bekliyor',comment:'Yorumlu',changes:'Revizyon',accepted:'Hukuki kabul',suggested:'YZ önerisi kaydedildi',commercial_accepted:'Ticari onay',manager_accepted:'Yönetici onayı'};
@@ -34,7 +36,7 @@ async function request(path, body, bearer=token){
     body:JSON.stringify(body||{})});
   const data=await r.json().catch(()=>null);
   if(!r.ok) throw new Error(r.status===401?'Oturum geçersiz. Yeniden giriş yapın.':
-    r.status===403?'Bu hesap için hukuk inceleme yetkisi tanımlanmamış.':data?.message||'İşlem tamamlanamadı.');
+    r.status===403?'Bu işlem için inceleme yetkisi yok.':data?.error||data?.message||'İşlem tamamlanamadı.');
   return data;
 }
 function latest(id){
@@ -43,10 +45,50 @@ function latest(id){
 async function load(){
   snapshot=await request('/rest/v1/rpc/franchise_legal_review_load');
   if(!snapshot.version)throw new Error('İnceleme sürümü henüz yayımlanmamış.');
+  proposals=await request('/rest/v1/rpc/franchise_legal_ai_list');
   $('login').hidden=true; $('workspace').hidden=false;
   $('version').textContent=snapshot.version.title+' · '+snapshot.version.version;
   renderOutline();
   render();
+}
+function renderPart(part,clauseId){
+  const section=element('section',undefined,'legal-part');
+  const original=element('p',part.text,'body');
+  const previous=element('details');previous.append(element('summary','Önceki metin'),element('p',part.text,'body'));
+  section.append(element('h3',part.id),original,previous);
+  const panel=element('div',undefined,'part-proposals');
+  const generate=element('button','Bu bölüm için YZ önerisi','secondary');generate.type='button';
+  const status=element('p','', 'state');status.setAttribute('role','status');
+  function show(){
+    panel.replaceChildren();
+    const accepted=proposals.some(x=>x.clause_id===String(clauseId)&&x.part_id===part.id&&x.accepted);
+    original.hidden=accepted;previous.hidden=!accepted;
+    for(const p of proposals.filter(x=>x.clause_id===String(clauseId)&&x.part_id===part.id)){
+      const box=element('div',undefined,'suggestion');
+      box.append(element('strong',p.accepted?'Kabul ettiğiniz taslak':'YZ önerisi'),element('p',p.text,'body'));
+      if(!p.accepted){
+        const label=element('label');const check=element('input');check.type='checkbox';check.style.width='auto';
+        label.append(check,document.createTextNode(' Bu öneriyi inceleyip taslak olarak kabul ediyorum.'));
+        const accept=element('button','Öneriyi kabul et');accept.type='button';
+        accept.addEventListener('click',async()=>{
+          if(!check.checked){status.textContent='Önce kabul kutusunu işaretleyin.';return;}
+          accept.disabled=true;
+          try{await request('/rest/v1/rpc/franchise_legal_ai_accept',{p_proposal:p.id,p_confirm:true});
+            proposals.filter(x=>x.clause_id===p.clause_id&&x.part_id===p.part_id).forEach(x=>x.accepted=x.id===p.id);
+            show();status.textContent='Kabul edilen taslak kaydedildi.';
+          }catch(e){status.textContent=e.message;accept.disabled=false;}
+        });box.append(label,accept);
+      }
+      panel.append(box);
+    }
+  }
+  generate.addEventListener('click',async()=>{
+    generate.disabled=true;status.textContent='YZ önerisi hazırlanıyor…';
+    try{const p=await request('/functions/v1/franchise-legal-ai',{clause:String(clauseId),part:part.id});
+      proposals.push(p);show();status.textContent='Öneri hazır; kabul etmeden önce inceleyin.';
+    }catch(e){status.textContent=e.message;}finally{generate.disabled=false;}
+  });
+  show();if(snapshot.role!=='viewer')section.append(generate);section.append(status,panel);return section;
 }
 function setActiveClause(id){
   activeClause=id;
@@ -108,9 +150,9 @@ function render(){
     card.id='clause-'+c.id;
     card.append(element('h2',c.id+'. '+c.title),element('p',labels[state]+(saved?' · '+new Date(saved.created_at).toLocaleString('tr-TR'):''),'state '+state));
     card.querySelector('h2').tabIndex=-1;
-    const body=element('div',c.body,'body'); card.append(body);
+    for(const part of splitLegalParts(c.id,c.body))card.append(renderPart(part,c.id));
     const suggestion=element('div',undefined,'suggestion');
-    suggestion.append(element('strong','YZ önerisi'),element('p',c.rationale)); card.append(suggestion);
+    suggestion.append(element('strong','Ön inceleme notu'),element('p',c.rationale)); card.append(suggestion);
     if(snapshot.role==='viewer'){
       const history=(snapshot.reviews||[]).filter(r=>r.clause_id===c.id);
       const details=element('details');details.append(element('summary','İnceleme geçmişi ('+history.length+')'));
