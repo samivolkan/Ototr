@@ -1,7 +1,18 @@
-import {browserRuntimeConfig, franchiseLiveClient} from './franchise-live-client.mjs';
+import {browserRuntimeConfig, createFranchiseLiveClient} from './franchise-live-client.mjs';
 
 const $ = id => document.getElementById(id);
 const config = browserRuntimeConfig();
+const franchiseLiveClient=createFranchiseLiveClient({getSession:async()=>{
+  // The ERP may hold its session in its auth provider rather than localStorage.
+  for(const host of [window.parent,window]){
+    try{
+      if(host.location.origin!==location.origin||typeof host.OTOTRGetERPAuthSession!=='function')continue;
+      const session=await host.OTOTRGetERPAuthSession();
+      if(session?.access_token)return session;
+    }catch{}
+  }
+  return null;
+}});
 let token = null, snapshot = null;
 const labels = {pending:'Bekliyor',comment:'Yorumlu',changes:'Revizyon',accepted:'Kabul'};
 function message(s=''){ $('message').textContent=s; }
@@ -12,7 +23,7 @@ function element(tag, text, cls){
 async function request(path, body, bearer=token){
   const session=await franchiseLiveClient.getSession();
   bearer=session?.access_token;
-  if(!bearer)throw new Error('ERP oturumu sona erdi. ERP oturumunuzu açın.');
+  if(!bearer)throw new Error('ERP oturumu doğrulanamadı. ERP ekranından yeniden deneyin.');
   token=bearer;
   const r=await fetch(config.url+path,{method:'POST',headers:{apikey:config.key,
     ...(bearer?{Authorization:'Bearer '+bearer}:{}),'Content-Type':'application/json'},
@@ -85,9 +96,13 @@ async function useErpSession(){
   $('session-status').textContent='ERP oturumu kontrol ediliyor.';
   $('session-login').hidden=true;
   try{
-    const session=await franchiseLiveClient.getSession();
+    let session=await franchiseLiveClient.getSession();
+    for(let i=0;!session&&i<20;i++){
+      await new Promise(resolve=>setTimeout(resolve,250));
+      session=await franchiseLiveClient.getSession();
+    }
     token=session?.access_token;
-    if(!token)throw new Error('ERP oturumu bulunamadı. Mevcut ERP oturumunuzu açtıktan sonra yeniden kontrol edin.');
+  if(!token)throw new Error('ERP oturumu henüz doğrulanamadı. Oturumu yeniden kontrol edin.');
     await load();message('');
   }catch(e){
     token=null;snapshot=null;$('clauses').replaceChildren();$('workspace').hidden=true;$('login').hidden=false;
