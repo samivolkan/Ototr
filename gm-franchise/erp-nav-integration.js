@@ -16,8 +16,8 @@
       legalPanel.className = 'franchise-legal-panel';
       const frame = document.createElement('iframe');
       frame.title = 'Franchise Hukuk İncelemesi';
-      frame.src = new URL('gm-franchise/legal-review.html?embedded=1&v=20261219-outline', document.baseURI).href;
-      frame.style.cssText = 'width:100%;height:calc(100vh - 105px);min-height:520px;border:0;background:#f5f5f3;border-radius:8px';
+      frame.src = new URL('gm-franchise/legal-review.html?embedded=1&v=20261219-layout', document.baseURI).href;
+      frame.style.cssText = 'width:100%;height:calc(100vh - 105px);min-height:520px;border:0;background:#f5f5f3';
       legalPanel.appendChild(frame);
       wrap.appendChild(legalPanel);
     }
@@ -25,7 +25,7 @@
     if (!document.getElementById('franchise-legal-style')) {
       const style = document.createElement('style');
       style.id = 'franchise-legal-style';
-      style.textContent = '.wrap.franchise-legal-open > :not(.franchise-legal-panel){display:none!important}.franchise-legal-panel{width:100%;min-width:0}';
+      style.textContent = '.wrap.franchise-legal-open{padding:0!important;max-width:none!important;width:100%!important}.wrap.franchise-legal-open > :not(.franchise-legal-panel){display:none!important}.franchise-legal-panel{width:100%;min-width:0}';
       document.head.appendChild(style);
     }
     if (location.hash !== '#franchise-hukuk') history.pushState({franchiseLegal:true}, '', '#franchise-hukuk');

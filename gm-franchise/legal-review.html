@@ -5,15 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OTOTR | Franchise Hukuk İncelemesi</title>
 <link rel="stylesheet" href="./legal-review.css?v=20261219-outline">
-<link rel="stylesheet" href="./legal-outline.css?v=1">
+<link rel="stylesheet" href="./legal-outline.css?v=2">
 </head>
 <body>
 <header><a href="../index.html#franchise-hukuk" target="_top">ERP Franchise menüsüne dön</a><strong>OTOTR / Hukuk</strong></header>
 <main>
-<section class="intro"><p class="eyebrow">FRANCHISE · HUKUKİ İNCELEME</p>
-<h1>Partner sözleşmesi</h1>
-<p>Madde bazlı inceleme, yorum ve karar kaydı.</p>
-<p class="notice">İnceleme onayı sözleşme imzası veya hukuki geçerlilik garantisi değildir. Yalnız yetkilendirilmiş hesaplar erişebilir.</p></section>
 <section id="login" class="panel">
 <h2>ERP oturumu</h2>
 <p id="session-status">Mevcut ERP oturumu kontrol ediliyor.</p>
@@ -21,17 +17,17 @@
 </section>
 <div id="message" role="status" aria-live="polite"></div>
 <section id="workspace" hidden>
+<div class="filters"><label>Madde ara<input id="search" type="search" placeholder="Başlık veya madde numarası"></label>
+<label>Durum<select id="filter"><option value="all">Tümü</option><option value="pending">Bekliyor</option><option value="comment">Yorumlu</option><option value="changes">Revizyon</option><option value="accepted">Kabul</option></select></label></div>
 <div class="review-layout">
 <aside class="outline"><nav aria-label="Sözleşme başlıkları"><details id="outline-menu" open><summary>Başlıklar ve maddeler</summary><div id="outline-links"></div></details></nav></aside>
 <div class="review-content">
-<div class="panel toolbar"><div><h2 id="version"></h2><p id="progress"></p></div>
+<div class="toolbar review-meta"><div><span id="version"></span><p id="progress"></p></div>
 <button id="reload" class="secondary">Kayıtları yenile</button></div>
-<div class="filters"><label>Madde ara<input id="search" type="search" placeholder="Başlık veya madde numarası"></label>
-<label>Durum<select id="filter"><option value="all">Tümü</option><option value="pending">Bekliyor</option><option value="comment">Yorumlu</option><option value="changes">Revizyon</option><option value="accepted">Kabul</option></select></label></div>
 <div id="clauses"></div>
 </div>
 </div>
 </section>
 </main>
-<script type="module" src="./legal-review.mjs?v=20261219-outline"></script>
+<script type="module" src="./legal-review.mjs?v=20261219-layout"></script>
 </body></html>

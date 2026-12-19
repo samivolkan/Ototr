@@ -129,6 +129,7 @@ function render(){
     const remember=()=>drafts.set(String(c.id),{choice:choice.value,note:note.value,confirm:confirm.checked});
     choice.addEventListener('change',remember);note.addEventListener('input',remember);confirm.addEventListener('change',remember);
     const al=element('label');al.append(confirm,document.createTextNode(' Bu sürümdeki maddeyi inceleyip kabul ediyorum.'));card.append(al);
+    al.append(element('small',' İnceleme onayı sözleşme imzası veya hukuki geçerlilik garantisi değildir.'));
     const actions=element('div',undefined,'actions');
     for(const [decision,label] of [['comment','Yorum kaydet'],['changes','Revizyon iste'],['accepted','Maddeyi kabul et']]){
       const btn=element('button',label,decision==='accepted'?'':'secondary');btn.type='button';
