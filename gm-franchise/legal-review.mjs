@@ -1,6 +1,6 @@
 import {browserRuntimeConfig, createFranchiseLiveClient} from './franchise-live-client.mjs';
 import {buildLegalOutline} from './legal-outline.mjs';
-import {legalReviewActions} from './legal-review-actions.mjs';
+import {legalReviewActions} from './legal-review-actions.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const config = browserRuntimeConfig();
@@ -18,7 +18,7 @@ const franchiseLiveClient=createFranchiseLiveClient({getSession:async()=>{
 let token = null, snapshot = null;
 const drafts = new Map();
 let activeClause = null;
-const labels = {pending:'Bekliyor',comment:'Yorumlu',changes:'Revizyon',accepted:'Hukuki kabul',suggested:'YZ önerisi kaydedildi',commercial_accepted:'Ticari onay'};
+const labels = {pending:'Bekliyor',comment:'Yorumlu',changes:'Revizyon',accepted:'Hukuki kabul',suggested:'YZ önerisi kaydedildi',commercial_accepted:'Ticari onay',manager_accepted:'Yönetici onayı'};
 function message(s=''){ $('message').textContent=s; }
 function element(tag, text, cls){
   const e=document.createElement(tag); if(text!==undefined)e.textContent=text;
@@ -97,7 +97,7 @@ function renderOutline(){
 }
 function render(){
   const list=snapshot.version.clauses, accepted=list.filter(c=>latest(c.id)?.decision==='accepted').length;
-  $('progress').textContent=snapshot.role==='viewer'?'Yönetici görünümü · Tüm inceleme kayıtları':accepted+' / '+list.length+' maddeyi kendi hesabınızla kabul ettiniz.';
+  $('progress').textContent=snapshot.role==='manager'?'Yönetici görünümü · Tüm inceleme kayıtları':accepted+' / '+list.length+' maddeyi kendi hesabınızla kabul ettiniz.';
   const query=$('search').value.toLocaleLowerCase('tr'), filter=$('filter').value;
   const root=$('clauses'); root.replaceChildren();
   for(const c of list){
@@ -130,9 +130,9 @@ function render(){
     const editorActions=element('div',undefined,'actions');editorActions.append(save,cancel);
     editor.append(noteLabel,confirmLabel,element('small','Onay sözleşme imzası değildir.'),editorActions);
     function updateEditor(){
-      editor.hidden=!mode;noteLabel.hidden=mode==='accepted'||mode==='commercial_accepted';
-      confirmLabel.hidden=!(mode==='accepted'||mode==='commercial_accepted');
-      confirmLabel.lastChild.textContent=mode==='commercial_accepted'?' Bu maddeyi ticari açıdan onaylıyorum.':' Bu maddeyi ve ilk öneriyi inceleyip onaylıyorum.';
+      editor.hidden=!mode;noteLabel.hidden=['accepted','commercial_accepted','manager_accepted'].includes(mode);
+      confirmLabel.hidden=!['accepted','commercial_accepted','manager_accepted'].includes(mode);
+      confirmLabel.lastChild.textContent=mode==='manager_accepted'?' Bu maddeyi yönetici olarak onaylıyorum.':mode==='commercial_accepted'?' Bu maddeyi ticari açıdan onaylıyorum.':' Bu maddeyi ve ilk öneriyi inceleyip onaylıyorum.';
       save.textContent=mode==='suggested'?'Öneriyi revizyon kaydı olarak kaydet':'Kaydet';
     }
     function remember(){drafts.set(String(c.id),{mode,note:note.value});}
@@ -147,7 +147,7 @@ function render(){
     }
     save.addEventListener('click',async()=>{
       if(!mode)return;
-      if((mode==='accepted'||mode==='commercial_accepted')&&!confirm.checked){message('Onay kutusunu işaretleyin.');return;}
+      if(['accepted','commercial_accepted','manager_accepted'].includes(mode)&&!confirm.checked){message('Onay kutusunu işaretleyin.');return;}
       if((mode==='suggested'||mode==='changes')&&!note.value.trim()){message('Öneri veya talep metnini yazın.');note.focus();return;}
       save.disabled=true;
         try{
@@ -160,7 +160,7 @@ function render(){
     });
     cancel.addEventListener('click',()=>{mode=null;drafts.delete(String(c.id));note.value='';confirm.checked=false;updateEditor();});
     updateEditor();card.append(actions,editor);
-    if(snapshot.role==='admin'){
+    if(snapshot.role==='admin'||snapshot.role==='manager'){
       const history=(snapshot.reviews||[]).filter(r=>r.clause_id===c.id);
       const details=element('details');details.append(element('summary','İnceleme geçmişi ('+history.length+')'));
       history.forEach(r=>details.append(element('p',r.reviewer+' · '+labels[r.decision]+' · '+new Date(r.created_at).toLocaleString('tr-TR')+' · '+r.note)));
