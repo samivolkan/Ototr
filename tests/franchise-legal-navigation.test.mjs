@@ -21,7 +21,7 @@ for(const existing of [true,false])test('hukuk menüsü '+(existing?'mevcut grup
   const nav=new Node(), heading=new Node(); heading.className='nav-title';heading.textContent='Bayi ve Franchise';
   if(existing)nav.append(heading);
   const routes=[];
-  const document={readyState:'complete',baseURI:'https://example.org/erp/',getElementById:()=>nav,
+  const document={readyState:'complete',baseURI:'https://example.org/erp/',getElementById:id=>id==='nav'?nav:null,
     createElement:()=>new Node(),querySelector:()=>null};
   const window={location:{assign:u=>routes.push(String(u))},addEventListener:()=>{}};
   const location={hostname:'example.org'};
@@ -33,4 +33,12 @@ for(const existing of [true,false])test('hukuk menüsü '+(existing?'mevcut grup
 test('kabul sunucuda da ilk öneri ile sınırlı',()=>{
   const sql=readFileSync(new URL('../supabase/migrations/20261219090100_franchise_legal_acceptance_guard.sql',import.meta.url),'utf8');
   assert.match(sql,/choice is not null and choice = 0/);
+});
+test('ERP oturumu otomatik kullanılır; ayrı parola formu yok',()=>{
+  const html=readFileSync(new URL('../gm-franchise/legal-review.html',import.meta.url),'utf8');
+  const js=readFileSync(new URL('../gm-franchise/legal-review.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/type="password"|login-form/);
+  assert.match(js,/franchiseLiveClient\.getSession\(\)/);
+  assert.match(js,/useErpSession\(\);\s*$/);
+  assert.match(source,/franchise-legal-panel/);
 });

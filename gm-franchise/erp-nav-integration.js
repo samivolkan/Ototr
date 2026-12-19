@@ -3,6 +3,40 @@
 
   const marker = 'data-gm-franchise-link';
   const moduleUrl = new URL('gm-franchise/', document.baseURI).href;
+  let legalPanel;
+
+  function openLegalReview() {
+    const wrap = document.querySelector('.main .wrap');
+    if (!wrap) {
+      window.location.assign(new URL('gm-franchise/legal-review.html', document.baseURI));
+      return;
+    }
+    if (!legalPanel) {
+      legalPanel = document.createElement('section');
+      legalPanel.className = 'franchise-legal-panel';
+      const frame = document.createElement('iframe');
+      frame.title = 'Franchise Hukuk İncelemesi';
+      frame.src = new URL('gm-franchise/legal-review.html?embedded=1&v=20261219-erp', document.baseURI).href;
+      frame.style.cssText = 'width:100%;height:calc(100vh - 105px);min-height:520px;border:0;background:#f5f5f3;border-radius:8px';
+      legalPanel.appendChild(frame);
+      wrap.appendChild(legalPanel);
+    }
+    wrap.classList.add('franchise-legal-open');
+    if (!document.getElementById('franchise-legal-style')) {
+      const style = document.createElement('style');
+      style.id = 'franchise-legal-style';
+      style.textContent = '.wrap.franchise-legal-open > :not(.franchise-legal-panel){display:none!important}.franchise-legal-panel{width:100%;min-width:0}';
+      document.head.appendChild(style);
+    }
+    if (location.hash !== '#franchise-hukuk') history.pushState({franchiseLegal:true}, '', '#franchise-hukuk');
+    legalPanel.hidden = false;
+    legalPanel.querySelector('iframe')?.contentWindow?.postMessage({type:'ototr-legal-resume'}, location.origin);
+  }
+
+  function closeLegalReview() {
+    legalPanel?.parentElement?.classList.remove('franchise-legal-open');
+    if (legalPanel) legalPanel.hidden = true;
+  }
 
   function mountPublicPreviewBoundary() {
     if (location.hostname !== 'raw.githack.com' || document.querySelector('[data-ototr-public-preview]')) return;
@@ -56,7 +90,8 @@
     const review = document.createElement('button');
     review.type = 'button';
     review.innerHTML = '<i data-lucide="file-check-2" aria-hidden="true"></i><span>Franchise Hukuk İncelemesi</span>';
-    review.addEventListener('click', () => window.location.assign(new URL('gm-franchise/legal-review.html', document.baseURI)));
+    review.setAttribute('data-franchise-legal-open', '');
+    review.addEventListener('click', openLegalReview);
     legal.appendChild(review);
     node.after(legal);
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -71,6 +106,12 @@
     if (!nav) return;
     const observer = new MutationObserver(mount);
     observer.observe(nav, { childList: true });
+    nav.addEventListener('click', event => {
+      if (!event.target.closest('[data-franchise-legal-open]')) closeLegalReview();
+    }, true);
+    window.addEventListener('popstate', () => location.hash === '#franchise-hukuk' ? openLegalReview() : closeLegalReview());
+    window.addEventListener('hashchange', () => location.hash === '#franchise-hukuk' ? openLegalReview() : closeLegalReview());
+    if (location.hash === '#franchise-hukuk') openLegalReview();
   }
 
   if (document.readyState === 'loading') {

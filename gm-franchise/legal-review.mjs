@@ -1,4 +1,4 @@
-import {browserRuntimeConfig} from './franchise-live-client.mjs';
+import {browserRuntimeConfig, franchiseLiveClient} from './franchise-live-client.mjs';
 
 const $ = id => document.getElementById(id);
 const config = browserRuntimeConfig();
@@ -10,6 +10,10 @@ function element(tag, text, cls){
   if(cls)e.className=cls; return e;
 }
 async function request(path, body, bearer=token){
+  const session=await franchiseLiveClient.getSession();
+  bearer=session?.access_token;
+  if(!bearer)throw new Error('ERP oturumu sona erdi. ERP oturumunuzu açın.');
+  token=bearer;
   const r=await fetch(config.url+path,{method:'POST',headers:{apikey:config.key,
     ...(bearer?{Authorization:'Bearer '+bearer}:{}),'Content-Type':'application/json'},
     body:JSON.stringify(body||{})});
@@ -77,26 +81,30 @@ function render(){
   }
   if(!root.children.length)root.append(element('p','Filtreye uygun madde yok.'));
 }
-$('login-form').addEventListener('submit',async e=>{
-  e.preventDefault();message('');
+async function useErpSession(){
+  $('session-status').textContent='ERP oturumu kontrol ediliyor.';
+  $('session-login').hidden=true;
   try{
-    const session=await request('/auth/v1/token?grant_type=password',{email:$('email').value,password:$('password').value},null);
-    token=session.access_token; $('password').value=''; await load();
-  }catch(err){token=null;message(err.message);}
-});
-$('session-login').addEventListener('click',async()=>{
-  try{
-    const ref=new URL(config.url).hostname.split('.')[0];
-    const s=JSON.parse(localStorage.getItem('ototr-dealer-supabase-session-v1')||
-      sessionStorage.getItem('ototr-dealer-supabase-session-v1')||
-      localStorage.getItem('sb-'+ref+'-auth-token')||sessionStorage.getItem('sb-'+ref+'-auth-token')||'null');
-    token=(s?.currentSession||s?.session||s)?.access_token;
-    if(!token)throw new Error('ERP oturumu bulunamadı. Yetkili hesabınızla giriş yapın.');
+    const session=await franchiseLiveClient.getSession();
+    token=session?.access_token;
+    if(!token)throw new Error('ERP oturumu bulunamadı. Mevcut ERP oturumunuzu açtıktan sonra yeniden kontrol edin.');
     await load();message('');
-  }catch(e){token=null;message(e.message);}
+  }catch(e){
+    token=null;snapshot=null;$('clauses').replaceChildren();$('workspace').hidden=true;$('login').hidden=false;
+    $('session-status').textContent=e.message;$('session-login').hidden=false;
+  }
+}
+$('session-login').addEventListener('click',useErpSession);
+$('reload').addEventListener('click',async()=>{
+  await useErpSession();
 });
-$('logout').addEventListener('click',()=>{
-  token=null;snapshot=null;$('clauses').replaceChildren();$('workspace').hidden=true;$('login').hidden=false;message('İnceleme oturumu kapatıldı.');
+window.addEventListener('storage',e=>{
+  if(e.key?.includes('supabase-session')||e.key?.endsWith('-auth-token'))useErpSession();
 });
+window.addEventListener('message',e=>{
+  if(e.origin===location.origin&&e.source===window.parent&&e.data?.type==='ototr-legal-resume')useErpSession();
+});
+if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('embedded');
 $('search').addEventListener('input',()=>snapshot&&render());
 $('filter').addEventListener('change',()=>snapshot&&render());
+useErpSession();
