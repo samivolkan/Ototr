@@ -1,0 +1,133 @@
+/* Alt 2 compact presentation, layered over the historical demo. */
+html[data-task2-alt2] .topbar {
+  height: 42px;
+  min-height: 42px;
+  gap: 6px;
+  padding-inline: 12px;
+}
+.topbar .crumbs { flex: 0 1 auto; }
+.topbar .sp { min-width: 0; flex: 1 1 12px; }
+.topbar .demo-persona {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 0;
+}
+.topbar .demo-persona > div:first-child,
+.topbar .demo-persona-controls > label,
+.topbar .op-connection:not(.problem) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.topbar .demo-persona-controls {
+  flex-wrap: nowrap;
+  min-width: 0;
+  width: auto;
+  gap: 5px;
+}
+.topbar #demo-persona {
+  width: clamp(130px, 20vw, 290px);
+  min-width: 80px;
+  min-height: 28px;
+  height: 28px;
+  padding-block: 2px;
+  text-overflow: ellipsis;
+}
+.topbar .demo-persona-controls .btn { white-space: nowrap; flex-shrink: 0; }
+.topbar .op-connection:not(.problem) {
+  flex: 0 0 auto;
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 4px 6px;
+  min-height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.topbar .op-connection:not(.problem) b { font-weight: 500; }
+.topbar .op-connection svg { flex-shrink: 0; }
+html[data-task2-alt2] .page { padding-top: 12px; }
+html[data-task2-alt2] .page.flush > .ph { padding-top: 10px; padding-bottom: 8px; }
+html[data-task2-alt2] .page > .ph {
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+html[data-task2-alt2] .page > .ph h1 { font-size: 20px; line-height: 1.25; }
+html[data-task2-alt2] .page > .ph p { margin-top: 2px; font-size: 12px; }
+html[data-task2-alt2] .page > .ph .alt2-duplicate-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+html[data-task2-alt2] .page > .ph.alt2-empty-heading { margin: 0; padding-block: 0; min-height: 0; }
+html[data-task2-alt2] .oh-home .oh-hero {
+  padding: 12px 16px;
+  gap: 12px;
+  margin-bottom: 8px;
+  border-radius: 9px;
+}
+.oh-home .oh-hero > div:first-child { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+.oh-home .oh-hero h1 { font-size: 20px; margin: 0; }
+.oh-home .oh-hero p { display: none; }
+.oh-home .oh-eyebrow { font-size: 11px; white-space: nowrap; }
+.oh-home .oh-context { margin: 5px 0; gap: 8px; min-height: 28px; font-size: 11px; }
+.oh-home .oh-context select { min-height: 28px; height: 28px; padding-block: 2px; }
+.oh-home .oh-stats { margin: 8px 0 12px; }
+.oh-home .oh-stats .stat { padding: 10px 14px; min-height: 62px; }
+.oh-home .oh-stats .stat .v { font-size: 25px; margin: 4px 0 0; line-height: 1.12; }
+.oh-home .oh-stats .stat .d { display: none; }
+@media (max-width: 1300px) {
+  .topbar .op-connection:not(.problem) b,
+  .topbar .task-install-label,
+  .topbar .topsearch .kbd { display: none; }
+}
+@media (max-width: 1050px) {
+  .topbar .topsearch { width: auto; min-width: 28px; }
+  .topbar .topsearch .lbltxt { display: none; }
+  .topbar .demo-persona-controls .btn { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .topbar #demo-persona { width: clamp(90px, 22vw, 190px); }
+}
+html[data-task2-alt2] .mo-header { padding-top: 6px; padding-bottom: 5px; }
+html[data-task2-alt2] .mo-screen-heading { padding-block: 3px; margin-block: 0; }
+html[data-task2-alt2] .mo-screen-heading h1 { font-size: 19px; margin-block: 0; }
+@media (max-width:600px) {
+  .oh-home .oh-hero { align-items: flex-start; }
+  .oh-home .oh-hero h1 { font-size: 17px; }
+  .oh-home .oh-stats .stat { padding: 8px; }
+}
+
+.mo-brandbar:has(.alt2-mobile-persona) { gap: 4px; min-width: 0; }
+.mo-brandbar:has(.alt2-mobile-persona) .mo-brand { flex: 0 1 74px; min-width: 38px; }
+.mo-brandbar:has(.alt2-mobile-persona) .mo-brand img { max-width: 100%; height: auto; }
+.mo-brandbar:has(.alt2-mobile-persona) .mo-spacer { flex: 0 0 0; }
+.mo-brandbar .alt2-mobile-search { font-size: 26px; line-height: 1; }
+.mo-brandbar .alt2-mobile-persona {
+  flex: 1 1 100px;
+  width: 100px;
+  min-width: 44px;
+  max-width: 180px;
+  min-height: 32px;
+  height: 32px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
