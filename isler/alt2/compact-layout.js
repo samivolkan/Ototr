@@ -44,11 +44,137 @@ function compactMobile(state) {
   if (anchor) anchor.before(search, select);
 }
 
+// Demo navigation uses the operating-role mapping, while native task permissions remain authoritative.
+const operatingRoles = {
+  'demo-yonetici': 'executive', 'demo-coord': 'executive', 'demo-volkan': 'coordinator',
+  ...Object.fromEntries(['franchise','finance','hr','reviews','sales','marketing'].map(id => ['demo-'+id,'department'])),
+  ...Object.fromEntries(['worker','nilufer','osmangazi','gebze'].map(id => ['demo-'+id,'branch']))
+};
+const labels = {coordination:'Birimler arası işler', 'agent-center':'Ajan ve koordinatör', approvals:'Onay merkezi', organization:'Üyeler', pilot:'Görev şablonları', settings:'Ayarlar', archive:'Arşiv'};
+let pilotTab = 'templates';
+function navigationPolicy(state, actor) {
+  const role = state?.demoOperatingRoles?.[actor?.id]?.role || operatingRoles[actor?.id] || 'employee';
+  const manager = actor?.role !== 'Guest' && role !== 'employee';
+  const admin = actor?.role !== 'Guest' && ['Owner','Admin'].includes(actor?.role);
+  const hidden = new Set(['reports','drafts','activity']);
+  if (!manager) for (const route of ['overview','coordination','approvals','organization','agent-center','pilot','timeline','archive']) hidden.add(route);
+  if (!admin) hidden.add('rules');
+  return {manager, admin, hidden};
+}
+function labelRoute(button, route) {
+  const label = button.querySelector('.trunc, span:not(.ct)');
+  if (label && labels[route] && label.textContent !== labels[route]) label.textContent = labels[route];
+  if (button.hasAttribute('data-tip') && labels[route]) button.dataset.tip = labels[route];
+}
+function navButton(route, text, tab) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'btn btn-secondary';
+  button.dataset.a = 'go'; button.dataset.r = route; button.textContent = text;
+  if (tab) button.dataset.alt2Pilot = tab;
+  return button;
+}
+function compactNavigation(state, actor) {
+  if (!actor) return;
+  const policy = navigationPolicy(state, actor);
+  const side = app.querySelector('.side-scroll');
+  if (side) {
+    const group = side.querySelector('.sgroup');
+    if (group && !side.querySelector('.alt2-management')) {
+      const management = document.createElement('div'); management.className = 'sgroup alt2-management';
+      const title = document.createElement('div'); title.className = 'sgroup-h'; title.textContent = 'Yönetim'; management.append(title);
+      group.after(management);
+      for (const route of ['rules','pilot','archive']) {
+        const item = side.querySelector(`.sitem[data-r="${route}"]`);
+        if (item) management.append(item);
+      }
+    }
+    const management = side.querySelector('.alt2-management');
+    if (management) management.hidden = !policy.manager;
+    for (const button of side.querySelectorAll('.sitem[data-r]')) {
+      const route = button.dataset.r;
+      button.hidden = policy.hidden.has(route);
+      labelRoute(button,route);
+      if (route === 'pilot') button.dataset.alt2Pilot = 'templates';
+    }
+    const teams = [...side.querySelectorAll('.sgroup')].find(el => el.querySelector('[data-a="newTeam"]'));
+    if (teams) teams.hidden = !policy.manager;
+    if (side.querySelector('[data-a="newTeam"]')) side.querySelector('[data-a="newTeam"]').hidden = !policy.admin;
+    if (actor.role === 'Guest') side.querySelector('#side-projects [data-a="newProject"]')?.setAttribute('hidden','');
+  }
+  const mobileMenu = app.querySelector('.mo-menu-items');
+  if (mobileMenu && !mobileMenu.querySelector('[data-r="inbox"]')) {
+    for (const [route, text] of [['inbox','Gelen kutusu'],['favorites','Favoriler'],['archive','Arşiv']]) {
+      const item = document.createElement('button'); item.type = 'button';
+      item.dataset.a = 'mobileNavigate'; item.dataset.r = route;
+      const span = document.createElement('span'); span.textContent = text; item.append(span);
+      if (route === 'archive') mobileMenu.append(item); else mobileMenu.prepend(item);
+    }
+  }
+  for (const button of app.querySelectorAll('.side-bot [data-r], .mo-menu-items button[data-r]')) {
+    const route = button.dataset.r;
+    button.hidden = policy.hidden.has(route);
+    labelRoute(button,route);
+    if (route === 'pilot') button.dataset.alt2Pilot = 'templates';
+  }
+  const mobileReport = app.querySelector('.mo-nav [data-r="reports"], .mo-nav [data-alt2-overview]');
+  if (mobileReport) {
+    mobileReport.dataset.alt2Overview = '';
+    mobileReport.dataset.r = policy.manager ? 'overview' : 'mytasks';
+    const active = app.querySelector('#main-content')?.dataset.keep?.split(':')[1] === mobileReport.dataset.r;
+    mobileReport.classList.toggle('active', active);
+    if (active) mobileReport.setAttribute('aria-current','page');
+    else mobileReport.removeAttribute('aria-current');
+    const span = mobileReport.querySelector('span');
+    const text = policy.manager ? 'Genel Bakış' : 'Görevlerim';
+    if (span && span.textContent !== text) span.textContent = text;
+  }
+  const main = app.querySelector('#main-content');
+  const route = main?.dataset.keep?.split(':')[1];
+  const page = main?.querySelector('.page') || main;
+  if (policy.manager && ['overview','reports','pilot'].includes(route) && page && !page.querySelector('.alt2-section-nav')) {
+    const tabs = document.createElement('div'); tabs.className = 'alt2-section-nav';
+    tabs.append(navButton('overview','Genel Bakış'),navButton('reports','İşleyiş raporları'),navButton('pilot','İş yükü','workload'));
+    if (route === 'pilot') tabs.append(navButton('pilot','Görev şablonları','templates'));
+    page.prepend(tabs);
+  }
+  if (route === 'pilot' && page) {
+    const workload = page.querySelector('[data-submit="saveTaskCapacity"]')?.closest('.panel');
+    const templates = page.querySelector('[data-submit="createBranchRoutine"]')?.closest('.panel');
+    const knowledge = page.querySelector(':scope > .panel');
+    if (workload) workload.hidden = pilotTab !== 'workload';
+    if (templates) templates.hidden = pilotTab === 'workload';
+    if (knowledge) knowledge.hidden = pilotTab === 'workload';
+    const panels = workload?.parentElement;
+    if (panels) panels.classList.add('alt2-single-panel');
+    const heading = page.querySelector('h1');
+    const title = pilotTab === 'workload' ? 'İş yükü' : 'Görev şablonları';
+    if (heading && heading.textContent !== title) heading.textContent = title;
+  }
+}
+// Route actions remain native, including opening and restoring saved drafts.
+document.addEventListener('click', event => {
+  const item = event.target.closest('[data-alt2-pilot]');
+  if (item) pilotTab = item.dataset.alt2Pilot;
+  if (event.target.closest('[data-alt2-drafts]')) {
+    event.preventDefault();
+    document.querySelector('.task-form-actions [data-a="closeModal"], .mo-wizard [data-a="closeModal"]')?.click();
+    location.hash = 'drafts';
+  }
+}, true);
+function compactDraftEntry() {
+  const actions = document.querySelector('.task-form-actions, .mo-wizard .mo-brandbar');
+  if (!actions || actions.querySelector('[data-alt2-drafts]')) return;
+  const button = document.createElement('button'); button.type = 'button'; button.className = 'btn btn-secondary';
+  button.dataset.alt2Drafts = ''; button.textContent = 'Taslaklar'; actions.append(button);
+}
+
 function compactShell() {
   const state = demoData();
   const actor = state?.members?.find(person => person.id === state.me);
   document.documentElement.toggleAttribute('data-alt2-readonly', actor?.role === 'Guest');
   compactMobile(state);
+  compactNavigation(state, actor);
+  compactDraftEntry();
   const main = app.querySelector('main.main');
   if (!main) return;
   const bar = main.querySelector(':scope > .topbar');
@@ -78,5 +204,7 @@ function compactShell() {
 
 if (app) {
   new MutationObserver(compactShell).observe(app, { childList: true, subtree: true });
+  const layer = document.querySelector('#layer');
+  if (layer) new MutationObserver(compactDraftEntry).observe(layer, { childList: true, subtree: true });
   compactShell();
 }

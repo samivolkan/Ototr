@@ -136,3 +136,11 @@ html[data-task2-alt2][data-alt2-readonly] button:is([data-a="newTask"],[data-a="
 html[data-task2-alt2][data-alt2-readonly] .task-table tbody tr:has(> td > button[data-a="newTask"]) {
   display: none !important;
 }
+
+/* Role-specific navigation and grouped management views. */
+[data-task2-alt2] .side [hidden],
+[data-task2-alt2] .mo-menu-items [hidden],
+[data-task2-alt2] .page [hidden] { display: none !important; }
+.alt2-section-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.alt2-section-nav .btn { min-height: 30px; }
+.alt2-single-panel { grid-template-columns: minmax(0, 1fr) !important; }
