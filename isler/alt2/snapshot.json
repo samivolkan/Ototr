@@ -60,7 +60,7 @@
     },
     "index.html": {
       "sourceSha256": "d698306be0a2aafd41a8bef835ddae7e17cd48e8b3c4a40c7fee89524807747b",
-      "sha256": "c81c670cf231ca3f5f0c3770b49104668bc0c7441db5471a5b7f1c59b5a3238a",
+      "sha256": "67c45b274df563be06de3397918d552e8fa54e911c6fc9ef89af1ecb97ec8dc3",
       "adapted": true
     },
     "manifest.webmanifest": {
@@ -107,6 +107,16 @@
     "compact-density.css": {
       "sourceSha256": null,
       "sha256": "105a6100408633a4b1c421e26ceeacd9b6ddeb3bd06c1116987401841a93f108",
+      "adapted": true
+    },
+    "compact-detail.css": {
+      "sourceSha256": null,
+      "sha256": "096b437968059038d3a6bfc45ebaf81a353c43f5ddf7c02ab16cb317cd181a65",
+      "adapted": true
+    },
+    "compact-detail.js": {
+      "sourceSha256": null,
+      "sha256": "bbd6ced2f3422c133a6f3dd273b0606176272df69a2deb9f4a2d2252e1053989",
       "adapted": true
     }
   },
