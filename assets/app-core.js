@@ -2856,6 +2856,7 @@ function renderNav(){
   const navButton = ([id,label,ic]) => {
     const count = `${id==='franchise'?'<span class="count">'+leads.filter(l=>String(l.type||'').includes('Franchise')).length+'</span>':''}${id==='crisis'?'<span class="count">'+tickets.filter(t=>t.severity==='Yüksek').length+'</span>':''}`;
     const btn = `<button data-nav-route="${id}" class="${id===current?'active':''}">${icon(ic)}<span>${label}</span>${count}</button>`;
+    if(id==='ototr-web') return `<div class="nav-node">${btn}</div><div class="nav-node"><button type="button" data-web-arayuz title="OtoTR web arayüzünü yeni sekmede aç">${icon('globe')}<span>WEB ARAYÜZ</span></button></div>`;
     if(id==='academy') return `<div class="nav-node has-sub">${btn}<div class="nav-sub ${current==='academy'?'open':''}">${sideAcademyItems}</div></div>`;
     if(id==='erp-arge') return `<div class="nav-node has-sub arge-nav-node">${btn}<div class="nav-sub ${current==='erp-arge'?'open':''}">${sideArgeItems}</div></div>`;
     return id==='hr' ? `<div class="nav-node has-sub">${btn}<div class="nav-sub ${current==='hr'?'open':''}">${sideHrItems}</div></div>` : `<div class="nav-node">${btn}</div>`;
@@ -2868,6 +2869,7 @@ function renderNav(){
   nav.innerHTML = navGroups.map(([g,items]) => g==='Gereksiz'
     ? `<div class="unused-nav-group"><button type="button" class="unused-nav-toggle" aria-expanded="${unusedNavOpen}" aria-controls="unused-nav-items">${icon('archive')}<span>${g}</span><span class="unused-nav-chevron" aria-hidden="true">▾</span></button><div id="unused-nav-items" class="unused-nav-items" ${unusedNavOpen?'':'hidden'}>${items.map(navButton).join('')}</div></div>`
     : `<div class="nav-title">${g}</div>` + items.map(navButton).join('')).join('');
+  nav.querySelector('[data-web-arayuz]')?.addEventListener('click',()=>window.open('https://ototr-ekspertiz.samivolkan.chatgpt.site/','_blank','noopener,noreferrer'));
   nav.querySelector('.unused-nav-toggle').addEventListener('click',event=>{
     unusedNavOpen=!unusedNavOpen;
     event.currentTarget.setAttribute('aria-expanded',String(unusedNavOpen));
