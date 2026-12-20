@@ -16,7 +16,7 @@
       legalPanel.className = 'franchise-legal-panel';
       const frame = document.createElement('iframe');
       frame.title = 'Franchise Hukuk İncelemesi';
-      frame.src = new URL('gm-franchise/legal-review.html?embedded=1&v=20261219-parts', document.baseURI).href;
+      frame.src = new URL('gm-franchise/legal-review.html?embedded=1&v=24', document.baseURI).href;
       frame.style.cssText = 'width:100%;height:calc(100vh - 105px);min-height:520px;border:0;background:#f5f5f3';
       legalPanel.appendChild(frame);
       wrap.appendChild(legalPanel);

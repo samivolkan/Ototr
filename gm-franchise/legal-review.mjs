@@ -1,7 +1,7 @@
 import {browserRuntimeConfig, createFranchiseLiveClient} from './franchise-live-client.mjs';
 import {buildLegalOutline} from './legal-outline.mjs';
 import {legalReviewActions} from './legal-review-actions.mjs?v=3';
-import {splitLegalParts} from './legal-parts.mjs';
+import {splitLegalParts} from './legal-parts.mjs?v=24';
 
 const $ = id => document.getElementById(id);
 const config = browserRuntimeConfig();
@@ -48,6 +48,7 @@ async function load(){
   proposals=await request('/rest/v1/rpc/franchise_legal_ai_list');
   $('login').hidden=true; $('workspace').hidden=false;
   $('version').textContent=snapshot.version.title+' · '+snapshot.version.version;
+  renderReviewNotes();
   renderOutline();
   render();
 }
@@ -136,6 +137,15 @@ function renderOutline(){
     root.append(section);
   }
   if(activeClause)setActiveClause(activeClause);
+}
+function renderReviewNotes(){
+  let box=$('review-notes');
+  if(!box){box=element('details',undefined,'suggestion');box.id='review-notes';
+    $('workspace').prepend(box);}
+  box.replaceChildren(element('summary','İmzadan önce teyit edilecek hususlar'));
+  const list=element('ul');
+  for(const note of snapshot.version.review_notes||[])list.append(element('li',note));
+  box.hidden=!list.children.length;box.append(list);
 }
 function render(){
   const list=snapshot.version.clauses, accepted=list.filter(c=>latest(c.id)?.decision==='accepted').length;

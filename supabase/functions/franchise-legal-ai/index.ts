@@ -26,7 +26,14 @@ Deno.serve(async req=>{
     if(!clause)return json({error:'Madde bulunamadı'},400);
     const id=String(clause.id), part=String(input.part), body=String(clause.body||'');
     if(!/^\d{1,3}$/.test(id)||!/^\d{1,3}(\.\d{1,3}[a-z]?)?$/.test(part))return json({error:'Geçersiz bölüm'},400);
-    const matches=[...body.matchAll(new RegExp('(?:^|\\s)('+id+'\\.\\d{1,2}[a-z]?)\\s+','g'))];
+    const matches:RegExpMatchArray[]=[];
+    let last=0, suffix='';
+    for(const m of body.matchAll(new RegExp('(?:^|\\s)('+id+'\\.\\d{1,2}[a-z]?)\\s+','g'))){
+      const rank=m[1].slice(id.length+1).match(/^(\d+)([a-z]?)$/)!;
+      const n=Number(rank[1]), s=rank[2];
+      if(/(?:madde|maddesi)\s*$/iu.test(body.slice(0,m.index))||n<last||(n===last&&s<suffix))continue;
+      matches.push(m);last=n;suffix=s;
+    }
     let text='';
     if(!matches.length&&part===id)text=body.trim();
     else if(part===id&&matches.length)text=body.slice(0,matches[0].index).trim();
