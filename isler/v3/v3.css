@@ -98,3 +98,10 @@ html[data-task2-v3][data-theme=dark]{--r-sm:10px;--r:13px;--r-lg:18px;--gutter:1
  [data-task2-v3] .mo-nav button.active:after{background:#191b19}
  [data-task2-v3] .mo-header:has(+.mo-content .alt2-ops-host) .mo-screen-heading h1{visibility:hidden}
 }
+/* Native task and coordination headers share V3's neutral palette. */
+[data-task2-v3]{--task-header-bg:#252826}
+[data-task2-v3] .page.flush>.ph.th-head{--glass:#ffffff10;--rim:#ffffff35;background:#252826;border-radius:15px 15px 0 0}
+[data-task2-v3] .th-create{background:#10110f;border-radius:999px;box-shadow:none}
+[data-task2-v3] .th-create .th-menu{border-radius:0 999px 999px 0}
+[data-task2-v3] .th-head :is(.th-links button,.te-trigger,.th-menu,.th-tool){border-radius:999px}
+[data-task2-v3] :is(.op-desk,#op-decision){--op-ink:#222522;--op-muted:#5a5e59;--op-line:#e0e2dd;--op-pale:#f4f4f1;--op-accent:#272a26;--op-selected:#e6e8e3;--op-r:18px}
