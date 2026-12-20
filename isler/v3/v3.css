@@ -87,3 +87,14 @@ html[data-task2-v3][data-theme=dark]{--r-sm:10px;--r:13px;--r-lg:18px;--gutter:1
 [data-task2-v3] .mo-task-list .mo-row{background:var(--surface-2);border-radius:12px;margin-block:4px;padding:7px;border:0}
 [data-task2-v3] .mo-project-card{min-height:88px;padding:11px;gap:8px}
 [data-task2-v3] .mo-screen-heading{letter-spacing:-.025em}
+@media(max-width:800px){
+ [data-task2-v3] .mo-brand{background:#191b19;border-radius:10px;padding:4px 6px}
+ [data-task2-v3] .mo-ribbon{display:none}
+ [data-task2-v3] .mo-screen-heading{min-height:40px;padding:3px 14px 6px}
+ [data-task2-v3] .mo-screen-heading h1{font-size:18px}
+ [data-task2-v3] .mo-content{margin-top:0;border-radius:16px 16px 0 0;padding-top:8px;background:var(--bg)}
+ [data-task2-v3] .mo-nav button{min-height:42px;padding:2px 0 5px;gap:3px}
+ [data-task2-v3] .mo-nav button.active{color:#191b19}
+ [data-task2-v3] .mo-nav button.active:after{background:#191b19}
+ [data-task2-v3] .mo-header:has(+.mo-content .alt2-ops-host) .mo-screen-heading h1{visibility:hidden}
+}
