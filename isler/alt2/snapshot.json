@@ -25,7 +25,7 @@
     },
     "assets/index-VCeMV535.js": {
       "sourceSha256": "08354bb52faa1ee83f04677565f08910a826e8525584512794fca9f1f451c663",
-      "sha256": "321cee8642d6930aa1872baacc1cdaa4d788acde667cca80e35d1900d9097fa4",
+      "sha256": "c2e96310a699255fe979986a3964a101763bf36380caf8db03be9531cc40ea44",
       "adapted": true
     },
     "assets/org-routing-kZzpedX0.js": {
@@ -60,7 +60,7 @@
     },
     "index.html": {
       "sourceSha256": "d698306be0a2aafd41a8bef835ddae7e17cd48e8b3c4a40c7fee89524807747b",
-      "sha256": "0724f5ef4963066c9e385518cf5957bc25b62a8d9410b656bc7ff5f4da7feec7",
+      "sha256": "90af1e6d5db4020d1c3dbef007b1559886464fd3fc42f508fad3c35f1741a88a",
       "adapted": true
     },
     "manifest.webmanifest": {
@@ -156,12 +156,22 @@
     },
     "demo-sync.src.js": {
       "sourceSha256": null,
-      "sha256": "bfad9008daae6626cb6a58551b9d4fbe43f5b7e731c23be0e3a783b2bbbff665",
+      "sha256": "1ce585fa18565d5fd774478029e14e59a4865bb1aee7717093b02384eef246d5",
       "adapted": true
     },
     "demo-sync.js": {
       "sourceSha256": null,
-      "sha256": "01dc068f2c09ea9de5105bfebf489e939f7c1ab900fdf7114c779a0d9ad3d3b3",
+      "sha256": "7967dfcb5542e026646e6db69705926f4ea34e2ce629a2e7c026320e55f57edf",
+      "adapted": true
+    },
+    "file-sync.src.js": {
+      "sourceSha256": null,
+      "sha256": "22999008adbb4e19457c0c1a5cba518eb32929a71e48cc1d5b8fb455bad37e53",
+      "adapted": true
+    },
+    "file-sync.js": {
+      "sourceSha256": null,
+      "sha256": "3fb18184417a14f7aec70557820f07067afe8082b24cd17e3dbf32a16d3df4b1",
       "adapted": true
     }
   },

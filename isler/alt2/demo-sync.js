@@ -465,7 +465,7 @@ function renderDialog() {
         input.select();
         setStatus("ready", "Ba\u011Flant\u0131 se\xE7ildi. Cihaz\u0131n\u0131z\u0131n kopyalama se\xE7ene\u011Fini kullan\u0131n.");
       }
-    }, true), node("p", "alt2-sync-note", "Ba\u011Flant\u0131y\u0131 yaln\u0131z demo testine kat\u0131lacak ki\u015Fiye g\xF6nderin. Dosya i\xE7eri\u011Fi ve cihaz ayarlar\u0131 bu s\xFCr\xFCmde yerel kal\u0131r. Son yaz\u0131mdan 30 g\xFCn sonra oda s\xFCresi dolar."));
+    }, true), node("p", "alt2-sync-note", "Ba\u011Flant\u0131y\u0131 yaln\u0131z demo testine kat\u0131lacak ki\u015Fiye g\xF6nderin. Kan\u0131t dosyalar\u0131 \u015Fifreli e\u015Fitlenir. Cihaz ayarlar\u0131 yerel kal\u0131r. Son yaz\u0131mdan 30 g\xFCn sonra oda s\xFCresi dolar."));
     const controls = node("div", "alt2-sync-actions");
     const resolve = action("Sunucu s\xFCr\xFCm\xFCn\xFC y\xFCkle", async () => {
       if (!conflict) return;
