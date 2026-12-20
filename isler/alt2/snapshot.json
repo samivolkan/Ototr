@@ -60,7 +60,7 @@
     },
     "index.html": {
       "sourceSha256": "d698306be0a2aafd41a8bef835ddae7e17cd48e8b3c4a40c7fee89524807747b",
-      "sha256": "67c45b274df563be06de3397918d552e8fa54e911c6fc9ef89af1ecb97ec8dc3",
+      "sha256": "c2927622b42d62c49764b97b299ef422a8269ba53038c90343162796c480c7c5",
       "adapted": true
     },
     "manifest.webmanifest": {
@@ -96,12 +96,12 @@
     },
     "compact-layout.js": {
       "sourceSha256": null,
-      "sha256": "956068153a5d1fea13b8bec49ad90e2b5fb8858ff228bc7a598ce7f271b4897c",
+      "sha256": "0c7eb590697571887b201167dbd2b6b787a7e200a04e114d3fb74f9a64a094e4",
       "adapted": true
     },
     "compact-layout.css": {
       "sourceSha256": null,
-      "sha256": "2867ce27f0a529311da25d7d12d598294a1285e9d4866317aee0d9506401d5d5",
+      "sha256": "6cdc373faec995767890a9dc1b080b1b48f36343b492f46346e3fe0e5b2cff2c",
       "adapted": true
     },
     "compact-density.css": {
@@ -117,6 +117,16 @@
     "compact-detail.js": {
       "sourceSha256": null,
       "sha256": "bbd6ced2f3422c133a6f3dd273b0606176272df69a2deb9f4a2d2252e1053989",
+      "adapted": true
+    },
+    "home-dashboard.src.js": {
+      "sourceSha256": null,
+      "sha256": "466c04c4051705c5cda8033eb1abf292c855d0ca25b616d81f3ae794fd99bf55",
+      "adapted": true
+    },
+    "home-dashboard.js": {
+      "sourceSha256": null,
+      "sha256": "3defc38c2d335d20b340b11055c00c66cd88058c9b0470d2c501d6de84805a23",
       "adapted": true
     }
   },

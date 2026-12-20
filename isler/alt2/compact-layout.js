@@ -36,7 +36,7 @@ function compactMobile(state) {
   for (const person of users) {
     const option = document.createElement('option');
     option.value = person.id;
-    option.textContent = person.name + (person.title ? ' · ' + person.title : '');
+    option.textContent = person.title ? person.title + ' · ' + person.name : person.name;
     option.selected = person.id === state.me;
     select.append(option);
   }

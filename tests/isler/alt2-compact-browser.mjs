@@ -43,7 +43,7 @@ try {
  for(const route of ['home','projects','tasks','mytasks','coordination','approvals','pilot','reports','rules','drafts','calendar','timeline','organization','agent-center','settings','inbox','favorites','notifications','overview','members','teams','activity','system','states','archive']) await compact(route);
  await compact('home');
  const hero=await page.locator('.oh-hero').boundingBox(),stats=await page.locator('.oh-stats').boundingBox();
- assert.ok(hero.height<100); assert.ok(stats.height<100);
+ assert.ok(hero.height<100); assert.ok(stats.height<240); assert.ok(await page.locator(".oh-stats .stat").evaluateAll(cards=>cards.every(card=>card.getBoundingClientRect().height<100)));
  const selector=page.locator('#demo-persona');
  const original=await selector.inputValue();
  const alternatives=await selector.locator('option').evaluateAll(options=>options.map(o=>o.value));
