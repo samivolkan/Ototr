@@ -7,3 +7,7 @@ verify_jwt = false
 [functions.alt2-demo-push]
 # Isolated demo rooms use a separate capability proof checked by the handler.
 verify_jwt = false
+
+[functions.alt2-operations-ai]
+# Dedicated synthetic room capability and server-side quota.
+verify_jwt = false

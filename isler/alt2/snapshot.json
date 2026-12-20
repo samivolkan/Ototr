@@ -25,7 +25,7 @@
     },
     "assets/index-VCeMV535.js": {
       "sourceSha256": "08354bb52faa1ee83f04677565f08910a826e8525584512794fca9f1f451c663",
-      "sha256": "6decb425a38a57f06203200c3d67f70108f4f045cd2b084b154365d56ee9a83b",
+      "sha256": "16a07c2639c2db3c56c27093ea9ef835ab4d6f28ffc7538deeb3c908f9b59e5f",
       "adapted": true
     },
     "assets/org-routing-kZzpedX0.js": {
@@ -60,7 +60,7 @@
     },
     "index.html": {
       "sourceSha256": "d698306be0a2aafd41a8bef835ddae7e17cd48e8b3c4a40c7fee89524807747b",
-      "sha256": "569546103d99b4bce2fe9d72970c292ae43e81aa3fd6597a2513b43f31fe2fa8",
+      "sha256": "6a53dfa891375305d7b3a36e8391ec1ad24eb06dd82ee1784b1755ea57790e32",
       "adapted": true
     },
     "manifest.webmanifest": {
@@ -101,7 +101,7 @@
     },
     "compact-layout.css": {
       "sourceSha256": null,
-      "sha256": "70e4149d80928f36597573ffa7ac901f5a085ecadbab3de7ceaad043d0793141",
+      "sha256": "b88f0fb13db866c4fadd18faf00476ddc5307411721f9c7f9faa3a7ae447bbbc",
       "adapted": true
     },
     "compact-density.css": {
@@ -188,6 +188,21 @@
       "sourceSha256": null,
       "sha256": "ecae2348e3f7398afa79ca7e67a917c186eb0950e0aa6bf7caa7606f0bc04831",
       "adapted": true
+    },
+    "operations-center-core.mjs": {
+      "sourceSha256": null,
+      "adapted": true,
+      "sha256": "106c9d5b082d2cd17dd86ad3832cd635f55f75a1461996eb63a43997943925ad"
+    },
+    "operations-center.src.js": {
+      "sourceSha256": null,
+      "adapted": true,
+      "sha256": "9442e49f32943efeff98932844b3f33d6fb81b65b541bf912bcd132c0e089e25"
+    },
+    "operations-center.js": {
+      "sourceSha256": null,
+      "adapted": true,
+      "sha256": "a108e17db8af83c7cbf113ea2ed5a0511f028cab15dac116e3ad8565e53b802c"
     }
   },
   "compatibilityFixes": [

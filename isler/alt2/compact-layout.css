@@ -244,3 +244,30 @@ html[data-task2-alt2] .mo-header:has(>.alt2-sync-control) { padding-block:2px; }
 .alt2-push-panel { margin-top:8px; padding-top:10px; border-top:1px solid #dde2e7; }
 .alt2-push-panel h3 { font-size:14px; margin:0 0 5px; }
 .alt2-push-status { font-size:12px; margin-top:6px; overflow-wrap:anywhere; }
+.alt2-ops-entry { width:100%; min-height:32px; margin:0 0 5px; justify-content:flex-start; }
+.alt2-ops-host > :not(.alt2-operations-center):not(.alt2-section-nav) { display:none!important; }
+.alt2-operations-center { min-width:0; color:var(--text,#182333); }
+.alt2-ops-header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.alt2-ops-header h1 { font-size:21px; margin:0; }
+.alt2-ops-muted { font-size:12px; color:var(--text-2,#526174); margin:5px 0; overflow-wrap:anywhere; }
+.alt2-ops-tabs { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 10px; }
+.alt2-ops-tabs [aria-pressed=true] { background:#eaf1ff; color:#17375c; border-color:#5473ac; }
+.alt2-ops-panel { padding:10px; border:1px solid var(--border,#ddd); border-radius:8px; background:var(--surface,#fff); min-width:0; }
+.alt2-ops-panel h2 { font-size:15px; margin:2px 0 7px; }
+.alt2-ops-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
+.alt2-ops-kpi { display:flex; flex-direction:column; align-items:flex-start; gap:5px; padding:8px; border:1px solid var(--border,#ddd); border-radius:6px; background:var(--surface,#fff); text-align:left; color:inherit; min-width:0; }
+.alt2-ops-kpi small { font-size:11px; }
+.alt2-ops-kpi strong { font-size:23px; }
+.alt2-ops-form { display:flex; flex-wrap:wrap; gap:7px; align-items:end; margin:8px 0 12px; }
+.alt2-ops-form label { flex:1 1 120px; min-width:0; display:grid; gap:4px; font-size:12px; }
+.alt2-ops-form .input { width:100%; min-width:0; }
+.alt2-ops-table { width:100%; overflow-x:auto; margin:5px 0 10px; }
+.alt2-ops-table table { width:100%; border-collapse:collapse; font-size:12px; text-align:left; }
+.alt2-ops-table th,.alt2-ops-table td { padding:6px; border-bottom:1px solid var(--border,#ddd); vertical-align:middle; }
+.alt2-ops-table th { color:var(--text-2,#526174); font-weight:600; }
+.alt2-ops-table .btn { white-space:normal; text-align:left; height:auto; min-height:28px; }
+.alt2-ops-case { border-top:1px solid var(--border,#ddd); padding:9px 0; overflow-wrap:anywhere; }
+.alt2-ops-ai { font-size:12px; background:#f0f5fd; color:#263e62; padding:7px; border-radius:5px; white-space:pre-wrap; }
+.alt2-ops-message { padding:7px; background:#eaf7ee; color:#236343; border-radius:6px; font-size:12px; }
+.alt2-ops-message.error { background:#fff0ec; color:#a33127; }
+@media(max-width:800px){.alt2-ops-kpis {grid-template-columns:repeat(3,minmax(0,1fr))}.alt2-ops-header h1{font-size:18px}.alt2-ops-table table{min-width:340px}.alt2-ops-form label{flex-basis:100%}.alt2-ops-panel{padding:8px}}
