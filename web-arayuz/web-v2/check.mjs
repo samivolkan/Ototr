@@ -58,6 +58,11 @@ for(const [file,html] of pages){
     for(const label of ['Şanzıman Kontrolü','OBD Kontrolü','Yol Testi'])assert(markup.includes(label),file+' '+label);
     assert.equal((markup.match(/class="point-cycle"/g)||[]).length,1,file+' otomatik sıra kontrolü');
   }
+  if(route==='blog'){
+    const toolbar=markup.match(/<div class="blog-tools">[\s\S]*?<\/nav>[\s\S]*?id="query-blog"/)?.[0];
+    assert(toolbar&&toolbar.indexOf('category-links')<toolbar.indexOf('id="query-blog"'),file+' kategori yanındaki arama');
+    assert.equal((markup.match(/id="query-blog"/g)||[]).length,1,file+' tek arama alanı');
+  }
   if(route==='iletisim')assert.match(markup,/<a href="tel:\+905527415143" class="btn primary">[^]*?0552 741 51 43<\/a>/,file);
   {
     assert.match(markup,/id="header-theme"/,file+' masaüstü renk seçici');
