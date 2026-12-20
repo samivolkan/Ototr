@@ -22,7 +22,7 @@ function walk(dir){for(const item of fs.readdirSync(dir,{withFileTypes:true})){
     continue;
   }
   if(file===path.join(root,'isler','alt2','index.html')){
-    if(!html.includes('data-task2-alt2')||!html.includes("connect-src 'none'"))throw new Error('Alt 2 isolated reference entry is missing');
+    if(!html.includes('data-task2-alt2')||!html.includes('connect-src https://bsjkohwbtrfwrqcyhsfz.supabase.co'))throw new Error('Alt 2 isolated reference entry is missing');
     continue;
   }
   if(file===path.join(root,'muhasebe-v2','index.html')){

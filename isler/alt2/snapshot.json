@@ -60,7 +60,7 @@
     },
     "index.html": {
       "sourceSha256": "d698306be0a2aafd41a8bef835ddae7e17cd48e8b3c4a40c7fee89524807747b",
-      "sha256": "96c2c7f745124fec5cc3aad1ef643bdcc1e50d3ca1c6bf207f03bc9bc29d88a8",
+      "sha256": "0724f5ef4963066c9e385518cf5957bc25b62a8d9410b656bc7ff5f4da7feec7",
       "adapted": true
     },
     "manifest.webmanifest": {
@@ -101,7 +101,7 @@
     },
     "compact-layout.css": {
       "sourceSha256": null,
-      "sha256": "700481737ac55006cf4546b86c8a5607e733f7df95f3abbad264340198aff336",
+      "sha256": "7e6a6fcb7ea0a5f64a0f185870a1d57790df0f97af0afce30ee485e4d6c10304",
       "adapted": true
     },
     "compact-density.css": {
@@ -137,6 +137,31 @@
     "coordination.js": {
       "sourceSha256": null,
       "sha256": "e1d8851bd572dbdaf713031176fd6042d640503754dd63e2d293a91b88260a9b",
+      "adapted": true
+    },
+    "snapshot-boot.js": {
+      "sourceSha256": null,
+      "sha256": "96077ec0cf72f70a60b4f3dec96470345643c926b45f0182321ccf199f2968d0",
+      "adapted": true
+    },
+    "demo-sync-config.js": {
+      "sourceSha256": null,
+      "sha256": "df3701de2b4009cd25c72efa1475ec7eb8ce17dcb72adf78ef2fa66d7af9e6b1",
+      "adapted": true
+    },
+    "demo-sync-core.mjs": {
+      "sourceSha256": null,
+      "sha256": "b3b32d1d9c5a59b7df2997a4bda5ffce709173cf8ae3896bf86be0a18072463b",
+      "adapted": true
+    },
+    "demo-sync.src.js": {
+      "sourceSha256": null,
+      "sha256": "bfad9008daae6626cb6a58551b9d4fbe43f5b7e731c23be0e3a783b2bbbff665",
+      "adapted": true
+    },
+    "demo-sync.js": {
+      "sourceSha256": null,
+      "sha256": "01dc068f2c09ea9de5105bfebf489e939f7c1ab900fdf7114c779a0d9ad3d3b3",
       "adapted": true
     }
   },

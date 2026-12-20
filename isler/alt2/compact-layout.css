@@ -218,3 +218,26 @@ html[data-task2-alt2][data-alt2-readonly] .task-table tbody tr:has(> td > button
 .alt2-coord-secondary .op-empty { padding:10px 12px!important; min-height:0!important; }
 .alt2-coord-home .btn { min-width:0; min-height:32px; white-space:normal; }
 .drawer [data-alt2-manage-ready] [hidden], .drawer .op-lifecycle details[hidden] { display:none!important; }
+
+/* Optional, encrypted shared demo connection. Local-only remains the default. */
+.alt2-sync-control { font-size:11px; min-height:26px; padding:3px 7px; white-space:nowrap; }
+.topbar .op-connection.alt2-sync-native > b,.topbar .op-connection.alt2-sync-native > svg { display:none; }
+.alt2-sync-control[data-status=ready] { color:#246a42; border-color:#84c79d; background:#f0faf3; }
+.alt2-sync-control[data-status=error],.alt2-sync-control[data-status=conflict] { color:#a33127; background:#fff0ec; }
+.mo-header>.alt2-sync-control { display:block; margin:0 12px 0 auto; color:#17212c; background:#fff; height:27px; min-height:27px; padding:0 7px; }
+.alt2-sync-dialog { width:min(520px,calc(100vw - 24px)); max-height:90dvh; overflow:auto; border:1px solid #d9dce3; border-radius:12px; padding:16px; background:#fff; color:#17212c; box-shadow:0 18px 60px #17212c40; font:14px system-ui,sans-serif; }
+.alt2-sync-dialog::backdrop { background:#131b2588; }
+.alt2-sync-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.alt2-sync-head h2 { font-size:18px; margin:0; }
+.alt2-sync-note,.alt2-sync-message { font-size:12px; color:#475569; line-height:1.5; margin:10px 0; }
+.alt2-sync-message { border-radius:5px; background:#eef4fa; padding:8px; }
+.alt2-sync-message[data-status=error],.alt2-sync-message[data-status=conflict] { background:#fff0ec; color:#a33127; }
+.alt2-sync-body { display:grid; gap:10px; }
+.alt2-sync-body label { display:grid; gap:5px; font-size:12px; }
+.alt2-sync-body .input { width:100%; min-width:0; font-size:13px; }
+.alt2-sync-actions { display:flex; flex-wrap:wrap; gap:7px; }
+.alt2-sync-dialog [hidden] { display:none!important; }
+
+html[data-task2-alt2] .mo-header:has(>.alt2-sync-control) { padding-block:2px; }
+.mo-header:has(>.alt2-sync-control) .mo-brandbar { height:52px; padding-block:4px; }
+.mo-header:has(>.alt2-sync-control) .mo-ribbon { height:8px; }

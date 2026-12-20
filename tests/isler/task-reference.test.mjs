@@ -11,9 +11,9 @@ test('Alt 2 assets stay pinned to the requested historical reference',async()=>{
   if(!entry.adapted)assert.equal(entry.sha256,entry.sourceSha256,file);
  }
 });
-test('Alt 2 is an isolated demo with its own storage and no live API connection',async()=>{
+test('Alt 2 is an isolated demo with a dedicated encrypted room connection',async()=>{
  const html=await fs.readFile(new URL('index.html',root),'utf8');
- assert.match(html,/data-task2-alt2/);assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/runtime-config\.js/);
+ assert.match(html,/data-task2-alt2/);assert.match(html,/connect-src https:\/\/bsjkohwbtrfwrqcyhsfz\.supabase\.co;/);assert.doesNotMatch(html,/runtime-config\.js/);
  const boot=await fs.readFile(new URL('snapshot-boot.js',root),'utf8');assert.match(boot,/searchParams\.set\('demo','task'\)/);
  const code=await fs.readFile(new URL('assets/index-VCeMV535.js',root),'utf8');
  assert.ok(code.includes(snapshot.storagePrefix+'ototr.isler.public-task-demo.v1'));
@@ -26,5 +26,5 @@ test('ERP navigation exposes Alt 2 separately while actual TASK keeps its authen
  const core=await fs.readFile(new URL('../../assets/app-core.js',import.meta.url),'utf8');
  assert.match(core,/\["task-alt2", "Alt 2", "copy"\]/);assert.match(core,/location\.assign\('isler\/alt2\/\?demo=task#projects'\)/);
  assert.match(core,/location\.assign\('isler\/app\/#home'\)/);
- const gate=await fs.readFile(new URL('../../scripts/apply-erp-access-gate.cjs',import.meta.url),'utf8');assert.ok(gate.includes("'isler','alt2','index.html'"));assert.ok(gate.includes("connect-src 'none'"));
+ const gate=await fs.readFile(new URL('../../scripts/apply-erp-access-gate.cjs',import.meta.url),'utf8');assert.ok(gate.includes("'isler','alt2','index.html'"));assert.ok(gate.includes('connect-src https://bsjkohwbtrfwrqcyhsfz.supabase.co'));
 });
