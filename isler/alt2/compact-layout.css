@@ -185,3 +185,36 @@ html[data-task2-alt2][data-alt2-readonly] .task-table tbody tr:has(> td > button
  .oh-home .alt2-home-task { min-height:34px; }
 }
 @media(min-width:900px) { [data-task2-alt2] .oh-home .alt2-home-task { min-height:36px; } }
+
+/* Coordination handoffs expose only authorized task content and preserve the native task workflow. */
+.alt2-coord-home { margin: 3px 0 6px; }
+.alt2-coord-home .btn { width: 100%; text-align: left; justify-content: flex-start; }
+.alt2-coord-queue { min-width: 0; }
+.alt2-coord-tabs { display:flex; flex-wrap:wrap; gap:5px; padding:8px; }
+.alt2-coord-tabs [aria-pressed=true] { background:#eaf1ff; border-color:#4265a7; color:#17375c; }
+.alt2-coord-row { padding:10px 12px; border-top:1px solid var(--border,#ddd); }
+.alt2-coord-row-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:13px; }
+.alt2-coord-status { font-size:11px; background:#eaf1ff; color:#17375c; padding:3px 5px; border-radius:5px; }
+.alt2-coord-row[data-status=resolved] .alt2-coord-status { background:#e6f4eb; color:#266343; }
+.alt2-coord-meta,.alt2-coord-private { font-size:11px; margin:5px 0; color:var(--text-2,#555); overflow-wrap:anywhere; }
+.alt2-coord-open { width:100%; white-space:normal; height:auto; min-height:30px; text-align:left; justify-content:flex-start; overflow-wrap:anywhere; }
+.alt2-coord-row>small { display:block; margin-top:3px; font-size:11px; }
+.alt2-coord-form { display:flex; align-items:flex-end; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.alt2-coord-form label { min-width:110px; flex:1; display:grid; gap:3px; font-size:11px; }
+.alt2-coord-form .input,.alt2-coord-form .select { width:100%; min-width:0; }
+.alt2-coord-form .btn { white-space:nowrap; }
+.alt2-coord-error { flex-basis:100%; color:#a33127; font-size:12px; margin:0; }
+.alt2-coord-error:empty { display:none; }
+.alt2-coord-history { margin:6px 0; font-size:11px; }
+.alt2-coord-history p { display:grid; gap:2px; margin:5px 0; overflow-wrap:anywhere; }
+.alt2-mobile-management { margin:8px 0; }
+@media(max-width:650px) { .alt2-coord-form label { flex-basis:100%; } .alt2-coord-queue { margin-top:8px; } }
+.alt2-coord-home { display:flex; gap:5px; flex-wrap:wrap; }
+.alt2-coord-home .btn { width:auto; flex:1; }
+.alt2-coord-late { color:#a33127; font-weight:600; font-size:12px; margin:5px 0; }
+.alt2-coord-note { padding:0 8px; }
+.alt2-coord-queue { margin-bottom:10px; }
+.alt2-coord-secondary { grid-template-columns:minmax(0,1fr)!important; }
+.alt2-coord-secondary .op-empty { padding:10px 12px!important; min-height:0!important; }
+.alt2-coord-home .btn { min-width:0; min-height:32px; white-space:normal; }
+.drawer [data-alt2-manage-ready] [hidden], .drawer .op-lifecycle details[hidden] { display:none!important; }

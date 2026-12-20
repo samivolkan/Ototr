@@ -60,7 +60,7 @@ function model(state) {
     const blocked = new Set(assignmentIssues(data,tasks).map(row=>row.task.id));
     for (const t of open) if (t.lifecycle && lifecycleBlockers(data,t).length) blocked.add(t.id);
     const escalated = new Set((data.taskOperations?.escalations || []).filter(e=>e.state==='open' && (e.recipient===actor.id || tasks.some(t=>t.id===e.taskId))).map(e=>e.taskId));
-    cards = [['incoming','Ajanlardan gelen işler',open.filter(t=>t.sourceType==='agent')],['agentPending','Ajanlarda bekleyen işler',open.filter(t=>t.workflowMeta?.execution==='agent')],['evaluation','Değerlendirme bekleyen',stage('evaluation')],['blocked','Atama engelleri',open.filter(t=>blocked.has(t.id))],['escalated','Aşama süresi aşılmış işler',open.filter(t=>escalated.has(t.id))],...cards];
+    cards = [['incoming','Ajanlardan gelen işler',open.filter(t=>t.sourceType==='agent')],['agentPending','Ajanlarda bekleyen işler',open.filter(t=>t.workflowMeta?.execution==='agent')],['evaluation','Değerlendirme bekleyen',stage('evaluation')],['blocked','Atama engelleri',open.filter(t=>blocked.has(t.id))],['escalated','Görülebilen süre aşımları',open.filter(t=>escalated.has(t.id))],...cards];
   }
   const closedScope = manager || guest ? closed : closed.filter(t=>t.assignee===actor.id);
   const denominator = focus.length + closedScope.length;

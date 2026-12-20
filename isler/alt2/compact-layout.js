@@ -173,6 +173,11 @@ function compactShell() {
   const actor = state?.members?.find(person => person.id === state.me);
   document.documentElement.toggleAttribute('data-alt2-readonly', actor?.role === 'Guest');
   compactMobile(state);
+  const coordinator = state?.members?.find(person => person.id === 'demo-volkan');
+  if (coordinator) for (const option of app.querySelectorAll('#demo-persona option[value="demo-volkan"]')) {
+    const label = 'Koordinatör · ' + coordinator.name;
+    if (option.textContent !== label) option.textContent = label;
+  }
   compactNavigation(state, actor);
   compactDraftEntry();
   const main = app.querySelector('main.main');

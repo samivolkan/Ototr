@@ -254,7 +254,7 @@ function model(state) {
     const blocked = new Set(assignmentIssues(data, tasks).map((row2) => row2.task.id));
     for (const t of open) if (t.lifecycle && lifecycleBlockers(data, t).length) blocked.add(t.id);
     const escalated = new Set((data.taskOperations?.escalations || []).filter((e) => e.state === "open" && (e.recipient === actor.id || tasks.some((t) => t.id === e.taskId))).map((e) => e.taskId));
-    cards = [["incoming", "Ajanlardan gelen i\u015Fler", open.filter((t) => t.sourceType === "agent")], ["agentPending", "Ajanlarda bekleyen i\u015Fler", open.filter((t) => t.workflowMeta?.execution === "agent")], ["evaluation", "De\u011Ferlendirme bekleyen", stage("evaluation")], ["blocked", "Atama engelleri", open.filter((t) => blocked.has(t.id))], ["escalated", "A\u015Fama s\xFCresi a\u015F\u0131lm\u0131\u015F i\u015Fler", open.filter((t) => escalated.has(t.id))], ...cards];
+    cards = [["incoming", "Ajanlardan gelen i\u015Fler", open.filter((t) => t.sourceType === "agent")], ["agentPending", "Ajanlarda bekleyen i\u015Fler", open.filter((t) => t.workflowMeta?.execution === "agent")], ["evaluation", "De\u011Ferlendirme bekleyen", stage("evaluation")], ["blocked", "Atama engelleri", open.filter((t) => blocked.has(t.id))], ["escalated", "G\xF6r\xFClebilen s\xFCre a\u015F\u0131mlar\u0131", open.filter((t) => escalated.has(t.id))], ...cards];
   }
   const closedScope = manager || guest ? closed : closed.filter((t) => t.assignee === actor.id);
   const denominator = focus.length + closedScope.length;
