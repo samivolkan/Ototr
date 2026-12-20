@@ -241,3 +241,6 @@ html[data-task2-alt2][data-alt2-readonly] .task-table tbody tr:has(> td > button
 html[data-task2-alt2] .mo-header:has(>.alt2-sync-control) { padding-block:2px; }
 .mo-header:has(>.alt2-sync-control) .mo-brandbar { height:52px; padding-block:4px; }
 .mo-header:has(>.alt2-sync-control) .mo-ribbon { height:8px; }
+.alt2-push-panel { margin-top:8px; padding-top:10px; border-top:1px solid #dde2e7; }
+.alt2-push-panel h3 { font-size:14px; margin:0 0 5px; }
+.alt2-push-status { font-size:12px; margin-top:6px; overflow-wrap:anywhere; }

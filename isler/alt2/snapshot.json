@@ -25,7 +25,7 @@
     },
     "assets/index-VCeMV535.js": {
       "sourceSha256": "08354bb52faa1ee83f04677565f08910a826e8525584512794fca9f1f451c663",
-      "sha256": "c2e96310a699255fe979986a3964a101763bf36380caf8db03be9531cc40ea44",
+      "sha256": "6decb425a38a57f06203200c3d67f70108f4f045cd2b084b154365d56ee9a83b",
       "adapted": true
     },
     "assets/org-routing-kZzpedX0.js": {
@@ -60,7 +60,7 @@
     },
     "index.html": {
       "sourceSha256": "d698306be0a2aafd41a8bef835ddae7e17cd48e8b3c4a40c7fee89524807747b",
-      "sha256": "fe798ac2710329e2e7dcccf157e0dbe13471fbb0a1806b1696c7eafaa3c2adc6",
+      "sha256": "569546103d99b4bce2fe9d72970c292ae43e81aa3fd6597a2513b43f31fe2fa8",
       "adapted": true
     },
     "manifest.webmanifest": {
@@ -101,7 +101,7 @@
     },
     "compact-layout.css": {
       "sourceSha256": null,
-      "sha256": "7e6a6fcb7ea0a5f64a0f185870a1d57790df0f97af0afce30ee485e4d6c10304",
+      "sha256": "70e4149d80928f36597573ffa7ac901f5a085ecadbab3de7ceaad043d0793141",
       "adapted": true
     },
     "compact-density.css": {
@@ -156,12 +156,12 @@
     },
     "demo-sync.src.js": {
       "sourceSha256": null,
-      "sha256": "1ce585fa18565d5fd774478029e14e59a4865bb1aee7717093b02384eef246d5",
+      "sha256": "ef26a34afd5b9f46272135bdf768424dbbc2bbea062f6ba5183bedd0df47f64f",
       "adapted": true
     },
     "demo-sync.js": {
       "sourceSha256": null,
-      "sha256": "7967dfcb5542e026646e6db69705926f4ea34e2ce629a2e7c026320e55f57edf",
+      "sha256": "b0ef423e4e455e1040a25c24e76b682a9db3a3fefae7acaa1e7dfc4e841988ed",
       "adapted": true
     },
     "file-sync.src.js": {
@@ -172,6 +172,21 @@
     "file-sync.js": {
       "sourceSha256": null,
       "sha256": "3fb18184417a14f7aec70557820f07067afe8082b24cd17e3dbf32a16d3df4b1",
+      "adapted": true
+    },
+    "push.src.js": {
+      "sourceSha256": null,
+      "sha256": "7d4596db8c4b03f16d9aa7657edd7833de84e52e82e9ebe807ee8b2ccf30a918",
+      "adapted": true
+    },
+    "push.js": {
+      "sourceSha256": null,
+      "sha256": "432d6e2b4787829e42738f6f962d06db47535982227942a95ced6f315f41508b",
+      "adapted": true
+    },
+    "alt2-push-sw.js": {
+      "sourceSha256": null,
+      "sha256": "ecae2348e3f7398afa79ca7e67a917c186eb0950e0aa6bf7caa7606f0bc04831",
       "adapted": true
     }
   },

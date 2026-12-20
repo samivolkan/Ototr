@@ -307,7 +307,7 @@ async function synchronize() {
   if (!same2(next, remote)) {
     const ciphertext = await seal(keys, next);
     if (!same2(current()?.shared, local)) return;
-    const saved = await rpc("write", keys, { p_expected_version: result.version, p_ciphertext: ciphertext });
+    const saved = window.__alt2Push ? await window.__alt2Push.write(keys, result.version, ciphertext, remote, next) : await rpc("write", keys, { p_expected_version: result.version, p_ciphertext: ciphertext });
     if (!saved.found) throw Error("Ortak demo alan\u0131 art\u0131k eri\u015Filebilir de\u011Fil.");
     if (saved.conflict) {
       setStatus("waiting", "Ba\u015Fka cihazda g\xFCncelleme yap\u0131ld\u0131. Yeniden kar\u015F\u0131la\u015Ft\u0131r\u0131l\u0131yor.");
@@ -498,15 +498,23 @@ function renderDialog() {
     controls.append(resolve, exportButton, action("\u015Eimdi e\u015Fitle", async () => {
       unavailableCode = null;
       await synchronize();
-    }), action("Ba\u011Flant\u0131y\u0131 kes", () => disconnect()), action("\xD6nceki yerel demoya d\xF6n", () => {
-      if (confirm("Bu cihazdaki \xF6nceki yerel demoya d\xF6n\xFCls\xFCn m\xFC? Ortak oda di\u011Fer cihazlarda kal\u0131r.")) disconnect(true);
+    }), action("Ba\u011Flant\u0131y\u0131 kes", async () => {
+      await window.__alt2Push?.disable();
+      disconnect();
+    }), action("\xD6nceki yerel demoya d\xF6n", async () => {
+      if (confirm("Bu cihazdaki \xF6nceki yerel demoya d\xF6n\xFCls\xFCn m\xFC? Ortak oda di\u011Fer cihazlarda kal\u0131r.")) {
+        await window.__alt2Push?.disable();
+        disconnect(true);
+      }
     }), action("Ortak oday\u0131 kapat", async () => {
       if (!confirm("Bu ortak demo odas\u0131 t\xFCm e\u015Fle\u015Fen cihazlar i\xE7in kapat\u0131ls\u0131n m\u0131? Bu cihazdaki g\xF6revler korunur.")) return;
       const keys = await keysFor(room.code);
       await rpc("close", keys);
+      await window.__alt2Push?.disable();
       disconnect();
     }));
     body.append(controls);
+    if (window.__alt2Push) body.append(window.__alt2Push.panel());
   } else {
     body.append(action("Ortak demo ba\u015Flat", startRoom, true));
     const label = node("label", "", "Mevcut demo ba\u011Flant\u0131s\u0131 veya kodu");

@@ -1,0 +1,1 @@
+create function public.alt2_push_room_status(p_room text,p_access text) returns boolean language sql security definer set search_path='' as $$ select alt2_demo_private.push_room_ok(p_room,p_access) $$; revoke all on function public.alt2_push_room_status(text,text) from public,anon,authenticated; grant execute on function public.alt2_push_room_status(text,text) to service_role;
