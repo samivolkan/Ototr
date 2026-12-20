@@ -25,6 +25,10 @@ function walk(dir){for(const item of fs.readdirSync(dir,{withFileTypes:true})){
     if(!html.includes('data-task2-alt2')||!html.includes('connect-src https://bsjkohwbtrfwrqcyhsfz.supabase.co'))throw new Error('Alt 2 isolated reference entry is missing');
     continue;
   }
+  if(file===path.join(root,'isler','v3','index.html')){
+    if(!html.includes('data-task2-alt2 data-task2-v3')||!html.includes('connect-src https://bsjkohwbtrfwrqcyhsfz.supabase.co')||!html.includes('../alt2/snapshot-boot.js')||!html.includes('../alt2/assets/index-VCeMV535.js'))throw new Error('TASK2 V3 isolated demo entry is missing');
+    continue;
+  }
   if(file===path.join(root,'muhasebe-v2','index.html')){
     if(!html.includes('assets/finance-erp-session.mjs'))throw new Error('Finance session gate is missing');
     continue;
