@@ -63,7 +63,9 @@ try {
   await page.goto(url+'#projects');
   await page.locator('.pcard').first().waitFor();
   const projects=await compare(page,'.pcard','#main-content');
-  await page.locator('.pcard').first().click();
+  const populatedProject=await page.evaluate(()=>JSON.parse(localStorage.getItem('ototr.alt2.feffb11.ototr.isler.public-task-demo.v1')).data.tasks.find(task=>!task.archived).project);
+  await page.locator('.pcard[data-id='+JSON.stringify(populatedProject)+']').click();
+  await page.locator('#main-content button[data-tab="board"]').click();
   await page.locator('.kcard').first().waitFor();
   const board=await compare(page,'.kcard','#main-content');
   await page.locator('.kcard').first().click();
