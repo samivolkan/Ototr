@@ -134,7 +134,7 @@ ${nav}<main id="icerik">${patch(main)}</main>${patch(bar)}${foot}
  if(!production)put('kiyi/'+file,coast);
  urls.add(routePath)
 }
-generate('','OtoTR Oto Ekspertiz | Paketler, Randevu ve Online Rapor','OtoTR oto ekspertiz paketlerini ve fiyatlarını karşılaştırın. Şubenizden randevu alın, raporunuza QR kodla erişin veya franchise başvurusu yapın.',home.replace('Tarafsız Rapor.<br>', '<span class="sr-only">OtoTR Oto Ekspertiz. </span>Tarafsız Rapor.<br>').replace('aria-label="Paket seçin" role="group"></div>', 'aria-label="Paket seçin" role="group">'+pricing+'</div>'));
+generate('','OtoTR Oto Ekspertiz | Paketler, Randevu ve Online Rapor','OtoTR oto ekspertiz paketlerini ve fiyatlarını karşılaştırın. Şubenizden randevu alın, raporunuza QR kodla erişin veya franchise başvurusu yapın.',home.replace('Tarafsız Rapor,<br>', '<span class="sr-only">OtoTR Oto Ekspertiz. </span>Tarafsız Rapor,<br>').replace('aria-label="Paket seçin" role="group"></div>', 'aria-label="Paket seçin" role="group">'+pricing+'</div>'));
 for(const x of items)generate(route(x),x.details.seoTitle||x.title+' | OtoTR Ekspertiz',x.details.seoDescription||x.summary,`<div id="publication" data-updated="${x.updated_at}">${detail(x,items,'',known)}</div>`,{record:x});
 generate('yayin','OtoTR Yayınları','OtoTR şube bilgileri ve ekspertiz rehberleri.','<div id="publication"><div class="wrap inside"><h1>OtoTR yayınları</h1><div class="morelinks"><a href="blog/">Tüm yazılar</a><a href="subeler/">Şubeler</a></div></div></div>');
 for(const p of corp){

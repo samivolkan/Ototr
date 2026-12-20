@@ -71,7 +71,7 @@
       <div class="wrap hero-inner">
         <div class="hero-copy">
           <div class="kicker"><span class="stripes" aria-hidden="true"></span>Bağımsız Oto Ekspertiz</div>
-          <h1 id="slogan">Tarafsız Rapor.<br><em>Gerçek Güvence.</em></h1>
+          <h1 id="slogan">Tarafsız Rapor,<br><em>Gerçek Güvence</em></h1>
           <p>Kaportadan motora, aracın durumunu<br class="wide"> ölçümler ve fotoğraflarla raporluyoruz.</p>
           <div class="actions">
             <button class="btn primary" data-panel="book"><i data-i="calendar"></i>Randevu Al</button>
