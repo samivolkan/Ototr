@@ -1,0 +1,25 @@
+{
+  "id": "./?demo=task",
+  "name": "OTOTR TASK2 V3",
+  "short_name": "TASK2 V3",
+  "lang": "tr",
+  "start_url": "./?demo=task#projects",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ededeb",
+  "theme_color": "#ededeb",
+  "icons": [
+    {
+      "src": "../alt2/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../alt2/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
