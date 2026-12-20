@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://ototr.com https://www.ototr.com; font-src 'self'; connect-src https://bsjkohwbtrfwrqcyhsfz.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Web Yönetimi | OtoTR Ekspertiz</title>
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="admin.css?v=appearance1">
+  <script src="../theme.js?v=appearance1"></script>
+  <script defer src="../config.js"></script>
+  <script defer src="admin.js"></script>
+</head>
+<body>
+  <header class="bar"><div class="wrap nav">
+    <a class="brand" href="../" aria-label="OtoTR ana sayfası"><img src="../assets/ototr-logo.svg" width="142" height="42" alt="OtoTR Ekspertiz"></a>
+    <span class="product">Web Yönetimi</span>
+    <a class="site" href="../" target="_blank" rel="noopener">Siteyi görüntüle</a>
+    <span id="identity" hidden></span><button class="btn small" id="logout" hidden>Oturumu kapat</button>
+  </div></header>
+  <main class="wrap">
+    <noscript>Web yönetimi için JavaScript’i etkinleştirin.</noscript>
+    <section class="auth" id="auth">
+      <div class="intro">
+        <div class="label">OtoTR Ekspertiz</div>
+        <h1>Şubeler ve<br> <em>yayınlar.</em></h1>
+        <p>Şube bilgilerini güncelleyin, merkez ve şube yazılarını hazırlayın. Yayımlamadan önce arama sonuçlarında nasıl görüneceklerini kontrol edin.</p>
+      </div>
+      <div class="panel login">
+        <h2>Yönetim girişi</h2>
+        <p>Bu tarayıcıdaki OtoTR ERP oturumunuzu kullanın. Yetkiniz, bağlantı kurulurken kontrol edilir.</p>
+        <button class="btn red wide" id="connect">ERP oturumuyla bağlan</button>
+        <p id="login-message" role="status" hidden></p>
+        <a class="link" id="login" href="https://samivolkan.github.io/Ototr/saha-satis/" target="_blank" rel="noopener noreferrer">ERP girişini yeni sekmede aç</a>
+        <div class="divider"></div>
+        <button class="btn wide" id="try">Örnek verilerle dene</button>
+        <p class="note">Deneme modunda veriler bu sekmede kalır ve sayfa yenilendiğinde silinir. Gerçek bir yayın oluşturulmaz.</p>
+      </div>
+    </section>
+    <p class="demo-banner" id="demo" hidden>Deneme modu açık. Bu sekmedeki değişiklikler ERP’ye gönderilmez ve sitede yayımlanmaz.</p>
+    <p class="notice" id="message" role="status" hidden></p>
+    <section id="list" hidden>
+      <div class="head">
+        <div><div class="label" id="role">Genel merkez</div><h1 tabindex="-1" id="listTitle">Yayın yönetimi</h1></div>
+        <div class="buttons"><button class="btn" id="refresh">Yenile</button><button class="btn red" id="new">Yeni blog yazısı</button></div>
+      </div>
+      <div class="counts">
+        <div><span>Yayındaki şubeler</span><strong id="publishedCount"></strong></div>
+        <div><span>Eksik şube profili</span><strong id="missingCount"></strong></div>
+        <div><span>Yayındaki yazılar</span><strong id="blogCount"></strong></div>
+        <div><span>Taslaklar</span><strong id="draftCount"></strong></div>
+      </div>
+      <div class="panel desk">
+        <div class="tabs" role="group" aria-label="İçerik türü"><button aria-pressed="true" data-type="branch">Şubeler</button><button aria-pressed="false" data-type="blog">Blog yazıları</button></div>
+        <div class="filters">
+          <input id="query" type="search" aria-label="İçerik ara" placeholder="Şube, il veya ilçe ara">
+          <select id="scope-filter" hidden aria-label="Yayın yeri"></select>
+          <select id="status" aria-label="Durum"><option value="">Tüm durumlar</option><option value="published">Yayında</option><option value="draft">Taslak</option><option value="missing">Eksik</option><option value="archived">Arşivde</option></select>
+        </div>
+        <div id="rows"></div>
+      </div>
+      <p class="note" id="hint"></p>
+    </section>
+    <section id="editor" hidden>
+      <button class="link" id="back">Listeye dön</button>
+      <div class="head">
+        <div><div class="label" id="kind"></div><h1 id="editTitle" tabindex="-1"></h1></div>
+        <div class="buttons"><span id="current-status"></span><button type="button" class="btn" id="preview">Önizle</button></div>
+      </div>
+      <form id="form" novalidate>
+        <div class="layout">
+          <div class="flow">
+            <fieldset class="panel">
+              <legend>Yayın bilgileri</legend>
+              <div class="fields">
+                <label class="span">Yayın yeri<select id="scope" name="scope"></select></label>
+                <label class="span">Başlık<input name="title" maxlength="160" required minlength="3"></label>
+                <label class="span">Sayfa kısa adı<input name="slug" maxlength="96" autocomplete="off" autocapitalize="none" spellcheck="false" required><small id="route"></small></label>
+                <label class="span">Özet<textarea rows="3" name="summary" maxlength="350"></textarea><small id="summary-count"></small></label>
+                <label class="span">Ana metin<textarea rows="10" name="body" maxlength="30000" placeholder="Alt başlıklara ## ile başlayın. Paragraflar arasına boş satır bırakın."></textarea><small id="body-count"></small></label>
+              </div>
+            </fieldset>
+            <fieldset class="panel" id="blog-fields">
+              <legend>Yazı ayarları</legend>
+              <div class="fields"><label>Yazar<input name="author" maxlength="100"></label><label>Kategori<input name="category" maxlength="100"></label>
+              <label class="span">Yayın tarihi ve saati <input name="publishAt" type="datetime-local" step="60"><small>Türkiye saati. Hemen yayımlamak için boş bırakın. Planlı yazılar seçilen saatten önce ziyaretçilere gösterilmez.</small></label>
+              <label class="span">Yazı içi fotoğraf bağlantısı<input type="url" name="contentImage" maxlength="500" placeholder="https://ototr.com/…"></label>
+              <label class="span">Yazı içi fotoğraf açıklaması<input name="caption" maxlength="250"></label>
+              <label class="span tick"><input type="checkbox" name="featured">Ana sayfada öne çıkar</label></div>
+            </fieldset>
+            <fieldset class="panel" id="branch-fields">
+              <legend>Şube bilgileri</legend>
+              <div class="fields">
+                <label>İl<input name="city" maxlength="80"></label><label>İlçe<input name="district" maxlength="80"></label>
+                <label class="span">Açık adres<textarea name="address" rows="3" maxlength="500"></textarea></label>
+                <label>Telefon<input type="tel" name="phone" maxlength="22" placeholder="0 5xx xxx xx xx"></label>
+                <label>WhatsApp<input type="tel" name="whatsapp" maxlength="22" placeholder="0 5xx xxx xx xx"></label>
+                <label>İkinci telefon <input name="secondPhone" type="tel" maxlength="22"></label>
+                <label>Özel gün ve saat duyurusu<input name="notice" maxlength="220"></label>
+                <label class="span">Google Haritalar bağlantısı<input type="url" name="mapsUrl" placeholder="https://maps.app.goo.gl/…" maxlength="500"></label>
+                <label>Enlem<input name="lat" inputmode="decimal" placeholder="40.204876" maxlength="16"></label>
+                <label>Boylam<input name="lon" inputmode="decimal" placeholder="28.945941" maxlength="16"></label>
+                <label>Hafta içi<input name="weekdays" placeholder="08:30-18:30" maxlength="11"></label>
+                <label>Cumartesi<input name="saturday" placeholder="09:00-17:00" maxlength="11"></label>
+                <label>Pazar<input name="sunday" placeholder="Kapalı" maxlength="11"></label>
+                <label>Randevu sistemindeki şube ID’si<input name="bookingId" inputmode="numeric" maxlength="12" placeholder="Sayısal kimlik"></label>
+                <small class="span">Saatleri 09:00-18:00 biçiminde yazın. Çalışılmayan günler için Kapalı yazın. Randevu kimliğini ototr.com takviminden doğrulayın.</small>
+                <label class="span">Şube tanıtım metni<textarea name="intro" rows="3" maxlength="500"></textarea></label>
+                <label class="span">Şubede sunulan hizmetler<textarea name="services" rows="3" maxlength="500"></textarea></label>
+                <label class="span">Şube olanakları ve ödeme seçenekleri<textarea name="facilities" rows="3" maxlength="650"></textarea></label>
+                <label class="span">Şube fotoğrafları<textarea name="gallery" rows="3" maxlength="5000" placeholder="https://ototr.com/uploads/…webp | Şube giriş kapısı"></textarea><small>Her satıra bir OtoTR görsel bağlantısı ve açıklama girin. En çok altı fotoğraf ekleyebilirsiniz.</small></label>
+                <label class="span">Hizmet bölgeleri<textarea name="regions" rows="4" maxlength="5000" placeholder="Bölge adı | Süre | Ulaşım açıklaması"></textarea><small>Her bölgeyi ayrı satıra yazın. Bölge adını, süreyi ve ulaşım açıklamasını | ile ayırın.</small></label>
+                <label class="span">Ulaşım ve park bilgisi<textarea name="transport" rows="3" maxlength="500"></textarea></label>
+              </div>
+            </fieldset>
+            <fieldset class="panel">
+              <legend>Görsel ve arama sonuçları</legend>
+              <div class="fields">
+                <label class="span">Sık sorulan sorular<textarea name="questions" rows="5" maxlength="6000" placeholder="Soru | Cevap"></textarea><small>Her satırda bir soru ve cevap olmalı. İkisini | ile ayırın.</small></label>
+                <label class="span">Fotoğraf bağlantısı<input type="url" name="image" placeholder="https://ototr.com/…" maxlength="500"><small>OtoTR’nin /uploads/ veya /assets/ dizinindeki HTTPS bağlantılarını kullanın. JPG, PNG, WebP ve AVIF desteklenir.</small></label>
+                <label class="span">Görsel açıklaması<input name="alt" maxlength="160"></label>
+                <label class="span">Sosyal medya paylaşım görseli<input type="url" name="shareImage" maxlength="500" placeholder="https://ototr.com/…"></label>
+                <label class="span tick"><input type="checkbox" name="noindex">Üretimde arama sonuçlarından gizle (noindex)</label>
+                <label class="span">SEO başlığı<input name="seoTitle" maxlength="160"><small>Boş bırakırsanız sayfa başlığı kullanılır.</small></label>
+                <label class="span">Meta açıklaması<textarea name="seoDescription" rows="3" maxlength="350"></textarea><small>Boş bırakırsanız özet kullanılır.</small></label>
+              </div>
+            </fieldset>
+          </div>
+          <aside class="flow">
+            <section class="panel"><h2>Arama önizlemesi</h2><div class="serp"><div id="search-url"></div><strong id="search-title"></strong><p id="search-description"></p></div><p class="note" id="search-count"></p></section>
+            <section class="panel"><h2>Yayın kontrolü</h2><ul class="checks" id="checks"></ul><p class="note" id="access-note"></p></section>
+          </aside>
+        </div>
+        <div class="save-bar">
+          <div class="save-inner">
+            <div id="change" role="status"></div>
+            <div class="buttons"><button class="btn archive" id="archive" type="button">Arşivle</button><button class="btn" id="save" type="button">Taslağı kaydet</button><button class="btn red" id="publish" type="button">Yayımla</button></div>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="dialog-head"><h2 id="modal-title"></h2><button id="close" class="btn small" type="button">Kapat</button></div>
+    <section id="dialog-body"></section>
+  </dialog>
+</body>
+</html>

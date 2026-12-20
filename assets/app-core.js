@@ -2869,7 +2869,7 @@ function renderNav(){
   nav.innerHTML = navGroups.map(([g,items]) => g==='Gereksiz'
     ? `<div class="unused-nav-group"><button type="button" class="unused-nav-toggle" aria-expanded="${unusedNavOpen}" aria-controls="unused-nav-items">${icon('archive')}<span>${g}</span><span class="unused-nav-chevron" aria-hidden="true">▾</span></button><div id="unused-nav-items" class="unused-nav-items" ${unusedNavOpen?'':'hidden'}>${items.map(navButton).join('')}</div></div>`
     : `<div class="nav-title">${g}</div>` + items.map(navButton).join('')).join('');
-  nav.querySelector('[data-web-arayuz]')?.addEventListener('click',()=>window.open('https://ototr-ekspertiz.samivolkan.chatgpt.site/','_blank','noopener,noreferrer'));
+  nav.querySelector('[data-web-arayuz]')?.addEventListener('click',()=>window.open('web-arayuz/dist/','_blank','noopener,noreferrer'));
   nav.querySelector('.unused-nav-toggle').addEventListener('click',event=>{
     unusedNavOpen=!unusedNavOpen;
     event.currentTarget.setAttribute('aria-expanded',String(unusedNavOpen));

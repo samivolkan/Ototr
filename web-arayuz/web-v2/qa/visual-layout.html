@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>OtoTR visual QA</title><h1>Responsive visual QA</h1><p id="status">Starting</p><pre id="result"></pre><iframe id="screen" width="1440" height="920" style="border:1px solid #bbb"></iframe><script>
+const f=document.getElementById('screen'), status=document.getElementById('status'), result=document.getElementById('result');
+const widths=[320,390,760,761,820,920,921,1024,1280,1440,1599,1600,1920,2560];
+const themes=['klasik','gumus','buz','ada','mercan','kiyi','bulut','cam','aksam'];
+const output=[], geometries={};
+async function run(){
+await new Promise(r=>{f.onload=r;f.src='/';});
+const w=f.contentWindow,d=f.contentDocument;await d.fonts.ready;
+for(const theme of themes){
+ const select=d.querySelector('#appearance');select.value=theme;select.dispatchEvent(new w.Event('change',{bubbles:true}));
+ for(let i=0;i<60&&d.documentElement.dataset.tone!==theme;i++)await new Promise(r=>setTimeout(r,20));
+ await d.fonts.ready;
+ for(const width of widths){
+  f.width=width;f.getBoundingClientRect(); d.documentElement.getBoundingClientRect();
+  const hero=d.querySelector('.hero-copy'), studio=d.querySelector('.studio'), title=d.querySelector('#slogan'),actions=d.querySelector('.hero-copy .actions');
+  const rect=hero.getBoundingClientRect(), sr=studio.getBoundingClientRect(), ar=actions.getBoundingClientRect();
+  const textRects=[...title.childNodes].filter(n=>n.nodeType===3||n.nodeName==='EM').flatMap(n=>{const range=d.createRange();range.selectNodeContents(n);return [...range.getClientRects()];}).filter(r=>r.width>1&&r.height>1);
+  const right=Math.max(...textRects.map(r=>r.right));
+  const fail=[];
+  if(w.innerWidth!==width)fail.push('width mismatch '+w.innerWidth);
+  if(d.body.scrollWidth>w.innerWidth+2)fail.push('page overflow');
+  if(right>rect.right+2)fail.push('headline overflow '+Math.round(right-rect.right));
+  if(width>760&&(rect.right>sr.left+1||right>sr.left+1))fail.push('overlap '+Math.round(rect.right-sr.left));
+  if(ar.right>rect.right+2)fail.push('actions overflow');
+  const visible=el=>el&&el.getClientRects().length>0&&w.getComputedStyle(el).visibility!=='hidden';
+  const palette=d.querySelector('.header-theme'), trigger=d.querySelector('.theme-trigger'), headerOptions=d.querySelector('.header-theme-options'), selected=d.querySelector('.hero-stage .tones.'+(d.documentElement.dataset.palette==='kiyi'?'shore-palette':'studio-palette'));
+  if(width<=920){if(visible(palette)||!visible(selected))fail.push('mobile palette placement');}
+  else{
+    if(!visible(palette)||visible(selected))fail.push('desktop palette placement');
+    const [logo,nav,actions]=[...d.querySelector('.bar').children].map(e=>e.getBoundingClientRect());
+    if(logo.right>nav.left+1||nav.right>actions.left+1||actions.right>width+1)fail.push('header overlap '+[logo.right,nav.left,nav.right,actions.left,actions.right].map(Math.round).join('/'));
+    if(width>=1600&&(!visible(headerOptions)||visible(trigger)))fail.push('wide palette visibility');
+    if(width<1600){if(!visible(trigger)||visible(headerOptions))fail.push('compact palette visibility');trigger.click();if(!visible(headerOptions))fail.push('compact open failed');trigger.click();}
+  }
+  const targets=[...d.querySelectorAll('.point')].map(p=>p.getBoundingClientRect());
+  if(targets.length!==7)fail.push('wrong target count');
+  const cardTop=d.querySelector('.gateways').getBoundingClientRect().top;
+  if(targets.some(r=>r.bottom>cardTop))fail.push('target/card collision');
+  for(let i=0;i<targets.length;i++)for(let j=i+1;j<targets.length;j++){const a=targets[i],b=targets[j];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)fail.push('point overlap '+i+'/'+j);}
+  if(d.documentElement.dataset.tone!==theme)fail.push('theme mismatch');
+  const geometry=[rect.left,rect.top,rect.width,sr.left,sr.top,sr.width,d.querySelector('.header').getBoundingClientRect().height,d.querySelector('.header-actions>.btn').getBoundingClientRect().left];
+  if(!geometries[width])geometries[width]=geometry;else if(geometry.some((v,i)=>Math.abs(v-geometries[width][i])>2))fail.push('theme layout shift '+geometry.map(Math.round).join('/'));
+  output.push({width,theme,design:d.documentElement.dataset.design,gap:Math.round(sr.left-rect.right),textRight:Math.round(right),imageLeft:Math.round(sr.left),fail});
+  status.textContent=output.length+' / '+(widths.length*themes.length);
+ }
+}
+result.textContent=JSON.stringify({total:output.length,failures:output.filter(x=>x.fail.length),desktop:output.filter(x=>x.width===1920)},null,2);
+status.textContent='Complete';
+f.width=1440;
+f.onload=()=>{const d=f.contentDocument,s=d.querySelector('#appearance');s.value='klasik';s.dispatchEvent(new f.contentWindow.Event('change',{bubbles:true}));f.onload=null};
+f.src='/';
+}
+run();
+</script>

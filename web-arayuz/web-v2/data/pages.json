@@ -1,0 +1,150 @@
+[
+  {
+    "slug": "kurumsal",
+    "title": "Hakkımızda",
+    "description": "OtoTR, ikinci el araçları nasıl inceler? Şubelerimizde araç kabulünden ölçümlere, ekspertiz raporundan sonuçların doğrulanmasına kadar süreci öğrenin.",
+    "source": "https://ototr.com/kurumsal",
+    "sections": [
+      {
+        "title": "Satın almadan önce neyi bilmek istersiniz?",
+        "body": "Bir kapının boyandığını bilmek tek başına yeterli olmayabilir. İşlemin nerede olduğunu, çevresindeki parçaları ve taşıyıcı bölümleri de incelemek gerekir. OtoTR’de aracın kontrol günündeki durumunu, seçtiğiniz paketin sınırları içinde değerlendiriyoruz."
+      },
+      {
+        "title": "Şubede sizi ne bekliyor?",
+        "body": "Önce araç bilgilerini ve paket kapsamını birlikte kontrol ediyoruz. Aracın özelliklerine ve paketinize göre boya kalınlığını ölçüyor, şasi ve bağlantı noktalarını inceliyor, motor ve alt mekanik kontrollerini yapıyoruz. Elektronik arıza taraması, fren ve süspansiyon testleri gibi işlemlerin hangi pakette bulunduğunu randevudan önce karşılaştırabilirsiniz."
+      },
+      {
+        "title": "Sonuçları nasıl aktarıyoruz?",
+        "body": "Şubelerimizde ortak bir rapor düzeni kullanıyoruz. Hangi bölümde ne ölçtüğümüzü ve hangi bulgunun daha yakından incelenmesi gerektiğini açıklıyoruz. Satın alma kararını siz veriyorsunuz."
+      },
+      {
+        "title": "Dijital rapor ve destek",
+        "body": "Size gönderilen kişisel bağlantı veya rapordaki QR kod ile tam raporu açabilirsiniz. Rapor numarası ve plaka ile doğrulama yaptığınızda kaydın teknik özetini görürsünüz.\n\nBir bulguyu yeniden değerlendirmemizi isterseniz önce raporu düzenleyen şubeye ulaşın. Genel merkeze hafta içi 08.30–18.30 arasında 0552 741 51 43 üzerinden veya info@ototr.com adresinden ulaşabilirsiniz."
+      }
+    ]
+  },
+  {
+    "slug": "aydinlatma-metni",
+    "title": "KVKK Aydınlatma Metni",
+    "description": "OtoTR’de randevu, ekspertiz raporu, iletişim ve franchise işlemlerinde kişisel verilerinizi kimlerin işlediğini ve başvuru yollarını öğrenin.",
+    "source": "https://ototr.com/aydinlatma-metni",
+    "sections": [
+      {
+        "title": "Veri sorumlusu ve kapsam",
+        "body": "OtoTR hizmetleri için ototr.com’da yayımlanan aydınlatma metninde veri sorumlusu OTOTR A.Ş. olarak belirtilmiştir. İletişim adresi info@ototr.com’dur. Bu sayfa ziyaretçilere, ekspertiz müşterilerine ve franchise başvurusu yapanlara yönelik bir özettir. İşlemi tamamladığınız sayfadaki güncel aydınlatma metnini de inceleyin."
+      },
+      {
+        "title": "Bu sitede yaptığınız seçimler",
+        "body": "Şube ve paket seçiminiz randevu takvimini açtığınızda ototr.com’a iletilir. Size en yakın şubeyi bulmak için konum izni verirseniz tarayıcınızın sağladığı koordinatlarla mesafe hesabı cihazınızda yapılır. İzin vermeden de şehir veya ilçe seçebilirsiniz. QR fotoğrafındaki bağlantı tarayıcınızda okunur. Raporu açtığınızda ilgili OtoTR sunucusundan belge istenir.\n\nGitHub Pages üzerinde sunulan test sayfasında GitHub, güvenlik için ziyaretçinin IP adresini kaydeder. Haritaya veya WhatsApp’a geçtiğinizde ilgili hizmet, açtığınız bağlantıyı ve bağlantının içerdiği bilgileri alır."
+      },
+      {
+        "title": "Hizmet sırasında hangi veriler toplanır?",
+        "body": "OtoTR, internet formları, telefon, e-posta ve şube kayıtları üzerinden adınızı, iletişim bilgilerinizi, randevu tercihlerinizi ve talebinizi alır. Ekspertiz için plaka, araç özellikleri, kilometre, test bulguları ve rapor bilgileri kaydedilir. Yatırım başvurularında firma, hedef bölge, bütçe aralığı, deneyim ve zaman planı da değerlendirilir. Oturum ve doğrulama kayıtları teknik yollarla oluşur."
+      },
+      {
+        "title": "İşleme amaçları ve hukuki sebepler",
+        "body": "OtoTR’nin yayımladığı metne göre randevu, hizmet, raporlama ve sözleşme kurulmasına yönelik başvurular 6698 sayılı Kanun’un 5/2-c maddesine, zorunlu kayıt ve bildirimler 5/2-ç maddesine dayanır. Güvence ve itiraz süreçlerinde hakların korunması için 5/2-e, işlem güvenliği ve hizmet kalitesi için 5/2-f kapsamında işlem yapılır. ototr.com’da isteğe bağlı analiz ve reklam faaliyetleri için 5/1 kapsamında açık rıza aranır."
+      },
+      {
+        "title": "Verilerinizi kimler alabilir?",
+        "body": "Randevu ve hizmet için gerekli bilgiler seçtiğiniz şubeye iletilir. Yasal yükümlülükler veya uyuşmazlıklar kapsamında yetkili kurumlar ve ilgili danışmanlarla gerekli bilgiler paylaşılabilir.\n\nototr.com’un aydınlatma metni, yurt dışında hizmet sunan Google’ın e-posta, form güvenliği, istatistik ve reklam hizmetlerini ve Anthropic’in sohbet hizmetini açıklar. İlgili hizmete göre iletişim, cihaz, gezinme veya maskelenmiş mesaj bilgileri işlenebilir. Hangi hizmetin hangi veriyi aldığını işlemin yapıldığı sayfadaki metinden kontrol edebilirsiniz."
+      },
+      {
+        "title": "Saklama",
+        "body": "OtoTR kayıtları, hizmetin gerektirdiği süre ile yasal saklama ve zamanaşımı süreleri dikkate alınarak tutulur. Dayanaklar sona erdiğinde veriler silinir, yok edilir veya anonimleştirilir. OtoTR, ototr.com’daki asistanın sohbet kayıtları için 30 günlük süre bildirir."
+      },
+      {
+        "title": "Kanun’un 11. maddesindeki haklarınız",
+        "body": "Verilerinizin işlenip işlenmediğini, kullanım amacını, bu amaca uygun kullanılıp kullanılmadığını ve yurt içindeki veya dışındaki alıcıları öğrenebilir, işlenen veriler hakkında bilgi alabilirsiniz.\n\nEksik veya hatalı kayıtları düzelttirebilir, yasal koşullar oluştuğunda silme veya yok etme isteyebilirsiniz. Bu işlemlerin verilerinizi alanlara bildirilmesini talep edebilirsiniz. Tamamen otomatik analizle aleyhinize çıkan sonuca itiraz edebilir ve hukuka aykırı işlem nedeniyle oluşan zararınızın karşılanmasını isteyebilirsiniz."
+      },
+      {
+        "title": "Başvuru ve yanıt",
+        "body": "Daha önce OtoTR’ye bildirdiğiniz ve sistemde kayıtlı e-posta adresinizden info@ototr.com’a başvurabilirsiniz. İmzalı yazı, KEP, güvenli elektronik imza veya mobil imza da kullanılabilir. Posta veya KEP adresini genel merkezden 0552 741 51 43 üzerinden teyit edin.\n\nBaşvurunuza adınızı, soyadınızı, kimlik bilgilerinizi, tebligat adresinizi, varsa iletişim bilgilerinizi ve talebinizi ekleyin. Yazılı başvurunuzu imzalayın. Bu bilgileri herkese açık alanlarda paylaşmayın.\n\nYanıt süresi en fazla 30 gündür. Başvuru ücretsizdir. Ek maliyet doğarsa Kurul tarifesi uygulanabilir. Yanıt yetersizse, başvurunuz reddedildiyse veya süresinde yanıt gelmediyse, yanıtı öğrendiğiniz tarihten itibaren 30 gün ve her durumda başvuru tarihinden itibaren 60 gün içinde Kişisel Verileri Koruma Kuruluna şikâyette bulunabilirsiniz."
+      }
+    ]
+  },
+  {
+    "slug": "gizlilik-politikasi",
+    "title": "Gizlilik Politikası",
+    "description": "OtoTR’de randevu, rapor ve iletişim bilgileriniz nasıl kullanılır? Konum izni, QR fotoğrafı ve dış bağlantılarla ilgili tercihlerinizi inceleyin.",
+    "source": "https://ototr.com/gizlilik-politikasi",
+    "sections": [
+      {
+        "title": "Randevu ve başvuru",
+        "body": "Bu sayfalarda şubenizi ve paketinizi seçebilirsiniz. Randevu bilgilerinizi ve franchise ön başvurunuzu ototr.com üzerinde tamamlarsınız. OtoTR, hizmet için gereken randevu bilgilerini seçtiğiniz şubeyle paylaşır. Bu tanıtım sayfasında kart bilgisi istenmez."
+      },
+      {
+        "title": "Raporunuzu koruyun",
+        "body": "Rapor bağlantısını ve QR kodu yalnızca paylaşmak istediğiniz kişilere gösterin. Fotoğraf seçtiğinizde kod cihazınızda okunur. Raporunuzu açarsanız bağlantı tarayıcı geçmişinde kalabilir. Ortak bir cihazda işlem yaptıysanız belgeyi ve tarayıcı sekmesini kapatın, indirdiğiniz kopyaları ve ilgili geçmiş kaydını silin."
+      },
+      {
+        "title": "Konum ve iletişim tercihleri",
+        "body": "Şubeleri konum izni vermeden listeleyebilirsiniz. İzni tarayıcınızın site ayarlarından kaldırabilirsiniz. Yol tarifini açtığınızda harita hizmeti devreye girer.\n\nWhatsApp ile ön görüşmede seçtiğiniz bölge ve lokasyon durumu, hazırlanan mesajla birlikte WhatsApp bağlantısına eklenebilir. Telefonla aramayı da tercih edebilirsiniz. Mesajınıza kimlik belgesi, sağlık bilgisi veya kişisel rapor bağlantısı eklemeyin."
+      },
+      {
+        "title": "Barındırma ve harici hizmetler",
+        "body": "Güncel şube ve yazı listesi, sayfa açıldığında Supabase üzerinde çalışan OtoTR yayın servisinden alınır. Bu bağlantı sırasında IP adresi gibi teknik bilgiler sunucuya iletilir. İstekle birlikte konumunuz, QR fotoğrafınız veya rapor bağlantınız gönderilmez.\n\nGitHub Pages üzerindeki test sayfalarında GitHub, güvenlik amacıyla ziyaretçilerin IP adreslerini kaydeder. Harita, sosyal medya ve mesajlaşma bağlantılarını açtığınızda bu hizmetlerin gizlilik politikaları da geçerlidir. ototr.com’daki formlar için OtoTR’nin güncel aydınlatma metnini inceleyin."
+      },
+      {
+        "title": "Veri güvenliği ve başvuru",
+        "body": "OtoTR, kendi sitesinde şifreli bağlantı, form doğrulaması ve erişim kontrolleri kullandığını belirtir. Kişisel verilerinize ilişkin talebinizi kayıtlı e-posta adresinizden info@ototr.com’a iletebilirsiniz. Diğer başvuru yöntemleri ile haklarınız KVKK Aydınlatma Metni’nde açıklanır."
+      }
+    ]
+  },
+  {
+    "slug": "cerez-politikasi",
+    "title": "Çerez Politikası",
+    "description": "OtoTR sayfalarındaki görünüm tercihi, tarayıcı depolaması ve ototr.com’da isteğe bağlı analiz ve reklam çerezlerinin yönetimi hakkında bilgi alın.",
+    "source": "https://ototr.com/cerez-politikasi",
+    "sections": [
+      {
+        "title": "Bu sayfalarda hangi bilgiler tutulur?",
+        "body": "Ziyaretçi sayfalarındaki OtoTR uygulaması reklam veya analiz çerezi yerleştirmez. Tasarım ve renk seçiminiz, aynı tarayıcıyla bu siteye döndüğünüzde ve sayfalar arasında gezerken korunur. Tarayıcıda ototr-tone adıyla yalnızca görünüm kodu saklanır. Yerel depolama kapalıysa tercih geçici olarak sekmede ya da site içi bağlantılarda taşınabilir."
+      },
+      {
+        "title": "Renk seçiminizi değiştirme ve silme",
+        "body": "Görünümü ana sayfadan veya her sayfanın altındaki tasarım menüsünden değiştirebilirsiniz. Yerel kaydın belirli bir bitiş tarihi yoktur. Tercihi kaldırmak için bu sayfadaki sıfırlama düğmesini kullanın. Depolamayı engellerseniz tarayıcınız seçiminizi bir sonraki ziyarette hatırlamayabilir."
+      },
+      {
+        "title": "ototr.com’daki çerezler",
+        "body": "Randevu, iletişim, doğrulama ve başvuru bağlantıları üzerinden ototr.com’a geçtiğinizde o sitenin tercihleri uygulanır. OtoTR’nin yayımladığı politikaya göre oturum ve güvenlik çerezleri sitenin çalışmasına hizmet eder. İsteğe bağlı analiz ve pazarlama izinlerini ototr.com’un alt bölümündeki Çerez tercihleri üzerinden yönetebilirsiniz."
+      },
+      {
+        "title": "Harici bağlantılar",
+        "body": "Harita ve WhatsApp gibi dış bağlantılarda ilgili sağlayıcının çerez politikası geçerlidir. Tarayıcınızın ayarlarından bu sitelerin cihazınıza kaydettiği bilgileri ayrıca yönetebilirsiniz."
+      }
+    ]
+  },
+  {
+    "slug": "geri-alim-garantisi",
+    "title": "OtoTR 360 Geri Alım Güvencesi",
+    "description": "OtoTR 360 Güvence paketinde araç yaşı, kilometre ve noter satışı şartlarını, 7 gün ve 1.000 km sınırlarını ve yazılı başvuru sürecini inceleyin.",
+    "source": "https://ototr.com/geri-alim-garantisi",
+    "sections": [
+      {
+        "title": "Hangi durumlarda geçerli?",
+        "body": "OtoTR 360 Güvence, ekspertiz sırasında mevcut olan, paket kapsamında kontrol edilmesi gereken ve raporda belirtilmemiş kritik kusurlar için geri alım taahhüdü içerir. Atlanmış yapısal hasar, ağır mekanik kusur veya önceden yapılmış hava yastığı müdahalesi buna örnek olabilir."
+      },
+      {
+        "title": "Araç ve satış koşulları",
+        "body": "Araç en fazla 60 aylık olmalı ve kontrol sırasında 100.000 km’yi geçmemelidir. Ekspertiz OtoTR 360 Güvence paketiyle yapılmalıdır. Noter satışı ekspertizi izleyen 24 saat içinde alıcı adına tamamlanmalıdır. Koşulların tümü birlikte aranır."
+      },
+      {
+        "title": "Bildirim süresi",
+        "body": "Yedi günlük süre noter satışında, 1.000 km sınırı ekspertizde kaydedilen kilometrede başlar. İlk sınır dolmadan yazılı bildirim yapın. Örneğin ikinci günde 1.000 km’ye ulaşırsanız süre o gün biter."
+      },
+      {
+        "title": "Neler kapsam dışındadır?",
+        "body": "Raporda açıklanan veya paket dışında kalan bulgular, kontrol sonrası kaza ve arızalar, olağan yıpranma, bakım giderleri ve sarf malzemeleri kapsam dışındadır. Geç bildirimler kabul edilmez."
+      },
+      {
+        "title": "Nasıl başvurulur?",
+        "body": "Ekspertizi yapan şubeye yazılı başvurun. Şube, aracı ilk incelemedeki ölçüm ve fotoğraflarla karşılaştırır. Kapsama giren taleplerde geri alım işlemleri başlar. Olumsuz kararın gerekçesi yazılı olarak bildirilir."
+      },
+      {
+        "title": "Bedel ve bağlayıcı koşullar",
+        "body": "Bu ticari taahhüt gelecekteki arızaları karşılamaz. Kasko ve trafik sigortasından bağımsızdır. Bedel, ödeme yöntemi ve tarafları bağlayan hükümler imzalanan Garanti Genel Şartları belgesindedir. İşlem öncesinde şubeden bir örnek isteyin."
+      }
+    ]
+  }
+]
