@@ -130,7 +130,7 @@ function selectBranch(id){
  $$('[data-branch]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.branch)===id));
  const record=records.find(x=>x.kind==='branch'&&+x.details.bookingId===id);
  branchInfo.hidden=false;
- branchInfo.innerHTML='<h3>'+h(b.city)+' '+h(b.town)+'</h3><p>'+h(b.address)+'</p><p class="hours">Hafta içi '+h(b.hours)+'<br>'+h(b.weekend)+'</p><div class="actions">'+button('Randevu Al','book')+'<a class="btn secondary" href="'+h(b.map)+'" target="_blank" rel="noopener noreferrer">'+icon('map')+'Yol Tarifi</a></div><div class="morelinks branch-links"><a href="'+href(record,base,known)+'">Şube detayları</a><a class="branch-call" href="'+phone(b.phone)+'" aria-label="'+h(b.town)+' şubesini ara, '+h(b.phone)+'">'+icon('phone')+'<span>Ara<small>'+h(b.phone)+'</small></span></a><a href="'+wa(b.wa)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>';
+ branchInfo.innerHTML='<h3>'+h(b.city)+' '+h(b.town)+'</h3><p>'+h(b.address)+'</p><p class="hours">Hafta içi '+h(b.hours)+'<br>'+h(b.weekend)+'</p><div class="actions">'+button('Randevu Al','book')+'<a class="btn secondary" href="'+h(b.map)+'" target="_blank" rel="noopener noreferrer">'+icon('map')+'Yol Tarifi</a></div><div class="morelinks branch-links"><a href="'+href(record,base,known)+'">Şube detayları</a><a class="branch-call" href="'+phone(b.phone)+'" aria-label="'+h(b.town)+' şubesini ara, '+h(b.phone)+'">'+icon('phone')+'<span>Ara<small>'+h(b.phone)+'</small></span></a><a href="'+homeWhatsAppLink(b.wa)+'" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>';
 }
 function renderBranches(nearest=false){
  if(!branchFilter)return;
@@ -298,6 +298,11 @@ panel.addEventListener('click',e=>{if(e.target===panel)panel.close()});
 panel.addEventListener('close',()=>{reportSession++;content.replaceChildren();syncPointCycle()});
 
 
+// Home WhatsApp opens the selected branch directly with an editable message.
+function homeWhatsAppLink(number){
+ const url=wa(number);
+ return state.path===''?url+'?text='+encodeURIComponent('Merhabalar, şubenizin konumunu alabilir miyim?'):url;
+}
 // Quick actions are contextual on location pages. No location lookup until requested.
 function setDock(branch){
  const d=$('.dock');
@@ -305,7 +310,7 @@ function setDock(branch){
  const number=branch?.phone||'0552 741 51 43';
  const label=branch?branch.town:'Genel merkez';
  const call=$('.dial',d),chat=$('.chat',d),maps=$('.drive',d);
- call.href=phone(number);chat.href=wa(branch?.wa||number);
+ call.href=phone(number);chat.href=homeWhatsAppLink(branch?.wa||number);
  call.setAttribute('aria-label',label+' · Ara '+number);
  chat.setAttribute('aria-label',label+' · WhatsApp');
  const directions=Boolean(branch?.map&&(state.kind==='branch'||state.path==='subeler'));

@@ -91,6 +91,7 @@ function generate(routePath,t,desc,main,extra={}){
  const crumb=routePath?{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:trail.map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}:null;
  const scoped=branches.find(b=>b.slug===record?.scope);
  let bar=scoped?phoneBar.replace('tel:+905527415143','tel:+90'+scoped.details.phone.replace(/[^0-9]/g,'').slice(-10)).replace('wa.me/905527415143','wa.me/90'+scoped.details.whatsapp.replace(/[^0-9]/g,'').slice(-10)):phoneBar;
+ if(!routePath)bar=bar.replace('https://wa.me/905527415143','https://wa.me/905527415143?text='+encodeURIComponent('Merhabalar, şubenizin konumunu alabilir miyim?'));
  if(record?.kind==='branch'&&scoped)bar=bar.replace('href="subeler/"','href="'+h(scoped.details.mapsUrl)+'" target="_blank"').replace('class="drive-label">Şubeler','class="drive-label">Yol Tarifi');
  if(routePath){
   const labels={paketler:'Ekspertiz Paketleri',subeler:'Şubeler',franchise:'Franchise',sss:'Sık Sorulan Sorular',blog:'OtoTR Blog',yayin:'OtoTR Yayınları'};
