@@ -3,7 +3,8 @@ const journeyIcons=['compare','pin','calendar','scan','file'];
 export function formatHomeInfo(html){
  const sections=html.split('<div class="imported-content">').slice(1);
  return sections.map((section,i)=>{
-  let content=section;
+  // Reuse sections already present on the home page.
+  let content=section.replaceAll('href="paketler/"','href="#paketler"').replaceAll('href="subeler/"','href="#subeler"');
   if(i===0){
    let step=0;
    content=content.replace("Rapordan randevuya kadar<br>tek ve anlaşılır karar akışı.","Paket seçiminden rapora,<br>tek ve anlaşılır süreç.");

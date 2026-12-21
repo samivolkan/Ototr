@@ -585,3 +585,6 @@ body[data-view=home] #uzmanlik-rehberi{max-width:var(--page);width:calc(100% - 2
 .review-controls [data-review-pause]{font-size:1rem}
 #uzmanlik-rehberi .home-guide-5 ol{list-style:none;padding-inline-start:0}
 @media(max-width:1150px) and (min-width:761px){#uzmanlik-rehberi .home-guide-0>div>div:nth-child(2){grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Native home section links leave room below the fixed header. */
+body[data-view=home] :is(#paketler,#subeler,#franchise,#sorular){scroll-margin-top:8px}

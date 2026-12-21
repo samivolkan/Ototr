@@ -26,7 +26,7 @@ const migrated=json('data/migrated.json');
 const localImage=u=>{if(!u)return '';if(u.startsWith('assets/'))return u;try{return migrated.assets[new URL(u,'https://ototr.com/').pathname]||''}catch{return ''}};
 const localize=i=>{const d={...i.details,...(migrated.branches[i.slug]||{})};for(const k of ['image','shareImage','contentImage'])d[k]=localImage(d[k]);if(d.gallery)d.gallery=d.gallery.split('\n').map(r=>{const [u,a]=r.split('|');return localImage(u.trim())+'|'+(a||'')}).filter(r=>!r.startsWith('|')).join('\n');return {...i,details:d}};
 const items=[...rawItems.map(localize),...migrated.posts.filter(p=>!rawItems.some(x=>x.slug===p.slug))];
-const origin='https://ototr.com/',assetOrigin=production?origin:'https://ototr-ekspertiz.samivolkan.chatgpt.site/',art=items.filter(x=>x.kind==='blog'&&!x.migrated),branches=items.filter(x=>x.kind==='branch');
+const origin='https://ototr.com/',assetOrigin=production?origin:'https://samivolkan.github.io/Ototr/web-arayuz/dist/',art=items.filter(x=>x.kind==='blog'&&!x.migrated),branches=items.filter(x=>x.kind==='branch');
 const importedSection=(id,body)=>'<section id="'+id+'" class="wrap inside article imported-section">'+body+'</section>';
 const archivePosts=migrated.posts;
 if(!branches.length)throw Error('Yayınlanmış şube bulunamadı.');
@@ -91,7 +91,7 @@ function generate(routePath,t,desc,main,extra={}){
  const crumb=routePath?{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:trail.map(([name,item],i)=>({'@type':'ListItem',position:i+1,name,item}))}:null;
  const scoped=branches.find(b=>b.slug===record?.scope);
  let bar=scoped?phoneBar.replace('tel:+905527415143','tel:+90'+scoped.details.phone.replace(/[^0-9]/g,'').slice(-10)).replace('wa.me/905527415143','wa.me/90'+scoped.details.whatsapp.replace(/[^0-9]/g,'').slice(-10)):phoneBar;
- if(!routePath)bar=bar.replace('https://wa.me/905527415143','https://wa.me/905527415143?text='+encodeURIComponent('Merhabalar, şubenizin konumunu alabilir miyim?'));
+ if(!routePath)bar=bar.replace('href="subeler/"','href="#subeler"').replace('https://wa.me/905527415143','https://wa.me/905527415143?text='+encodeURIComponent('Merhabalar, şubenizin konumunu alabilir miyim?'));
  if(record?.kind==='branch'&&scoped)bar=bar.replace('href="subeler/"','href="'+h(scoped.details.mapsUrl)+'" target="_blank"').replace('class="drive-label">Şubeler','class="drive-label">Yol Tarifi');
  if(routePath){
   const labels={paketler:'Ekspertiz Paketleri',subeler:'Şubeler',franchise:'Franchise',sss:'Sık Sorulan Sorular',blog:'OtoTR Blog',yayin:'OtoTR Yayınları'};

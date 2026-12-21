@@ -20,7 +20,7 @@ for(const url of urls){
  const dock=html.match(/<a class="drive"[^>]*>[\s\S]*?<\/a>/)?.[0];
  const isBranch=html.includes('data-kind="branch"');
  assert(dock.includes(isBranch?'Yol Tarifi':'Şubeler'),url);
- assert.match(dock,isBranch?/href="https:\/\//:/href="(?:\.\.\/|\.\/)+subeler\/"/,url);
+ assert.match(dock,isBranch?/href="https:\/\//:!r?/href="#subeler"/:/href="(?:\.\.\/|\.\/)+subeler\/"/,url);
 }
 assert.match(read('yayin/index.html'),/noindex/);
 assert.match(read('yonetim/index.html'),/noindex,nofollow/);

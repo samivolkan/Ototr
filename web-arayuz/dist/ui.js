@@ -8,6 +8,11 @@ let records=state.items;
 
 const $ = (q,el=document)=>el.querySelector(q);
 const $$ = (q,el=document)=>[...el.querySelectorAll(q)];
+// Native fragment navigation keeps the current document and selection intact.
+function goSection(id){
+ if(location.hash==='#'+id)document.getElementById(id)?.scrollIntoView();
+ else location.hash=id;
+}
 const drawn = {
   phone:'<path d="M6.3 3H4a2 2 0 0 0-2 2.2C3 14 10 21 18.8 22a2 2 0 0 0 2.2-2v-2.4a2 2 0 0 0-1.4-1.9l-3.1-1a2 2 0 0 0-2 .5L13 16.6A16 16 0 0 1 7.4 11L9 9.5a2 2 0 0 0 .4-2l-1.1-3A2 2 0 0 0 6.3 3Z"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3 10h18m-13 5.3 2.6 2.4 5.1-4.8"/>',
@@ -198,7 +203,7 @@ function openCompare(){
 function showPoint(){
  const [label,desc,items,idx]=points[currentPoint];
  title.textContent=label;content.innerHTML='<p>'+desc+'</p>'+checks(items)+'<p class="subnote">'+(idx===null?'Kontrol kapsamı seçilen pakete ve aracın tipine göre değişebilir.':idx===0?'Tüm ekspertiz paketlerinde yer alır.':idx===1?'Uzman, Dolu Dolu ve OtoTR 360 Güvence paketlerinde yer alır.':'Dolu Dolu ve OtoTR 360 Güvence paketlerinde yer alır.')+'</p><button class="btn primary full" id="explore">Paketleri İncele</button>';
- $('#explore').onclick=()=>{panel.close();if(idx!==null)selectPackage(idx);location.hash='paketler';$('#paketler').scrollIntoView()};
+ $('#explore').onclick=()=>{panel.close();if(idx!==null)selectPackage(idx);goSection('paketler')};
 }
 function openPartner(){
  title.textContent='Franchise başvurusu';
@@ -244,7 +249,7 @@ function openReport(){
    if(!href){message('Size gönderilen, ototr.com veya ototr.com.tr alan adına ait tam HTTPS bağlantısını girin.');field.focus();return}
    window.open(href,'_blank','noopener,noreferrer')
   };
-  $('#report-lost').onclick=()=>{panel.close();location.href=base+'subeler/'};
+  $('#report-lost').onclick=()=>{panel.close();if(state.path==='')goSection('subeler');else location.href=base+'subeler/'};
   upload.onclick=()=>file.click();
   file.onchange=async()=>{
    const img=file.files[0];if(!img)return;
@@ -272,9 +277,9 @@ function showPanel(page){
  reportSession++;content.innerHTML='';panel.dataset.page=page;
  switch(page){
  case 'point':showPoint();break;
- case 'book':if(panel.open)panel.close(); if(state.path==='randevu'){document.getElementById('randevu-form').scrollIntoView({behavior:'smooth'});}else{const branch=records.find(r=>r.kind==='branch'&&Number(r.details.bookingId)===branchId);location.href=base+'randevu/?'+new URLSearchParams({sube:branch?.slug||'',paket:chosen})}return;
+ case 'book':if(panel.open)panel.close(); if(state.path==='randevu'){goSection('randevu-form');}else{const branch=records.find(r=>r.kind==='branch'&&Number(r.details.bookingId)===branchId);location.href=base+'randevu/?'+new URLSearchParams({sube:branch?.slug||'',paket:chosen})}return;
  case 'compare':openCompare();break;
- case 'partner':if(panel.open)panel.close();location.href=base+'franchise/#basvuru';return;
+ case 'partner':if(panel.open)panel.close();if(state.path==='franchise')goSection('basvuru');else location.href=base+'franchise/#basvuru';return;
  case 'report':openReport();break;
  case 'guarantee':
   title.textContent='Geri alım güvencesi';
@@ -314,9 +319,9 @@ function setDock(branch){
  call.setAttribute('aria-label',label+' · Ara '+number);
  chat.setAttribute('aria-label',label+' · WhatsApp');
  const directions=Boolean(branch?.map&&(state.kind==='branch'||state.path==='subeler'));
- maps.href=directions?branch.map:base+'subeler/';
+ maps.href=directions?branch.map:state.path===''?'#subeler':base+'subeler/';
  maps.target=directions?'_blank':'_self';
- maps.setAttribute('aria-label',directions?label+' yol tarifi':'Şubeleri incele');
+ maps.setAttribute('aria-label',directions?label+' yol tarifi':state.path===''?'Ana sayfadaki şubeleri göster':'Şubeleri incele');
  $('.drive-label',d).textContent=directions?'Yol Tarifi':'Şubeler';
  $('.docklabel',d).textContent='Ara';
  call.title=label+' · '+number;chat.title=label+' · WhatsApp';
