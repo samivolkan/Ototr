@@ -23,7 +23,7 @@ export function lineup(rows,base,known,full=false){
 }
 const editorialImage=(p,files)=>asset(p.details.image,files)||files+'assets/'+(/nilufer/.test(p.slug)?'nilufer.webp':/inegol/.test(p.slug)?'kiyi.webp':/gebze/.test(p.slug)?'hero.webp':/rapor/i.test(p.details.category)?'rapor.jpg':/paket/i.test(p.details.category)?'c1.webp':/randevu/i.test(p.details.category)?'hero.webp':'c1.webp');
 export function cards(posts,base,known,files=base,editorial=false){
- return posts.map(p=>`<a class="story${editorial?' editorial-story':''}" href="${href(p,base,known)}">${editorial?figure(editorialImage(p,files),p.details.image?p.details.alt:''):figure(asset(p.details.image,files),p.details.alt)}<span>${h(p.details.category)} · ${h(p.details.author)}</span><h3>${h(p.title)}</h3><p>${h(p.summary)}</p><strong>Yazıyı oku</strong></a>`).join('')||'<p>Henüz yayımlanmış yazı yok.</p>';
+ return posts.map(p=>`<a class="story${editorial?' editorial-story':''}" href="${href(p,base,known)}">${editorial?figure(editorialImage(p,files),p.details.image?p.details.alt:''):figure(asset(p.details.image,files),p.details.alt)}<span>${h(p.details.category)} · ${h(p.details.author)}</span><h3>${h(p.title)}</h3><p>${h(p.summary)}</p><strong class="story-read-button">Yazıyı oku</strong></a>`).join('')||'<p>Henüz yayımlanmış yazı yok.</p>';
 }
 export function contact(b){
  const d=b.details;

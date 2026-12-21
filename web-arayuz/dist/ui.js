@@ -1,5 +1,5 @@
 import './forms.js?v=20261221-intake';
-import {frontPosts,branchData,phone,wa,slug,contact,lineup,cards,href,detail,route,h,schema} from './render.js?v=shared-layout-20261221';
+import {frontPosts,branchData,phone,wa,slug,contact,lineup,cards,href,detail,route,h,schema} from './render.js?v=journey-reviews-20261221';
 const base=document.body.dataset.root;
 const files=document.body.dataset.files||base;
 const state=JSON.parse(document.getElementById('public-data').textContent);
@@ -405,3 +405,29 @@ async function refreshPublic(){
   window.addEventListener('pageshow',e=>{if(e.persisted)refreshPublic()});
  }
 
+
+// Review carousel: mobile swipe, accessible controls and automatic advance.
+// Pause on interaction, focus, visibility changes or reduced-motion preferences.
+const reviewSection=document.querySelector('.customer-reviews');
+if(reviewSection){
+ const track=reviewSection.querySelector('.review-track'),cards=[...track.querySelectorAll('.customer-review')],dots=[...reviewSection.querySelectorAll('[data-review-dot]')];
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let current=0,pausedUntil=0,stopped=false;
+ const offset=i=>cards[i].offsetLeft-cards[0].offsetLeft;
+ const max=()=>Math.max(0,track.scrollWidth-track.clientWidth);
+ const lastIndex=()=>Math.max(0,cards.findIndex((_,i)=>offset(i)>=max()-3));
+ const updateDots=()=>dots.forEach((d,j)=>{d.hidden=j>lastIndex();j===current?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current')});
+ const select=i=>{const count=lastIndex()+1;current=(i+count)%count;track.scrollTo({left:Math.min(offset(current),max()),behavior:reduced.matches?'instant':'smooth'});updateDots();};
+ const pause=()=>{pausedUntil=Date.now()+12000};
+ const pauseButton=reviewSection.querySelector('[data-review-pause]');
+ pauseButton.addEventListener('click',()=>{stopped=!stopped;pauseButton.setAttribute('aria-pressed',String(stopped));pauseButton.setAttribute('aria-label',stopped?'Otomatik geçişi başlat':'Otomatik geçişi duraklat');pauseButton.textContent=stopped?'▶':'Ⅱ';});
+ updateDots();addEventListener('resize',()=>{current=Math.min(current,lastIndex());updateDots()});
+ reviewSection.querySelector('[data-review-prev]').addEventListener('click',()=>{pause();select(current-1)});
+ reviewSection.querySelector('[data-review-next]').addEventListener('click',()=>{pause();select(current+1)});
+ dots.forEach((d,i)=>d.addEventListener('click',()=>{pause();select(i)}));
+ track.addEventListener('pointerdown',pause,{passive:true});track.addEventListener('wheel',pause,{passive:true});
+ let debounce;
+ track.addEventListener('scroll',()=>{clearTimeout(debounce);debounce=setTimeout(()=>{const x=track.scrollLeft;let closest=0;for(let i=1;i<cards.length;i++){if(Math.abs(Math.min(offset(i),max())-x)<Math.abs(Math.min(offset(closest),max())-x))closest=i;}current=closest;dots.forEach((d,j)=>j===current?d.setAttribute('aria-current','true'):d.removeAttribute('aria-current'));},180)},{passive:true});
+ const timer=setInterval(()=>{if(stopped||reduced.matches||document.hidden||reviewSection.matches(':hover,:focus-within')||Date.now()<pausedUntil)return;const b=reviewSection.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return;select(track.scrollLeft>=max()-3?0:current+1)},6500);
+ addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+}

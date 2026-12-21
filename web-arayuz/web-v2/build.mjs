@@ -1,3 +1,4 @@
+import {formatHomeInfo,customerReviews} from './home-experience.mjs';
 import {appointmentForm,franchiseForm,reportForm} from './forms.mjs';
 import {variants} from './kiyi.mjs';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ const migrated=json('data/migrated.json');
 const localImage=u=>{if(!u)return '';if(u.startsWith('assets/'))return u;try{return migrated.assets[new URL(u,'https://ototr.com/').pathname]||''}catch{return ''}};
 const localize=i=>{const d={...i.details,...(migrated.branches[i.slug]||{})};for(const k of ['image','shareImage','contentImage'])d[k]=localImage(d[k]);if(d.gallery)d.gallery=d.gallery.split('\n').map(r=>{const [u,a]=r.split('|');return localImage(u.trim())+'|'+(a||'')}).filter(r=>!r.startsWith('|')).join('\n');return {...i,details:d}};
 const items=[...rawItems.map(localize),...migrated.posts.filter(p=>!rawItems.some(x=>x.slug===p.slug))];
-const origin='https://ototr.com/',assetOrigin=production?origin:'https://samivolkan.github.io/Ototr/web-arayuz/dist/',art=items.filter(x=>x.kind==='blog'&&!x.migrated),branches=items.filter(x=>x.kind==='branch');
+const origin='https://ototr.com/',assetOrigin=production?origin:'https://ototr-ekspertiz.samivolkan.chatgpt.site/',art=items.filter(x=>x.kind==='blog'&&!x.migrated),branches=items.filter(x=>x.kind==='branch');
 const importedSection=(id,body)=>'<section id="'+id+'" class="wrap inside article imported-section">'+body+'</section>';
 const archivePosts=migrated.posts;
 if(!branches.length)throw Error('Yayınlanmış şube bulunamadı.');
@@ -56,7 +57,7 @@ const compactPlaces='<div class="wrap morelinks service-branches">'+branches.map
 const frontNews=`<section class="wrap block headlines"><div class="section-top"><div><div class="kicker"><span class="stripes"></span>OtoTR Blog</div><h2>Ekspertiz rehberi</h2></div><a class="btn secondary compact" href="blog/">Tüm Yazılar</a></div><div id="news" class="stories">${cards(frontPosts(art),'',known)}</div></section>`;
 const pricing=`<div class="package-overview">${[['Temel','6.500','Kaporta ve boya, motor, mekanik ve OBD taraması'],['Uzman','7.500','Fren, süspansiyon, airbag ve kilometre kontrolü'],['Dolu Dolu','12.500','Motor aşınma, mor ışık, duman testi ve Tramer 360'],['360 Güvence','17.500','Uygun araçlar için 7 gün veya 1.000 km geri alım güvencesi']].map(([t,p,d])=>`<div><div class="package-summary-line"><b>${t}</b>${t==='Dolu Dolu'?'<span class="popular-badge">En Çok Tercih Edilen</span>':''}<b class="rate">${p} TL</b></div><p>${d}</p></div>`).join('')}</div>`;
 const branchFallback=branches.map(b=>'<a class="select-row" href="'+route(b)+'/"><span class="copy">'+h(b.details.district)+'<small>'+h(b.details.city)+'</small></span><span class="text-action">Şubeyi incele</span></a>').join('');
-const home=core.replace('<div id="branch-list" role="group" aria-label="Şubeler"></div>','<div id="branch-list" role="group" aria-label="Şubeler">'+branchFallback+'</div>').replace('<section id="franchise"',frontNews+'<section id="franchise"')+importedSection('uzmanlik-rehberi',migrated.pages['home-info']);
+const home=core.replace('<div id="branch-list" role="group" aria-label="Şubeler"></div>','<div id="branch-list" role="group" aria-label="Şubeler">'+branchFallback+'</div>').replace('<section id="franchise"',frontNews+'<section id="franchise"')+importedSection('uzmanlik-rehberi',formatHomeInfo(migrated.pages['home-info']))+customerReviews();
 const phoneBar=`<nav class="dock" aria-label="Hızlı iletişim">
  <button data-panel="book"><i data-i="calendar"></i>Randevu</button>
  <a class="drive" href="subeler/" rel="noopener noreferrer"><i data-i="pin"></i><span class="drive-label">Şubeler</span></a>
