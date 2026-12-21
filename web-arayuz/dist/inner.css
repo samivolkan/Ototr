@@ -396,7 +396,15 @@ html[data-scheme=light] .point.active .mark{background:var(--brand);color:#fff}
 html[data-scheme=light] .point .tag{background:#fff;color:var(--ink);border-color:#d9dce1}
 html[data-scheme=light] body[data-view=inside] .inner-hero :is(h1,.intro){color:var(--ink)}
 html[data-scheme=light] body[data-page=blog] .inner-hero:after{filter:saturate(.22) hue-rotate(var(--hue))}
-html[data-scheme=light] .gateway.join{background:linear-gradient(122deg,var(--deep),var(--accent))}
+/* The photo-led dark Franchise tile is desktop-only. Mobile quick links share
+   the same surface and text contrast as the other two cards in light themes. */
+@media(min-width:761px){
+ html[data-scheme=light] .gateway.join{background:linear-gradient(122deg,var(--deep),var(--accent))}
+}
+@media(max-width:760px){
+ html[data-scheme=light] body[data-view=home] .gateway.join{background:var(--inner-surface,#fff);color:var(--ink);border-color:var(--line);box-shadow:none}
+ html[data-scheme=light] body[data-view=home] .gateway.join h2{color:var(--ink)}
+}
 html[data-scheme=light] footer{background:linear-gradient(150deg,var(--deep),#343841)}
 @media(min-width:921px){
  html[data-scheme=light] .bar nav{background:#f3f4f6;border-color:#dfe1e5}
