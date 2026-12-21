@@ -32,3 +32,6 @@ Kaynak seçimi: yalnız onaylı, arşivlenmemiş ve geçerlilik süresi bitmemi�
 `tests/seo-knowledge-db.sql` işlem içinde sentetik belge oluşturur; sürüm/onay, çakışma, sahip izolasyonu, süre ve arşiv testlerinden sonra tüm test yazmalarını geri alır. Gerçek içerik/anahtar bu dosyaya eklenmez.
 
 Edge Function: `seo-knowledge`. Ortak seçim/validasyon kodu `ajan-ofisi/seo-knowledge-core.mjs` ve işlevin aynı adlı dosyasında birebir tutulur; test bu eşitliği denetler. Yayında hata olursa arayüz commitini geri alın; özel bilgi tablolarını silmeyin. Önceki Edge Function sürümünü yeniden dağıtın. Bilgi içeriği GitHub Pages paketine veya repoya eklenmez.
+
+## GeoGrid çalışma paketi
+Nilüfer pilotu: [GeoGrid ölçüm ve görev sözleşmesi](../seo-visibility/geogrid/OPERATIONS.md). SEO-01/02/03/04 taslak eğitim kaynağıdır. Sunucu bilgi kütüphanesine aktarım ve sürüm onayı ayrıca yapılır; depo bağlantısı onaylı eğitim kaydı değildir.

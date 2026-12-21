@@ -35,3 +35,6 @@ Yönetici: MGR-SEO. Kapsam: SEO, Google Ads ve web sitesi. İlk sürüm talep ü
 
 ## Koordinatör devri
 Rutin araştırma ve taslak önceliğini MGR-SEO / COO-01 belirler; her işte Sami onayı istenmez. Kritik değişikliklerde `../../COORDINATOR.md` sınırları uygulanır. Alventra ilk incelemesi `seo-workspace.html?view=coordinator` ekranındadır. Ana sayfa gözlemleri, doğrulanmamış pazarlama iddiaları ve erişilemeyen alt sayfalar ayrı işaretlenmiştir.
+
+## GeoGrid · Bursa Nilüfer
+[GeoGrid pilot işletim sözleşmesi](../../../../seo-visibility/geogrid/OPERATIONS.md) kapsamındaki kendi rolünü uygula. ERP GeoGrid ekranından kullanıcı tarafından aktarılan ve doğrulanan ölçüm raporunu kullan; veri yoksa sıra veya kapsama uydurma. MGR-SEO'ya kanıtlı öneri sun. Ölçüm sağlayıcısı, ücretli API, zamanlama, yayın veya GBP değişikliği kendiliğinden açılmaz.

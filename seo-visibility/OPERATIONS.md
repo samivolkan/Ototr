@@ -123,3 +123,6 @@ Durdurma: `cron.unschedule('ototr-seo-chat-hourly')` ve `seo_chat_report_cache.w
 Kontrol: node --test tests/seo-chat-worker.test.mjs tests/seo-chat-settings.test.mjs tests/seo-chat-reporting.test.mjs tests/seo-reporting.test.mjs tests/seo-erp-integration.test.mjs
 Kaynak: https://developers.openai.com/ads/reporting ve https://developers.openai.com/ads/api-reference/insights
 Geri alma: önce frontend yayın commitini geri al, sonra önceki Edge Function dosyalarını dağıt. Özel tabloları silme. Anahtarı panelden silmek rapor erişimini durdurur.
+
+## GeoGrid · Bursa Nilüfer
+ERP SEO ve Görünürlük ekranında GeoGrid pilotuna erişilir. Kaynak, eşleştirme, ölçüm sözleşmesi ve SEO ajanı görev dağılımı: [GeoGrid işletimi](geogrid/OPERATIONS.md). İlk sürüm manuel CSV girişidir; gerçek sıralamayı Places/GSC veya profil yorumlarından türetmez.
