@@ -95,7 +95,7 @@ export async function runAutomation(db: any, workerToken: string, deps: any, bra
     if (autoEnabled && deps.route) for (const item of queue.data || []) {
       if (Date.now()-started > 95000) break;
       if (!matchesReviewSnapshot(byId.get(item.review_id), item.review_snapshot)) continue;
-      await deps.route(item);
+      await deps.route(item, user);
     }
     let attempted=0;
     const unanswered=new Set(pending.map((r:any)=>r.reviewId));

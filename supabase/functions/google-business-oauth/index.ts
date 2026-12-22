@@ -1183,7 +1183,7 @@ Deno.serve(async (req) => {
         }
         return r;
       },
-      route:async(item:any)=>{
+      route:async(item:any,user:any)=>{
         const kind=suggestedReviewTask(item.review_snapshot);
         if(!kind || item.branch_id!==automationBranch || item.kind!=='reply')return;
         const result=await db.from(workTable).upsert({

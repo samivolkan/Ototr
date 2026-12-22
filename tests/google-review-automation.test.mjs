@@ -13,7 +13,7 @@ test('routing only sees current snapshots when branch automation is enabled',asy
   reviews:[{reviewId:'current',comment:'Rapor hatası',starRating:'FIVE'},{reviewId:'stale',comment:'Yeni',starRating:'FIVE'}],
   queue:[{id:'current',review_id:'current',review_snapshot:{comment:'Rapor hatası',rating:5}},{id:'stale',review_id:'stale',review_snapshot:{comment:'Eski',rating:5}}]
  };
- const f=fixture(options),routed=[];f.deps.route=async item=>routed.push(item.id);
+ const f=fixture(options),routed=[];f.deps.route=async (item,user)=>{assert.equal(user.id,'owner');routed.push(item.id)};
  await context.runAutomation(f.db,token,f.deps);
  assert.deepEqual(routed,['current']);
  const off=fixture({...options,autoEnabled:false});off.deps.route=async()=>assert.fail('disabled routing');
