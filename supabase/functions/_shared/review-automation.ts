@@ -91,6 +91,12 @@ export async function runAutomation(db: any, workerToken: string, deps: any, bra
     const queue=await db.from('google_review_work_items').select('*').eq('connection_id','ototr-primary').eq('branch_id',branchId).eq('kind','reply').eq('status','approval_pending').order('created_at',{ascending:true}).limit(100);
     if(queue.error)throw new Error('Onay kuyruğu okunamadı.');
     counts.approval_pending=queue.data?.length||0;
+    // Routing is idempotent and independent of publication eligibility.
+    if (autoEnabled && deps.route) for (const item of queue.data || []) {
+      if (Date.now()-started > 95000) break;
+      if (!matchesReviewSnapshot(byId.get(item.review_id), item.review_snapshot)) continue;
+      await deps.route(item);
+    }
     let attempted=0;
     const unanswered=new Set(pending.map((r:any)=>r.reviewId));
     for(const item of autoEnabled ? (queue.data||[]) : []) {

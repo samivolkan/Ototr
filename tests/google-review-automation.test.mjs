@@ -7,6 +7,18 @@ import {webcrypto} from 'node:crypto';
 const src=stripTypeScriptTypes((await readFile(new URL('../supabase/functions/_shared/review-automation.ts',import.meta.url),'utf8')).replace(/^export /gm,''));
 const context=vm.createContext({crypto:webcrypto,TextEncoder,Date,Set});vm.runInContext(src,context);
 const token='a'.repeat(64),digest=Buffer.from(await webcrypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
+
+test('routing only sees current snapshots when branch automation is enabled',async()=>{
+ const options={
+  reviews:[{reviewId:'current',comment:'Rapor hatası',starRating:'FIVE'},{reviewId:'stale',comment:'Yeni',starRating:'FIVE'}],
+  queue:[{id:'current',review_id:'current',review_snapshot:{comment:'Rapor hatası',rating:5}},{id:'stale',review_id:'stale',review_snapshot:{comment:'Eski',rating:5}}]
+ };
+ const f=fixture(options),routed=[];f.deps.route=async item=>routed.push(item.id);
+ await context.runAutomation(f.db,token,f.deps);
+ assert.deepEqual(routed,['current']);
+ const off=fixture({...options,autoEnabled:false});off.deps.route=async()=>assert.fail('disabled routing');
+ await context.runAutomation(off.db,token,off.deps);
+});
 function fixture(options={}) {
  const state={branch_id:options.branchId||'branch-google-nilufer',enabled:true,token_digest:digest,...options.state};
  const writes=[],published=[],prepared=[];let claimed=false;

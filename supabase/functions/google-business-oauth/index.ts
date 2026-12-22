@@ -7,6 +7,7 @@ import { handleReviewManagement, loadReviewAccess, assertReviewLifecycle } from 
 import { verifyAiGeneration, recordAiOutcome, AiTelemetryError } from '../_shared/google-review-ai-telemetry.ts';
 
 import { runAutomation, automationStatus, matchesReviewSnapshot, probeAutomation, verifyWorker } from '../_shared/review-automation.ts';
+import { reviewRiskSignals, suggestedReviewTask } from '../_shared/review-risk.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -828,8 +829,8 @@ async function assertAutomaticReply(db: any, item: any) {
   assertReplyDelay(item);
   const policy=await db.from('google_review_branch_reply_settings').select('auto_reply_enabled').eq('branch_id',item.branch_id).maybeSingle();databaseFailure(policy.error);
   const snapshot=item.review_snapshot||{}, analysis=snapshot.ai_analysis||{};
-  const unsafe=/avukat|dava|hukuk|mahkeme|tazminat|dolandır|kişisel veri|ayrımcılık|güvenlik|can güven|ücret iade|ciddi teknik/i.test(String(snapshot.comment||''));
-  if(policy.data?.auto_reply_enabled!==true || item.kind!=='reply' || item.draft_source!=='openai' || ![4,5].includes(Number(snapshot.rating)) || analysis.requires_human_review!==false || !analysis.generation_id || unsafe || snapshot.legal_hold || snapshot.rejection || snapshot.reply_conflict || snapshot.manual_replacement) throw new RequestError('Yorum otomatik yayın koşullarını karşılamıyor; insan onayı gerekli.',409);
+  const unsafe=reviewRiskSignals(snapshot.comment).length>0;
+  if(policy.data?.auto_reply_enabled!==true || item.kind!=='reply' || item.draft_source!=='openai' || ![4,5].includes(Number(snapshot.rating)) || analysis.requires_human_review!==false || (analysis.suggested_route && analysis.suggested_route!=='standard') || !analysis.generation_id || unsafe || snapshot.legal_hold || snapshot.rejection || snapshot.reply_conflict || snapshot.manual_replacement) throw new RequestError('Yorum otomatik yayın koşullarını karşılamıyor; insan onayı gerekli.',409);
   const generation=await verifyAiGeneration(db,analysis.generation_id,{reviewId:item.review_id,branchId:item.branch_id,replyText:item.reply_text});
   if(generation.requires_human_review!==false)throw new RequestError('AI değerlendirmesi insan onayı gerektiriyor.',409);
 }
@@ -1073,6 +1074,7 @@ Deno.serve(async (req) => {
         const reviewId = observedApiMatch(observation, result.branches || []);
         if (!reviewId) continue;
         const branch = result.branches.find((b: any) => b.branch_id === observation.branch_id && b.location_id === observation.location_id);
+        if (!branch) continue;
         const remote = branch.reviews.find((r: any) => r.reviewId === reviewId);
         if (remote.reviewReply?.reviewReplyState && remote.reviewReply.reviewReplyState !== 'APPROVED') continue;
         if (!sameGoogleReply(String(remote.reviewReply?.comment || '').trim(), observation.observed_reply.trim())) continue;
@@ -1139,6 +1141,7 @@ Deno.serve(async (req) => {
         if (rows.length) {
           const connection = await db.from('google_business_connections').select('connected_by,refresh_token_encrypted').eq('id',connectionId).single();
           databaseFailure(connection.error);
+          if (!connection.data) throw new RequestError('Google bağlantısı bulunamadı.', 409);
           const user = { id: connection.data.connected_by };
           const token = await accessToken(await decrypt(connection.data.refresh_token_encrypted));
           for (const item of rows) {
@@ -1179,6 +1182,18 @@ Deno.serve(async (req) => {
           if (replacement && !r.existing && !r.skipped) await notifyEditedReview(db,r.item,false);
         }
         return r;
+      },
+      route:async(item:any)=>{
+        const kind=suggestedReviewTask(item.review_snapshot);
+        if(!kind || item.branch_id!==automationBranch || item.kind!=='reply')return;
+        const result=await db.from(workTable).upsert({
+          connection_id:item.connection_id,account_id:item.account_id,location_id:item.location_id,
+          review_id:item.review_id,branch_id:item.branch_id,branch_name:item.branch_name,
+          kind,status:'open',review_snapshot:item.review_snapshot,expected_reply:'',
+          reply_text:'',draft_source:'manual',note:'Yorum risk analizi sonucu inceleme önerildi.',
+          version:1,created_by:user.id,updated_by:user.id
+        },{onConflict:'connection_id,location_id,review_id,kind',ignoreDuplicates:true});
+        databaseFailure(result.error);
       },
       safe:async(item:any)=>assertAutomaticReply(db,item),
       publish:async(user:any,item:any,connection:any)=>{await assertReviewLifecycle({db,connection,branchId:automationBranch});const r=await publishWork(db,user,{action:'auto_publish_safe',branch_id:automationBranch,item_id:item.id,expected_version:item.version,approved:true},await accessToken(await decrypt(connection.refresh_token_encrypted)));await writeGoogleAudit(db,{userId:user.id,role:'ADMIN',action:'auto_publish_safe',entityType:'review_work_item',entityId:item.id,afterState:{status:r.item?.status},detail:'Sunucu otomasyonu: risksiz 4–5 yıldız.'});if(r.item?.status==='published')await recordAiOutcome(db,{item:r.item,actorId:user.id,action:'published'});return r;}
@@ -1344,7 +1359,7 @@ Deno.serve(async (req) => {
       const target = await db.from('google_review_targets').select('target,rating_target,version,month').eq('connection_id',connectionId).eq('branch_id',branchId).eq('month',targetMonth).limit(1); databaseFailure(target.error);
       const policy = await db.from('google_review_collection_policies').select('enabled,updated_at').eq('connection_id',connectionId).eq('branch_id',branchId).maybeSingle(); databaseFailure(policy.error);
       const ai = await db.from('google_review_management_resources').select('data').eq('connection_id',connectionId).eq('branch_id',branchId).eq('kind','ai_config').eq('key','default').eq('archived',false).maybeSingle(); databaseFailure(ai.error);
-      const checklist = { identity:true, google_account:branchId===managementBranchId || Boolean(row?.account_id), store_code:branchId===managementBranchId || Boolean(row?.store_code), location_id:branchId===managementBranchId || Boolean(row?.location_id), google_verified:branchId===managementBranchId || Boolean(row?.google_verified_at), target:Boolean(target.data?.length), sla:branchId===managementBranchId || Boolean(row?.sla_hours || settings.data?.sla_hours), ai:Boolean(ai.data || Deno.env.get('OPENAI_API_KEY')), collection:true, permissions:access.is_owner, active:branchId===managementBranchId || row?.active!==false, live:branchId===managementBranchId || row?.lifecycle==='live' };
+      const checklist = { identity:true, google_account:branchId===managementBranchId || Boolean(row?.account_id), store_code:branchId===managementBranchId || Boolean(row?.store_code), location_id:branchId===managementBranchId || Boolean(row?.location_id), google_verified:branchId===managementBranchId || Boolean(row?.google_verified_at), target:Boolean(target.data?.length), sla:branchId===managementBranchId || Boolean(row?.sla_hours || (settings.data as any)?.sla_hours), ai:Boolean(ai.data || Deno.env.get('OPENAI_API_KEY')), collection:true, permissions:access.is_owner, active:branchId===managementBranchId || row?.active!==false, live:branchId===managementBranchId || row?.lifecycle==='live' };
       return json({branch_id:branchId,branch:row,settings:settings.data||null,target_month:targetMonth,target:target.data?.[0]||null,collection:policy.data||{enabled:false,source:'default'},sources:{ai:ai.data?'branch':'erp',collection:policy.data?'branch':'default_disabled'},checklist,ready:Object.values(checklist).every(Boolean)});
     }
     if (body.action === 'branch_activate') {
@@ -1512,7 +1527,7 @@ Deno.serve(async (req) => {
     if (body.action === 'bulk_route') {
       const authorization = await authorizedGoogleRole(db, user.id, 'bulk_route',requestedBranch);
       const bulkBranch = branchIdOf(body);
-      const itemIds = Array.isArray(body.item_ids) ? [...new Set(body.item_ids.map((value: unknown) => String(value).trim()).filter(value => /^[0-9a-f-]{36}$/i.test(value)))] : [];
+      const itemIds = Array.isArray(body.item_ids) ? [...new Set(body.item_ids.map((value: unknown) => String(value).trim()).filter((value: string) => /^[0-9a-f-]{36}$/i.test(value)))] : [];
       if (!itemIds.length || itemIds.length > 100) throw new RequestError('Toplu sevk için 1–100 arası geçerli görev seçin.', 400);
       const idempotencyKey = String(body.idempotency_key || '').trim();
       if (!/^[A-Za-z0-9._:-]{8,120}$/.test(idempotencyKey)) throw new RequestError('Toplu sevk idempotency anahtarı geçersiz.', 400);

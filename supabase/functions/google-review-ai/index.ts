@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { reviewAiModel, reviewAiReasoning, reviewAiPricing } from '../_shared/review-ai-model.ts';
 
 import { verifyWorker, AUTOMATION_BRANCH } from '../_shared/review-automation.ts';
+import { reviewRiskSignals } from '../_shared/review-risk.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -419,11 +420,13 @@ Deney üslup tercihi: ${JSON.stringify(experiment?.instruction || '')}`,
     const draft = parseDraft(payload, replySignatureName);
     validatePersonalization(draft.reply, reviewerName, previousReply, replySignatureName);
     if (forbiddenWord(draft.reply, runtime.config.banned_words)) { telemetry.failure_code = 'banned_word'; throw new RequestError('AI yanıtı kayıtlı yasaklı kelime kuralını ihlal etti. Taslak kaydedilmedi; yeniden üretin.', 422); }
-    const legal = /dava|avukat|hukuk|mahkeme|dolandır|kişisel veri|ayrımcılık/i.test(comment);
-    const risk = legal || rating <= 2 || /güvenlik|can güven|ücret iade|ciddi teknik/i.test(comment);
+    const signals = reviewRiskSignals(comment);
+    const legal = signals.some(s => ['legal', 'privacy'].includes(s));
+    const risk = signals.length > 0 || rating <= 2 || draft.suggested_route !== 'standard';
     if (risk) {
       draft.requires_human_review = true;
       if (legal) draft.suggested_route = 'legal';
+      else if (signals.includes('safety')) draft.suggested_route = 'crisis';
       else if (draft.suggested_route === 'standard') draft.suggested_route = 'branch_manager';
     }
     const metrics = usageMetrics(payload, model, Date.now() - startedAt);
