@@ -18,6 +18,7 @@ for (const [comment, signal] of [
 });
 test('positive and empty comments do not trigger lexical signals', () => {
   assert.deepEqual(reviewRiskSignals('Açıklamalar çok netti, teşekkürler.'), []);
+  assert.deepEqual(reviewRiskSignals('Kusursuz hizmet, sorun yaşamadım.'), []);
   assert.deepEqual(reviewRiskSignals(null), []);
 });
 test('multiple signals are retained', () => {

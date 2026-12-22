@@ -16,7 +16,10 @@ const signals: Array<[string, RegExp]> = [
 ];
 
 export function reviewRiskSignals(comment: unknown): string[] {
-  const text = normalizeReviewText(comment);
+  // Common positive forms should not be mistaken for complaints.
+  const text = normalizeReviewText(comment)
+    .replace(/\b(sorunsuz|kusursuz)\b/g, '')
+    .replace(/\bsorun (yasamadim|yasamadik|olmadi|yoktu|yok)\b/g, '');
   return signals.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
 }
 
