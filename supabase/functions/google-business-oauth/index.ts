@@ -8,6 +8,7 @@ import { verifyAiGeneration, recordAiOutcome, AiTelemetryError } from '../_share
 
 import { runAutomation, automationStatus, matchesReviewSnapshot, probeAutomation, verifyWorker } from '../_shared/review-automation.ts';
 import { reviewRiskSignals, suggestedReviewTask } from '../_shared/review-risk.ts';
+import { captureReviewReporting } from '../_shared/review-reporting.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -1142,6 +1143,7 @@ Deno.serve(async (req) => {
       let automationRegistry: BranchRegistryRow[]=[];
       return json(await runAutomation(db,req.headers.get('x-ototr-worker-token')||'',{
       connection:async()=>{automationRegistry=await loadBranchRegistry(db); const row=registryRow(automationRegistry,automationBranch); if(automationBranch!==managementBranchId && (!row || !branchCanSync(row) || !row.google_verified_at || !row.account_id || !row.location_id)) throw new RequestError('Şube canlı Google doğrulaması gerektirir.',409); const r=await db.from('google_business_connections').select('*').eq('id',connectionId).maybeSingle();databaseFailure(r.error);if(!r.data || r.data.oauth_client_id!==env('GOOGLE_OAUTH_CLIENT_ID'))throw new RequestError('Google bağlantısı yenilenmeli.',409);return {connection:r.data,user:{id:r.data.connected_by}};},
+      capture:async(branch:any)=>captureReviewReporting(db,branch),
       observe:async(branch:any)=>automationBranch===managementBranchId ? observeOfficeBranch(db,branch) : undefined,
       preserveReplies: true,
       recover: async () => {

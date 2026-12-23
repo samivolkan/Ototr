@@ -63,6 +63,7 @@ export async function runAutomation(db: any, workerToken: string, deps: any, bra
     const synced=await deps.sync(connection);
     const branch=synced.branches?.find((b:any)=>b.branch_id===branchId);
     if(synced.errors?.length || !branch || !branch.pagination_complete) throw new Error(synced.errors?.[0]?.error || 'Google kayıtları tam alınamadı.');
+    if (deps.capture) await deps.capture(branch);
     googleSuccess=new Date().toISOString();counts.reviewed=branch.reviews.length;
     if(deps.observe)try{await deps.observe(branch);}catch{console.warn('Office notification observation unavailable');}
     const setting=await db.from('google_review_branch_reply_settings').select('auto_reply_enabled').eq('branch_id',branchId).maybeSingle();
