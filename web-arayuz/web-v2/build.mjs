@@ -72,6 +72,7 @@ function generate(routePath,t,desc,main,extra={}){
  const base=routePath?'../'.repeat(routePath.split('/').length):'./';
  const patch=s=>s.replace(/(href|src)="(?!https?:|tel:|mailto:|#|\.\.\/)([^"]+)"/g,(_,attr,p)=>attr+'="'+(p==='./'?base:base+p)+'"');
  let nav=patch(top),foot=patch(bottom);
+ if(!routePath)foot=foot.replace('Çerez Politikası</a>','Çerez Politikası</a><a href="./llms.txt">Site rehberi (llms.txt)</a>');
  if(routePath){
   const moves={anasayfa:'',subeler:'subeler/',paketler:'paketler/',franchise:'franchise/',sorular:'sss/',iletisim:'iletisim/'};
   const moved=s=>s.replaceAll(' aria-current="page"','').replace(/href="#([a-z]+)"/g,(v,id)=>id in moves?'href="'+base+moves[id]+'"':v);
