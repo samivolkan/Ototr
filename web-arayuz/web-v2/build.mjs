@@ -1,3 +1,4 @@
+import {withSeoEnhancements} from './seo-live-enhancements.mjs';
 import {formatHomeInfo,customerReviews} from './home-experience.mjs';
 import {appointmentForm,franchiseForm,reportForm} from './forms.mjs';
 import {variants} from './kiyi.mjs';
@@ -66,6 +67,7 @@ const phoneBar=`<nav class="dock" aria-label="Hızlı iletişim">
 </nav>`;
 const urls=new Set();
 function generate(routePath,t,desc,main,extra={}){
+ main=withSeoEnhancements(routePath,main);
  if(urls.has(routePath))throw Error('Duplicate URL '+routePath);
  const base=routePath?'../'.repeat(routePath.split('/').length):'./';
  const patch=s=>s.replace(/(href|src)="(?!https?:|tel:|mailto:|#|\.\.\/)([^"]+)"/g,(_,attr,p)=>attr+'="'+(p==='./'?base:base+p)+'"');
