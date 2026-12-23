@@ -97,7 +97,7 @@ function mount() {
       const m=data.performance?.total;
       target.append(el('p',m?'GSC · '+(data.period?.start||'')+' – '+(data.period?.end||'')+' · Tıklama '+m.clicks+' · Gösterim '+m.impressions:'GSC · Şubeye ait kayıt yok.'));
       const p=data.profile;
-      target.append(el('p',p?'GBP · '+p.profileTitle+' · Son alım '+p.checked+' · Arama '+(p.calls??'—')+' · Yol tarifi '+(p.directions??'—')+' · Web '+(p.website??'—'):'GBP · '+(data.profileError?'Son alım hatalı.':'Doğrulanmış profil verisi yok.')));
+      target.append(el('p',p?'GBP · '+p.profileTitle+' · Son alım '+p.checked+' · Arama '+(p.calls??'—')+' · Yol tarifi '+(p.directions??'—')+' · Web '+(p.website??'—'):'GBP · '+(data.profileError==='PROFILE_UNMATCHED'?'Tekil profil eşleşmesi yok. Şubeler → Profil bağla ekranında Google hesabının erişimini kontrol edin.':data.profileError?'Son alım hatalı.':'Doğrulanmış profil verisi yok.')));
       target.append(el('p','GBP etkileşimleri ve GSC tıklamaları ayrı kaynaklardır. Geo-grid sıralaması bu veriden türetilmez.'));
     }catch(e){if(gen===generation)target.textContent=e.message||'Kaynak okunamadı.';}
   });
