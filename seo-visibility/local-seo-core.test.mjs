@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseGrid,compareGrid,risks,plan} from './local-seo-core.mjs';
+import {parseGrid,compareGrid,risks,plan,selectGoogleSources} from './local-seo-core.mjs';
 const header='branch,query,lat,lon,rank,date\n';
 test('compares only matching branch, query and coordinates',()=>{
   const rows=parseGrid(header+'nilufer,"oto, ekspertiz",40,29,5,2026-12-01\nnilufer,"oto, ekspertiz",40,29,2,2026-12-20\nnilufer,"oto, ekspertiz",41,29,1,2026-12-20\ngebze,other,40,29,1,2026-12-20');
@@ -16,3 +16,11 @@ test('rejects invalid, duplicate and incomplete observations',()=>{
     assert.throws(()=>parseGrid(header+row));
 });
 test('risk and plan guidance is available',()=>{assert.ok(risks.length>=8);assert.ok(plan.length>=6);});
+test('Google data is isolated by exact branch URL',()=>{
+  const url='https://ototr.com/bursa/inegol/oto-ekspertiz';
+  const data={inventory:{branches:[{url}]},performance:{start:'2026-12-01',end:'2026-12-28',byBranch:{[url]:{total:{clicks:4}}}},
+    profiles:{rows:[{url,checked:'2026-12-23',error:'FAILED'}]}};
+  assert.equal(selectGoogleSources(data,url).performance.total.clicks,4);
+  assert.equal(selectGoogleSources(data,url).profile,null);
+  assert.equal(selectGoogleSources(data,'https://ototr.com/other').known,false);
+});

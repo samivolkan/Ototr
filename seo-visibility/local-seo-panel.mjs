@@ -1,9 +1,20 @@
-import {parseGrid, compareGrid, plan, risks} from './local-seo-core.mjs';
+import {parseGrid, compareGrid, plan, risks, selectGoogleSources} from './local-seo-core.mjs';
 
 const names = {nilufer:'Nilüfer', inegol:'İnegöl', gebze:'Gebze'};
 const states = {pass:'Geçti', review:'İnceleme gerekli', unknown:'Doğrulanamadı'};
-const sourceStates = {mapping_required:'Şube eşleştirmesi gerekli', unavailable:'Veri yok',
-  stale_error:'Son alım hatalı', source_limited:'Kaynak kapsamıyla sınırlı', no_rows:'Satır yok'};
+const urls={nilufer:'https://ototr.com/bursa/nilufer/oto-ekspertiz',inegol:'https://ototr.com/bursa/inegol/oto-ekspertiz',gebze:'https://ototr.com/kocaeli/gebze/oto-ekspertiz'};
+async function googleRequest(action, fields={}) {
+  const session=await window.OTOTRGetERPAuthSession?.();
+  if(!session?.access_token)throw Error('ERP oturumu gerekli.');
+  let response;
+  try{response=await fetch('https://bsjkohwbtrfwrqcyhsfz.supabase.co/functions/v1/seo-search',{
+    method:'POST',cache:'no-store',signal:AbortSignal.timeout(60000),
+    headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({action,...fields})
+  });}catch{throw Error('Google kaynak servisine ulaşılamadı.');}
+  const data=await response.json();
+  if(!response.ok)throw Error(({LOGIN:'ERP oturumu gerekli.',DENIED:'Bu rapor için yetki gerekli.',ONLY_OWNER:'Bağlantı sahibi yetkisi gerekli.'})[data.error]||'Google kaynak isteği tamamlanamadı.');
+  return data;
+}
 const style = document.createElement('style');
 style.textContent = `
 .sc.local-seo-active .sc-body > :not(#local-seo-panel){display:none!important}
@@ -23,9 +34,9 @@ function mount() {
   const panel=el('section'); panel.id='local-seo-panel'; panel.hidden=true; body.append(panel);
   panel.innerHTML='<h2>Şube bazlı Yerel SEO</h2><p>Açık sayfa kontrolleri, yetkili Google verileri ve risk değerlendirmesi.</p><label>Şube <select data-branch><option value="nilufer">Nilüfer</option><option value="inegol">İnegöl</option><option value="gebze">Gebze</option></select></label><p data-status role="status"></p><div data-public></div><article><h3>Google kaynakları</h3><p>Yetkili ERP oturumu gerekir. Son kayıtlı kaynak durumu okunur. Haritalar sırası ayrıca ölçülür.</p><button type="button" data-google>Kaynak durumunu oku</button><div data-google-result role="status"></div></article><article><h3>Geo-grid karşılaştırması</h3><p>Aynı sorgu, cihaz, dil, saat ve koordinatlarla alınmış CSV ölçümlerini kullanın. Dosya tarayıcıda kalır. Yalnız sayısal sıralamalar kabul edilir. Ölçülmeyen noktalar sıfır sayılmaz.</p><label>CSV dosyası <input type="file" accept=".csv,text/csv" data-grid></label><button type="button" data-template>CSV başlığını indir</button><div data-grid-result role="status"></div></article><div data-plan></div><div data-risk></div>';
   const q=s=>panel.querySelector(s);
-  const live=section(panel,'Yetkili canlı sayfa denetimi');
-  live.append(el('p','Mevcut SEO denetimi seçili şubenin sayfasını okur ve sonucu özel denetim geçmişine kaydeder.'));
-  const audit=el('button','Canlı denetimi çalıştır');audit.type='button';live.append(audit);
+  const live=section(panel,'Yetkili Google dizin denetimi');
+  live.append(el('p','Google URL Denetimi, seçili şubenin son dizin kaydını sorgular. Canlı URL testi değildir.'));
+  const audit=el('button','Google dizin kaydını sorgula');audit.type='button';live.append(audit);
   const auditResult=el('div');auditResult.setAttribute('role','status');live.append(auditResult);
   let report=null, grid=[], generation=0;
   const branch=()=>q('[data-branch]').value;
@@ -67,11 +78,11 @@ function mount() {
     const id=branch(), gen=generation;
     audit.disabled=true;auditResult.textContent='Yetkili denetim çalışıyor…';
     try{
-      const {pipelineRequest}=await import('../ajan-ofisi/seo-evidence.mjs');
-      const result=await pipelineRequest('audit',{mappingId:id});
+      const result=await googleRequest('inspect',{url:urls[id]});
       if(gen!==generation)return;
       auditResult.replaceChildren();
-      for(const c of result.checks||[])auditResult.append(el('p',(c.result==='pass'?'Geçti':'İnceleme gerekli')+' · '+c.rule+' · '+c.explanation));
+      auditResult.append(el('p','Dizin durumu: '+(result.state||'Bilinmiyor')+' · '+(result.reason||'Açıklama yok')),
+        el('p','Son tarama: '+(result.crawl||'Bilinmiyor')+' · Sorgu: '+(result.checked||'Bilinmiyor')));
     }catch(e){if(gen===generation)auditResult.textContent=e.message||'Denetim tamamlanamadı.';}
     finally{if(gen===generation)audit.disabled=false;}
   });
@@ -79,20 +90,14 @@ function mount() {
     const id=branch(), gen=generation, target=q('[data-google-result]');
     target.textContent='Yetkili kaynak durumu okunuyor…';
     try{
-      const {pipelineRequest}=await import('../ajan-ofisi/seo-evidence.mjs');
-      const data=await pipelineRequest('status',{mappingId:id});
+      const data=selectGoogleSources(await googleRequest('status'),urls[id]);
       if(gen!==generation)return;
       target.replaceChildren();
-      if(!data.mappings?.find(m=>m.id===id)?.verified_at){target.append(el('p','Şube eşleştirmesi doğrulanmamış.'));return;}
-      for(const s of data.sources||[]){
-        if(!['gbp','gsc','ga4'].includes(s.source))continue;
-        const title=s.source.toUpperCase()+' · '+(sourceStates[s.integrity]||s.integrity);
-        target.append(el('p',title+' · Son başarılı alım '+(s.lastSuccessAt?new Date(s.lastSuccessAt).toLocaleString('tr-TR'):'yok')+
-          (s.period?' · '+s.period.start+' – '+s.period.end:'')+(s.lastError?' · Son alım hatası var':'')));
-        const labels={clicks:'Tıklama',impressions:'Gösterim',calls:'Arama düğmesi',directions:'Yol tarifi',website:'Web sitesi',sessions:'Oturumlar'};
-        const values=Object.entries(s.metrics||{}).filter(([k,v])=>k in labels&&typeof v==='number'&&Number.isFinite(v));
-        if(values.length)target.append(el('p',values.map(([k,v])=>labels[k]+': '+v.toLocaleString('tr-TR')).join(' · ')));
-      }
+      if(!data.known){target.append(el('p','Şube Google envanterinde bulunamadı.'));return;}
+      const m=data.performance?.total;
+      target.append(el('p',m?'GSC · '+(data.period?.start||'')+' – '+(data.period?.end||'')+' · Tıklama '+m.clicks+' · Gösterim '+m.impressions:'GSC · Şubeye ait kayıt yok.'));
+      const p=data.profile;
+      target.append(el('p',p?'GBP · '+p.profileTitle+' · Son alım '+p.checked+' · Arama '+(p.calls??'—')+' · Yol tarifi '+(p.directions??'—')+' · Web '+(p.website??'—'):'GBP · '+(data.profileError?'Son alım hatalı.':'Doğrulanmış profil verisi yok.')));
       target.append(el('p','GBP etkileşimleri ve GSC tıklamaları ayrı kaynaklardır. Geo-grid sıralaması bu veriden türetilmez.'));
     }catch(e){if(gen===generation)target.textContent=e.message||'Kaynak okunamadı.';}
   });

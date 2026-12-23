@@ -1,4 +1,14 @@
 export const branches = ['nilufer', 'inegol', 'gebze'];
+export function selectGoogleSources(data, url) {
+  const clean=s=>String(s||'').replace(/\/$/,'');
+  const inventory=data.inventory?.branches?.find(b=>clean(b.url)===clean(url));
+  if(!inventory)return {known:false};
+  const key=inventory.url;
+  const performance=data.performance?.byBranch?.[key]||null;
+  const profile=data.profiles?.rows?.find(r=>clean(r.url)===clean(key))||null;
+  return {known:true, performance, period:data.performance?{start:data.performance.start,end:data.performance.end}:null,
+    profile:profile?.checked&&!profile.error?profile:null, profileError:profile?.error||null};
+}
 export const risks = [
   ['Yorum teşviki ve seçici talep', 'Yalnız memnun müşterilerden veya ödül karşılığı yorum istemek Google kurallarına aykırıdır.', 'Kaçının'],
   ['Sahte veya yönlendirilmiş yorum', 'Belirli yıldız, anahtar kelime ya da hazır metin dayatmayın. Gerçek deneyim için tarafsız davet kullanın.', 'Kaçının'],
