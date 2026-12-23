@@ -1,7 +1,7 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.57.4';
 import {property,gscScope,gaScope,catalog,google,performanceReport,inspections,analyticsReport,safeCode} from './report.mjs';
 import {profiles,choices,directory} from './profiles.mjs';
-import {linkInput,properties,inspect,explore,snapshot,maps,review,chooseModel,needsReview} from './workspace.mjs';
+import {linkInput,properties,inspect,explore,snapshot,maps,review,chooseModel,needsReview,opportunityReport,measureOpportunities} from './workspace.mjs';
 const origin='https://samivolkan.github.io';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization,content-type,apikey','Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -112,7 +112,7 @@ async function analyse(row:any,automatic=false){
 }
 async function workspace(body:any,own:boolean){
  const {action}=body;
- if(!own&&['profilesList','profileBind','autoReview','properties','link','unlink','review'].includes(action))return reply({error:'ONLY_OWNER'},403);
+ if(!own&&['measureOpportunities','opportunities','profilesList','profileBind','autoReview','properties','link','unlink','review'].includes(action))return reply({error:'ONLY_OWNER'},403);
  const row=await get();
  const links=()=>db.from('seo_branch_links');
  const conflict=()=>reply({error:'CONFLICT'},409);
@@ -186,6 +186,8 @@ async function workspace(body:any,own:boolean){
    if(!bound)throw Error('WRONG_SITE');
  }else if(site!==property)throw Error('WRONG_SITE');
  if(!own&&bound&&site!==property&&action!=='explore'&&!(action==='inspect'&&body.url===bound.url))throw Error('WRONG_SITE');
+ if(action==='measureOpportunities')return reply(await measureOpportunities(token,site,body));
+ if(action==='opportunities')return reply(await opportunityReport(token,site,bound?{...body,page:bound.url,exactPage:true}:body));
  if(action==='inspect')return reply(await inspect(token,site,body.url));
  if(action==='maps')return reply({maps:await maps(token,site),at:iso()});
  if(action==='explore'){
@@ -253,7 +255,7 @@ Deno.serve(async req=>{
   if(!user)return reply({error:'LOGIN'},401);
   const own=user.id===await owner();
   if(!own&&!(Deno.env.get('GOOGLE_BUSINESS_ADMIN_USER_IDS')||'').split(',').map(s=>s.trim()).includes(user.id))return reply({error:'DENIED'},403);
-  if(['profilesList','profileBind','autoReview','stage','inspect','explore','maps','link','unlink','review','properties'].includes(body.action)){
+  if(['measureOpportunities','opportunities','profilesList','profileBind','autoReview','stage','inspect','explore','maps','link','unlink','review','properties'].includes(body.action)){
     try{return await workspace(body,own)}
     catch(e){return reply({error:safeCode(e)},400)}
   }

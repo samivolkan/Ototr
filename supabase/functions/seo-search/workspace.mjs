@@ -387,3 +387,50 @@ export async function review(row, key, model) {
   };
 }
 export { property };
+import {opportunities,contentEvidence} from './opportunities.mjs';
+export async function opportunityReport(token,site,input) {
+  const p=params(input,site);
+  const rows=[];
+  let limited=false;
+  for(let offset=0;offset<25000;offset+=5000){
+    const result=await google(base(site)+'/searchAnalytics/query',token,{
+      startDate:p.start,endDate:p.end,dataState:'final',type:'web',
+      dimensions:['query','page'],rowLimit:5000,startRow:offset,
+      ...(p.filters.length?{dimensionFilterGroups:[{groupType:'and',filters:p.filters}]}:{})
+    });
+    const batch=result.rows||[]; rows.push(...batch);
+    if(batch.length<5000)break;
+    if(offset===20000)limited=true;
+  }
+  const items=opportunities(rows);
+  await Promise.all(items.map(async item=>{
+    try{
+      const url=new URL(item.page);
+      need(url.origin==='https://ototr.com' && !url.username && !url.password && !url.port);
+      const response=await fetch(url.href,{redirect:'error',signal:AbortSignal.timeout(7000)});
+      need(response.ok && response.headers.get('content-type')?.includes('text/html'));
+      const reader=response.body.getReader();let size=0;const chunks=[];
+      while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>1000000){await reader.cancel();throw Error('PAGE_LIMIT');}chunks.push(value);}
+      const bytes=new Uint8Array(size);let n=0;for(const c of chunks){bytes.set(c,n);n+=c.length;}
+      item.content=contentEvidence(new TextDecoder().decode(bytes),item.queries);
+    }catch{item.content=null;}
+  }));
+  return {start:p.start,end:p.end,items,rows:rows.length,limited,at:iso()};
+}
+
+
+export async function measureOpportunities(token,site,input){
+ const p=params({start:input.start,end:input.end},site);
+ need(site===property && Array.isArray(input.cohort) && input.cohort.length<=10);
+ const results=[];
+ for(const item of input.cohort){
+   const page=target(item.page,site);
+   need(Array.isArray(item.queries)&&item.queries.length<=100);
+   const queries=[...new Set(item.queries)];
+   need(queries.every(q=>typeof q==='string'&&q.length>0&&q.length<=500));
+   const found=await run(token,site,{...p,filters:[{dimension:'page',operator:'equals',expression:page}]},'query',false,0,5000);
+   const byQuery=new Map(found.map(r=>[r.key,r]));
+   results.push({page,queries:queries.map(query=>({query,metrics:byQuery.get(query)||null}))});
+ }
+ return {start:p.start,end:p.end,results,at:iso()};
+}
