@@ -22,7 +22,13 @@ if(root){
  platform.onchange=render;range.onchange=render;render();
  async function load(){
   try{
-   let session;for(let i=0;i<20;i++){session=await window.OTOTRGetERPAuthSession?.();if(session?.access_token)break;await new Promise(r=>setTimeout(r,250));}
+   let session;
+   if(typeof window.OTOTRGetERPAuthSession==='function')session=await window.OTOTRGetERPAuthSession();
+   else {
+    // Reuse the ERP client and its existing session on standalone office pages.
+    const {r:supabase}=await import('../saha-satis/assets/feedbackLoader-puddZXLE.js');
+    const {data,error}=await supabase.auth.getSession();if(error)throw Error('ERP oturumu okunamadı.');session=data.session;
+   }
    if(!session?.access_token)throw Error('ERP oturumu gerekli.');
    const res=await fetch('https://bsjkohwbtrfwrqcyhsfz.supabase.co/rest/v1/rpc/social_timing_insights',{method:'POST',cache:'no-store',headers:{apikey:'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE',Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:'{}'});
    const data=await res.json();if(!res.ok||data.source!=='social_timing_insights'||!Array.isArray(data.channels))throw Error('Yetki veya veri bağlantısı doğrulanamadı.');
