@@ -43,3 +43,16 @@ test('measurement uses the requested page and preserves missing queries',async()
    assert.equal(result.results[0].queries[1].metrics,null);
  }finally{globalThis.fetch=original;}
 });
+
+import {fetchContentPage,safeContentUrl} from './opportunities.mjs';
+test('follows same-origin redirects and rejects external destinations',async()=>{
+ const seen=[];
+ const result=await fetchContentPage('https://ototr.com/paketler',async url=>{
+   seen.push(url);
+   return seen.length===1?new Response(null,{status:301,headers:{location:'/paketler/'}}):new Response('ok');
+ });
+ assert.equal(await result.text(),'ok');
+ assert.deepEqual(seen,['https://ototr.com/paketler','https://ototr.com/paketler/']);
+ await assert.rejects(fetchContentPage('https://ototr.com/',async()=>new Response(null,{status:302,headers:{location:'https://example.org/'}})));
+ assert.throws(()=>safeContentUrl('http://ototr.com/'));
+});

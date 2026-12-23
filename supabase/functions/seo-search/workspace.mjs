@@ -387,7 +387,7 @@ export async function review(row, key, model) {
   };
 }
 export { property };
-import {opportunities,contentEvidence} from './opportunities.mjs';
+import {opportunities,contentEvidence,fetchContentPage} from './opportunities.mjs';
 export async function opportunityReport(token,site,input) {
   const p=params(input,site);
   const rows=[];
@@ -407,7 +407,7 @@ export async function opportunityReport(token,site,input) {
     try{
       const url=new URL(item.page);
       need(url.origin==='https://ototr.com' && !url.username && !url.password && !url.port);
-      const response=await fetch(url.href,{redirect:'error',signal:AbortSignal.timeout(7000)});
+      const response=await fetchContentPage(url.href);
       need(response.ok && response.headers.get('content-type')?.includes('text/html'));
       const reader=response.body.getReader();let size=0;const chunks=[];
       while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>1000000){await reader.cancel();throw Error('PAGE_LIMIT');}chunks.push(value);}

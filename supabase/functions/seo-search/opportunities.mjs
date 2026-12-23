@@ -22,14 +22,15 @@ export function opportunities(rows) {
 
 export function searchIntent(query){
  const s=String(query).toLocaleLowerCase('tr-TR');
- if(/fiyat|ücret|ne kadar|randevu|yakınım|şube|nilüfer|inegöl|gebze/.test(s))return 'Hizmet / yerel';
+ if(/franchise|bayilik|franchising/.test(s))return 'Franchise';
+ if(/fiyat|fiyatlar|ücret|ucret|ne kadar|randevu|yakın|yakin|şube|bursa|kocaeli|nilüfer|inegöl|gebze|açık|çalışma saat/.test(s))return 'Hizmet / yerel';
  if(/nedir|nasıl|neden|ne demek|nelere|hangi|kaç|rapor.*oku/.test(s))return 'Bilgi';
  return 'Belirsiz';
 }
 export function suggest(query){
  const intent=searchIntent(query);
  const s=query.toLocaleLowerCase('tr-TR');
- const change=/fiyat|ücret|ne kadar/.test(s)?'Güncel ve doğrulanmış fiyat bilgisini veya fiyatın nasıl belirlendiğini açıkla.':
+ const change=intent==='Franchise'?'Başvuru koşullarını ve yatırım kalemlerini onaylı bilgilerle açıklayan bölüme yönlendir.': /fiyat|ücret|ne kadar/.test(s)?'Güncel ve doğrulanmış fiyat bilgisini veya fiyatın nasıl belirlendiğini açıkla.':
  /randevu/.test(s)?'Randevu adımlarını ve gerekli bilgileri görünür bir bölümde açıkla.':
  /rapor/.test(s)?'Rapor alanlarını örneklerle açıkla; uzman doğrulaması iste.':
  intent==='Hizmet / yerel'?'Doğrulanmış şube ve hizmet bilgilerini, iletişim ve randevu bağlantısını kontrol et.':
@@ -49,4 +50,25 @@ export function contentEvidence(html,queries){
    const matches=words.filter(w=>normalized.includes(w));
    return {query:q.query,matched:matches,possibleGap:words.length>0&&matches.length<words.length};
  })};
+}
+
+export function safeContentUrl(raw){
+ const u=new URL(raw);
+ if(u.origin!=='https://ototr.com'||u.username||u.password||u.port||u.hash||u.search)throw Error('CONTENT_URL_DENIED');
+ return u;
+}
+export async function fetchContentPage(raw,fetcher=fetch){
+ let url=safeContentUrl(raw);
+ for(let i=0;i<=3;i++){
+   const response=await fetcher(url.href,{redirect:'manual',signal:AbortSignal.timeout(7000)});
+   if([301,302,303,307,308].includes(response.status)){
+     const location=response.headers.get('location');
+     if(!location||i===3)throw Error('CONTENT_REDIRECT_LIMIT');
+     url=safeContentUrl(new URL(location,url).href);
+     await response.body?.cancel();
+     continue;
+   }
+   return response;
+ }
+ throw Error('CONTENT_REDIRECT_LIMIT');
 }
