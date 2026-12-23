@@ -11,7 +11,7 @@ SEO ve Görünürlük ekranındaki **Yerel SEO** sekmesi Nilüfer, İnegöl ve G
 
 ## Geo-grid
 
-CSV başlıkları `branch,query,lat,lon,rank,date` biçimindedir. Şube kodları `nilufer`, `inegol`, `gebze` ve tarih ISO biçimindedir. Aynı sorgu ve koordinatlarda iki tarih karşılaştırılır. Sırası bulunamayan noktalar için sayısal değer uydurmayın. Bu sürüm yalnız sayısal sıralamaları kabul eder ve kapsanmayan noktaları hesaplamaya katmaz. Karşılaştırmanın kapsamını ayrıca kontrol edin. Dosya tarayıcı dışına gönderilmez.
+CSV başlıkları `branch,query,lat,lon,rank,date` biçimindedir. Şube kodları `nilufer`, `inegol`, `gebze` ve tarih ISO biçimindedir. Aynı sorgu ve koordinatlarda iki tarih karşılaştırılır. Ölçülüp sırası bulunamayan noktaları NR ile belirtin. NR, ilk üç payının paydasına dahil edilir. Ölçülmeyen noktaları eklemeyin. Karşılaştırmanın kapsamını ayrıca kontrol edin. Dosya tarayıcı dışına gönderilmez.
 
 ## Test
 

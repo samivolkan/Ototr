@@ -16,6 +16,10 @@ test('rejects invalid, duplicate and incomplete observations',()=>{
     assert.throws(()=>parseGrid(header+row));
 });
 test('risk and plan guidance is available',()=>{assert.ok(risks.length>=8);assert.ok(plan.length>=6);});
+test('explicit unranked observations count in the grid denominator',()=>{
+  const rows=parseGrid(header+'nilufer,x,40,29,2,2026-12-01\nnilufer,x,41,29,NR,2026-12-01');
+  assert.equal(compareGrid(rows,'nilufer')[0].top3,0.5);
+});
 test('Google data is isolated by exact branch URL',()=>{
   const url='https://ototr.com/bursa/inegol/oto-ekspertiz';
   const data={inventory:{branches:[{url}]},performance:{start:'2026-12-01',end:'2026-12-28',byBranch:{[url]:{total:{clicks:4}}}},
