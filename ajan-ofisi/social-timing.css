@@ -1,0 +1,13 @@
+#social-timing{background:#141e30;color:#eef3ff;border-radius:18px;padding:24px;margin:26px 0}
+#social-timing h2{margin:0 0 8px}
+#social-timing p{color:#c4d0e5}
+#social-timing .timing-layout{display:grid;grid-template-columns:minmax(220px,360px) 1fr;align-items:center;gap:24px}
+#social-timing .timing-controls{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+#social-timing select{background:#26334b;color:white;border-color:#53617a;margin-left:5px}
+#social-timing svg{width:100%;max-width:360px;display:block}
+#social-timing path[role=button]{cursor:pointer}
+#social-timing path[role=button]:focus{outline:none;stroke:white;stroke-width:2}
+#social-timing .legend{display:flex;align-items:center;gap:8px;font-size:12px;color:#c4d0e5}
+#social-timing .gradient{width:110px;height:8px;border-radius:5px;background:linear-gradient(90deg,#7868db,#ce55bb,#ffc65a)}
+#social-timing li{margin:9px 0}
+@media(max-width:650px){#social-timing .timing-layout{grid-template-columns:1fr}#social-timing{padding:16px}}

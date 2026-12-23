@@ -1,0 +1,33 @@
+import {days,timingCells,wedge} from './social-timing-model.mjs';
+const root=document.querySelector('#social-timing');
+if(root){
+ let channels=[],selected=null;
+ const fmt=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:1});
+ const labels={instagram:'Instagram',linkedin:'LinkedIn',facebook:'Facebook',x:'X'};
+ const platform=root.querySelector('[data-platform]'),range=root.querySelector('[data-range]');
+ const chart=root.querySelector('[data-chart]'),detail=root.querySelector('[data-detail]'),recommend=root.querySelector('[data-recommend]'),status=root.querySelector('[data-status]');
+ function render(){
+  const channel=channels.find(c=>c.platform===platform.value);
+  const {cells,count,recommendations}=timingCells(channel?.posts||[],Number(range.value));
+  const max=Math.max(0,...cells.map(c=>c.rate||0));
+  const color=c=>c.rate===null?'#26334b':max===0?'#7667ab':`hsl(${260-220*c.rate/max} 75% ${54+12*c.rate/max}%)`;
+  const hourLabels=[0,6,12,18].map(h=>{const a=h*Math.PI/12-Math.PI/2;return `<text x="${140+133*Math.cos(a)}" y="${144+133*Math.sin(a)}" text-anchor="middle" fill="#dbe5f7" font-size="9">${String(h).padStart(2,'0')}</text>`;}).join('');
+  chart.innerHTML=`<svg viewBox="0 0 280 280" role="group" aria-label="Gün ve saat etkileşim ısı haritası">${cells.map((c,i)=>`<path d="${wedge(c.day,c.hour)}" fill="${color(c)}" ${c.count?'tabindex="0" role="button"':''} data-cell="${i}" aria-label="${days[c.day]} ${c.hour}:00, ${c.count} gönderi"><title>${days[c.day]} ${c.hour}:00 · ${c.count} gönderi</title></path>`).join('')}${hourLabels}<text x="140" y="137" text-anchor="middle" fill="white" font-size="17" font-weight="bold">${count}</text><text x="140" y="151" text-anchor="middle" fill="#c6d3e8" font-size="8">gönderi</text></svg>`;
+  selected=null;detail.textContent=count?'Ayrıntı için renkli bir dilimi seçin.':'Bu kanal ve dönemde ölçülebilir gönderi bulunamadı.';
+  recommend.innerHTML=recommendations.length?recommendations.map(c=>`<li>${days[c.day]} ${String(c.hour).padStart(2,'0')}:00 · %${fmt(c.rate)} · ${c.count} gönderi</li>`).join(''):'<li>Güvenilir öneri için veri yetersiz. En az 10 gönderi ve saat diliminde 3 örnek gerekir.</li>';
+  status.textContent=channel?`@${channel.account_handle||'hesap belirtilmedi'} · Son veri alımı ${new Date(channel.captured_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · ${count} ölçülebilir gönderi`:'Bu kanal için doğrulanmış veri bağlantısı yok.';
+  const select=e=>{const path=e.target.closest('[data-cell]');if(!path)return;const c=cells[Number(path.dataset.cell)];selected=c;detail.textContent=`${days[c.day]} ${String(c.hour).padStart(2,'0')}:00 · ${c.count} gönderi · ${c.interactions} etkileşim · erişim ${c.reach} · %${fmt(c.rate||0)}`;};
+  chart.onclick=select;chart.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(e);}};
+ }
+ platform.onchange=render;range.onchange=render;render();
+ async function load(){
+  try{
+   let session;for(let i=0;i<20;i++){session=await window.OTOTRGetERPAuthSession?.();if(session?.access_token)break;await new Promise(r=>setTimeout(r,250));}
+   if(!session?.access_token)throw Error('ERP oturumu gerekli.');
+   const res=await fetch('https://bsjkohwbtrfwrqcyhsfz.supabase.co/rest/v1/rpc/social_timing_insights',{method:'POST',cache:'no-store',headers:{apikey:'sb_publishable_2vkXvrJrWhex-e0wFdM3Bg_nVlqGGuE',Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:'{}'});
+   const data=await res.json();if(!res.ok||data.source!=='social_timing_insights'||!Array.isArray(data.channels))throw Error('Yetki veya veri bağlantısı doğrulanamadı.');
+   channels=data.channels.filter(c=>Object.hasOwn(labels,c.platform)&&Array.isArray(c.posts));render();
+  }catch(e){status.textContent=e.message;chart.innerHTML='';recommend.innerHTML='';detail.textContent='';}
+ }
+ void load();
+}
