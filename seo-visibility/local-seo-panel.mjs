@@ -1,4 +1,4 @@
-import {parseGrid, compareGrid, plan, risks, selectGoogleSources} from './local-seo-core.mjs';
+import {parseGrid, compareGrid, plan, risks, selectGoogleSources} from './local-seo-core.mjs?v=local-3';
 
 const names = {nilufer:'Nilüfer', inegol:'İnegöl', gebze:'Gebze'};
 const states = {pass:'Geçti', review:'İnceleme gerekli', unknown:'Doğrulanamadı'};
