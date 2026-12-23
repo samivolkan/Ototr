@@ -1,0 +1,35 @@
+# OTOTR
+
+> OTOTR, Türkiye'de oto ekspertiz hizmetleri sunar. Bu dosya, hizmetler, şubeler ve araç inceleme rehberleri için resmi sayfalara yönlendirir.
+
+## Hizmetler ve randevu
+
+- [Ana sayfa](https://ototr.com/): OTOTR hizmetlerine genel bakış.
+- [Ekspertiz paketleri](https://ototr.com/paketler): Paket seçenekleri ve kapsamları.
+- [Şubeler](https://ototr.com/subeler): Şube bilgileri ve konumlar.
+- [Randevu](https://ototr.com/randevu): Online randevu talebi.
+- [Rapor sorgulama](https://ototr.com/rapor-sorgula): Ekspertiz raporu sorgulama sayfası.
+- [Sık sorulan sorular](https://ototr.com/sss): Ekspertiz hakkında sık sorulan sorular.
+
+## Şube sayfaları
+
+- [Bursa Nilüfer](https://ototr.com/bursa/nilufer/oto-ekspertiz): Nilüfer oto ekspertiz şubesi.
+- [Bursa İnegöl](https://ototr.com/bursa/inegol/oto-ekspertiz): İnegöl oto ekspertiz şubesi.
+- [Kocaeli Gebze](https://ototr.com/kocaeli/gebze/oto-ekspertiz): Gebze oto ekspertiz şubesi.
+- [Bursa](https://ototr.com/bursa/oto-ekspertiz): Bursa bölgesindeki hizmetler.
+- [Kocaeli](https://ototr.com/kocaeli/oto-ekspertiz): Kocaeli bölgesindeki hizmetler.
+
+## Rehberler
+
+- [OTOTR blog](https://ototr.com/blog): Araç alımı ve ekspertiz rehberleri.
+- [Ekspertiz raporu nasıl okunur?](https://ototr.com/blog/ekspertiz-raporu-nasil-okunur): Raporu anlamaya yönelik rehber.
+- [Ekspertiz paketi seçerken](https://ototr.com/blog/ekspertiz-paketi-secerken): Paket seçimi hakkında bilgiler.
+- [Ekspertiz randevusuna hazırlık](https://ototr.com/blog/ekspertiz-randevusuna-hazirlik): Randevu öncesi hazırlık.
+- [Boya kalınlığı](https://ototr.com/blog/boya-kalinligi-kac-mikron): Boya ölçümü hakkında bilgiler.
+- [Elektrikli araç batarya sağlığı](https://ototr.com/blog/ikinci-el-elektrikli-arac-batarya-sagligi): İkinci el elektrikli araç rehberi.
+
+## Kurumsal
+
+- [Kurumsal](https://ototr.com/kurumsal): OTOTR hakkında.
+- [İletişim](https://ototr.com/iletisim): İletişim kanalları.
+- [Franchise](https://ototr.com/franchise): Franchise bilgileri.

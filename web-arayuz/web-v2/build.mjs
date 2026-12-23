@@ -171,6 +171,7 @@ const canonicalList=[...urls].filter(p=>p!=='yayin'&&!privateRoutes.has(p)).map(
 const unique=[...new Set(canonicalList)];
 const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+unique.map(url=>'<url><loc>'+h(url)+'</loc></url>').join('\n')+'</urlset>';
 put(production?'sitemap.xml':'sitemap-production.xml',sitemap);
+put('llms.txt',fs.readFileSync(path.join(src,'llms.txt'),'utf8'));
 put('robots.txt',production?'User-agent: *\nAllow: /\nDisallow: /yonetim/\nSitemap: '+origin+'sitemap.xml\n':'User-agent: *\nAllow: /\n# Review build. Each document explicitly sets noindex.\n');
 // Only remove generated pages previously listed by this builder. Keep unrelated assets and source.
 for(const key of retired(priorRoutes)){
