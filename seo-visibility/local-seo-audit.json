@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "checkedAt": "2026-12-23T23:39:26.092342+00:00",
+  "scope": "public-html",
+  "branches": [
+    {
+      "id": "nilufer",
+      "name": "Nilüfer",
+      "url": "https://ototr.com/bursa/nilufer/oto-ekspertiz",
+      "checks": [
+        {
+          "id": "http",
+          "label": "HTTP erişimi",
+          "result": "pass",
+          "evidence": "200",
+          "action": "Sunucu yanıtını kontrol edin."
+        },
+        {
+          "id": "canonical",
+          "label": "Canonical adresi",
+          "result": "pass",
+          "evidence": "https://ototr.com/bursa/nilufer/oto-ekspertiz",
+          "action": "Tek canonical adresi şubenin kalıcı URL'sine eşitleyin."
+        },
+        {
+          "id": "heading",
+          "label": "Başlık ve H1",
+          "result": "pass",
+          "evidence": "1 H1",
+          "action": "Şubeye özgü başlık ve tek H1 kullanın."
+        },
+        {
+          "id": "indexable",
+          "label": "Dizinleme talimatı",
+          "result": "pass",
+          "evidence": "noindex görülmedi",
+          "action": "Meta ve HTTP başlıklarını inceleyin; Google dizinini GSC'den doğrulayın."
+        },
+        {
+          "id": "jsonld",
+          "label": "JSON-LD",
+          "result": "pass",
+          "evidence": "2 blok, 0 hatalı",
+          "action": "Yapılandırılmış veriyi doğrulayın."
+        },
+        {
+          "id": "business",
+          "label": "Yerel işletme verisi",
+          "result": "pass",
+          "evidence": "AutomotiveBusiness",
+          "action": "Şube adı ve adresini gerçek GBP kaydıyla karşılaştırın."
+        },
+        {
+          "id": "phone",
+          "label": "Telefon tutarlılığı",
+          "result": "pass",
+          "evidence": "Schema ile tel bağlantısı karşılaştırıldı",
+          "action": "Şube telefonunu GBP ve web sayfasıyla doğrulayın."
+        },
+        {
+          "id": "hours",
+          "label": "Saat, konum ve harita",
+          "result": "pass",
+          "evidence": "JSON-LD alanları kontrol edildi",
+          "action": "Saat, koordinat ve harita adresini GBP ile doğrulayın."
+        },
+        {
+          "id": "internal",
+          "label": "Şube dizininden bağlantı",
+          "result": "pass",
+          "evidence": "Şubeler sayfası bağlantıları",
+          "action": "Şube dizininde taranabilir bağlantıyı doğrulayın."
+        }
+      ]
+    },
+    {
+      "id": "inegol",
+      "name": "İnegöl",
+      "url": "https://ototr.com/bursa/inegol/oto-ekspertiz",
+      "checks": [
+        {
+          "id": "http",
+          "label": "HTTP erişimi",
+          "result": "pass",
+          "evidence": "200",
+          "action": "Sunucu yanıtını kontrol edin."
+        },
+        {
+          "id": "canonical",
+          "label": "Canonical adresi",
+          "result": "pass",
+          "evidence": "https://ototr.com/bursa/inegol/oto-ekspertiz",
+          "action": "Tek canonical adresi şubenin kalıcı URL'sine eşitleyin."
+        },
+        {
+          "id": "heading",
+          "label": "Başlık ve H1",
+          "result": "pass",
+          "evidence": "1 H1",
+          "action": "Şubeye özgü başlık ve tek H1 kullanın."
+        },
+        {
+          "id": "indexable",
+          "label": "Dizinleme talimatı",
+          "result": "pass",
+          "evidence": "noindex görülmedi",
+          "action": "Meta ve HTTP başlıklarını inceleyin; Google dizinini GSC'den doğrulayın."
+        },
+        {
+          "id": "jsonld",
+          "label": "JSON-LD",
+          "result": "pass",
+          "evidence": "2 blok, 0 hatalı",
+          "action": "Yapılandırılmış veriyi doğrulayın."
+        },
+        {
+          "id": "business",
+          "label": "Yerel işletme verisi",
+          "result": "pass",
+          "evidence": "AutomotiveBusiness",
+          "action": "Şube adı ve adresini gerçek GBP kaydıyla karşılaştırın."
+        },
+        {
+          "id": "phone",
+          "label": "Telefon tutarlılığı",
+          "result": "pass",
+          "evidence": "Schema ile tel bağlantısı karşılaştırıldı",
+          "action": "Şube telefonunu GBP ve web sayfasıyla doğrulayın."
+        },
+        {
+          "id": "hours",
+          "label": "Saat, konum ve harita",
+          "result": "pass",
+          "evidence": "JSON-LD alanları kontrol edildi",
+          "action": "Saat, koordinat ve harita adresini GBP ile doğrulayın."
+        },
+        {
+          "id": "internal",
+          "label": "Şube dizininden bağlantı",
+          "result": "pass",
+          "evidence": "Şubeler sayfası bağlantıları",
+          "action": "Şube dizininde taranabilir bağlantıyı doğrulayın."
+        }
+      ]
+    },
+    {
+      "id": "gebze",
+      "name": "Gebze",
+      "url": "https://ototr.com/kocaeli/gebze/oto-ekspertiz",
+      "checks": [
+        {
+          "id": "http",
+          "label": "HTTP erişimi",
+          "result": "pass",
+          "evidence": "200",
+          "action": "Sunucu yanıtını kontrol edin."
+        },
+        {
+          "id": "canonical",
+          "label": "Canonical adresi",
+          "result": "pass",
+          "evidence": "https://ototr.com/kocaeli/gebze/oto-ekspertiz",
+          "action": "Tek canonical adresi şubenin kalıcı URL'sine eşitleyin."
+        },
+        {
+          "id": "heading",
+          "label": "Başlık ve H1",
+          "result": "pass",
+          "evidence": "1 H1",
+          "action": "Şubeye özgü başlık ve tek H1 kullanın."
+        },
+        {
+          "id": "indexable",
+          "label": "Dizinleme talimatı",
+          "result": "pass",
+          "evidence": "noindex görülmedi",
+          "action": "Meta ve HTTP başlıklarını inceleyin; Google dizinini GSC'den doğrulayın."
+        },
+        {
+          "id": "jsonld",
+          "label": "JSON-LD",
+          "result": "pass",
+          "evidence": "2 blok, 0 hatalı",
+          "action": "Yapılandırılmış veriyi doğrulayın."
+        },
+        {
+          "id": "business",
+          "label": "Yerel işletme verisi",
+          "result": "pass",
+          "evidence": "AutomotiveBusiness",
+          "action": "Şube adı ve adresini gerçek GBP kaydıyla karşılaştırın."
+        },
+        {
+          "id": "phone",
+          "label": "Telefon tutarlılığı",
+          "result": "pass",
+          "evidence": "Schema ile tel bağlantısı karşılaştırıldı",
+          "action": "Şube telefonunu GBP ve web sayfasıyla doğrulayın."
+        },
+        {
+          "id": "hours",
+          "label": "Saat, konum ve harita",
+          "result": "pass",
+          "evidence": "JSON-LD alanları kontrol edildi",
+          "action": "Saat, koordinat ve harita adresini GBP ile doğrulayın."
+        },
+        {
+          "id": "internal",
+          "label": "Şube dizininden bağlantı",
+          "result": "pass",
+          "evidence": "Şubeler sayfası bağlantıları",
+          "action": "Şube dizininde taranabilir bağlantıyı doğrulayın."
+        }
+      ]
+    }
+  ]
+}
