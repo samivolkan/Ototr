@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {timingCells,wedge} from '../ajan-ofisi/social-timing-model.mjs';
+import {readFile} from 'node:fs/promises';
 const now=Date.parse('2026-12-24T12:00:00Z');
 const post=(time,reach=100,interactions=5)=>({published_at:time,reach,interactions});
 test('groups in Istanbul time and weights by reach',()=>{
@@ -17,4 +18,10 @@ test('only recommends sufficiently sampled time slots',()=>{
 });
 test('all 168 wedges have valid paths',()=>{
  for(let d=0;d<7;d++)for(let h=0;h<24;h++)assert.match(wedge(d,h),/^M .* Z$/);
+});
+test('motion controls and reduced-motion styles are wired',async()=>{
+ const [html,css,js]=await Promise.all(['social-review.html','social-timing.css','social-timing.mjs'].map(f=>readFile(new URL('../ajan-ofisi/'+f,import.meta.url),'utf8')));
+ assert.match(html,/data-motion/);assert.match(css,/prefers-reduced-motion/);
+ assert.match(css,/@keyframes timing-sweep/);assert.match(css,/motion-paused/);
+ assert.match(js,/matchMedia/);assert.match(js,/aria-pressed/);
 });

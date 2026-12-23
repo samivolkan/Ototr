@@ -11,3 +11,22 @@
 #social-timing .gradient{width:110px;height:8px;border-radius:5px;background:linear-gradient(90deg,#7868db,#ce55bb,#ffc65a)}
 #social-timing li{margin:9px 0}
 @media(max-width:650px){#social-timing .timing-layout{grid-template-columns:1fr}#social-timing{padding:16px}}
+#social-timing [data-chart]{position:relative;width:min(100%,360px);aspect-ratio:1;isolation:isolate}
+#social-timing [data-chart]::before{content:"";position:absolute;inset:7%;border-radius:50%;z-index:0;pointer-events:none;background:conic-gradient(from 30deg,transparent,#633fa0 18%,transparent 33%,#a84b9d 48%,transparent 67%,#534bc1 82%,transparent);filter:blur(18px);opacity:.42;animation:timing-ambient 18s linear infinite}
+#social-timing [data-chart] svg{height:100%;position:relative;z-index:1;overflow:visible}
+#social-timing .timing-slice{transform-box:view-box;transform-origin:50% 50%;transition:filter .2s ease,stroke .2s ease;animation:timing-reveal .65s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:var(--reveal-delay,0ms)}
+#social-timing .timing-labels{animation:timing-label-in .8s ease .35s both}
+#social-timing .has-measurements::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg 305deg,rgba(182,129,255,.02) 320deg,rgba(255,204,118,.25) 345deg,transparent 360deg);mask-image:radial-gradient(circle closest-side,transparent 23%,#000 25% 86%,transparent 89%);animation:timing-sweep 8s linear 1s infinite}
+#social-timing .timing-slice.has-data{animation-name:timing-reveal-lit}
+#social-timing .timing-slice.has-data:hover,#social-timing .timing-slice.has-data:focus,#social-timing .timing-slice.is-selected{filter:brightness(1.4) drop-shadow(0 0 5px #d5a4ff);stroke:#fff;stroke-width:1.2}
+#social-timing .timing-slice.has-data:focus{outline:none}
+#social-timing [data-motion]{background:#26334b;color:white;border-color:#53617a}
+@keyframes timing-reveal{from{opacity:0;transform:rotate(-7deg) scale(.96)}to{opacity:1;transform:rotate(0) scale(1)}}
+@keyframes timing-reveal-lit{0%{opacity:0;filter:brightness(1.8);transform:rotate(-7deg) scale(.96)}65%{filter:brightness(1.35)}100%{opacity:1;filter:brightness(1);transform:rotate(0) scale(1)}}
+@keyframes timing-label-in{from{opacity:0}to{opacity:1}}
+@keyframes timing-sweep{to{transform:rotate(360deg)}}
+@keyframes timing-ambient{to{transform:rotate(360deg)}}
+#social-timing.motion-paused .timing-slice,#social-timing.motion-paused .timing-labels,#social-timing.motion-paused [data-chart]::before,#social-timing.motion-paused [data-chart]::after{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ #social-timing:not(.motion-enabled) .timing-slice,#social-timing:not(.motion-enabled) .timing-labels,#social-timing:not(.motion-enabled) [data-chart]::before,#social-timing:not(.motion-enabled) [data-chart]::after{animation:none!important;transition:none!important}
+}
