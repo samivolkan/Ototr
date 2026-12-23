@@ -265,12 +265,14 @@
 
   function canVerifyReply(item) {
     return item?.kind === 'reply' && (['publishing', 'publish_unknown'].includes(item.status) ||
+      (item.status === 'reply_preserved' && item.review_snapshot?.google_reply_state === 'PENDING' && Boolean(item.approved_by && item.approved_at)) ||
       (item.status === 'publish_failed' && Boolean(item.approved_by && item.approved_at)));
   }
 
   function publicationWaiting(item) { return ['publishing', 'publish_unknown'].includes(item?.status); }
   function googleAccepted(item) { return item?.review_snapshot?.google_reply_accepted === true || item?.review_snapshot?.google_reply_state === 'PENDING'; }
   function replyStatus(item) {
+    if (item?.status === 'reply_preserved' && item.review_snapshot?.google_reply_state === 'PENDING') return 'Google onayı bekleniyor';
     return publicationWaiting(item) ? googleAccepted(item) ? 'Yanıt gönderildi, kontrol ediliyor' : 'Gönderim sonucu kontrol ediliyor' : statusNames[item?.status] || item?.status || '';
   }
   function verificationNote(item) {
@@ -330,7 +332,7 @@
     modal.querySelector('#googleAiExisting').hidden = task || item?.status === 'published' || !previous;
     modal.querySelector('#googleAiExisting').textContent = `Google’daki mevcut yanıt (yayımlarsanız değiştirilecek):\n${previous}`;
     modal.querySelector('#googleAiWarning').dataset.tone = publicationWaiting(item) ? 'waiting' : '';
-    modal.querySelector('#googleAiWarning').textContent = item?.status === 'published' ? 'Bu yanıtın Google’da yayımlandığı doğrulandı. Metin salt okunur.' : publicationWaiting(item) ? verificationNote(item) : item?.status === 'reply_preserved' ? 'Google’daki mevcut yanıt korunarak iş kapatıldı.' : item?.last_error || (task ? 'Not ve durum genel merkezde ortak kaydedilir.' : 'Önce taslağı kaydedin. Yalnızca açıkça onayladığınız tek yanıt Google’da yayımlanır.');
+    modal.querySelector('#googleAiWarning').textContent = item?.status === 'published' ? 'Bu yanıtın Google’da yayımlandığı doğrulandı. Metin salt okunur.' : publicationWaiting(item) || (item?.status === 'reply_preserved' && item.review_snapshot?.google_reply_state === 'PENDING') ? verificationNote(item) : item?.status === 'reply_preserved' ? 'Google’daki mevcut yanıt korundu.' : item?.last_error || (task ? 'Not ve durum genel merkezde ortak kaydedilir.' : 'Önce taslağı kaydedin. Yalnızca açıkça onayladığınız tek yanıt Google’da yayımlanır.');
     updateEditorControls();
   }
 

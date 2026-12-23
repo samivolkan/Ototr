@@ -95,8 +95,9 @@
       const info = linked.get(task.id);
       if (task.review_snapshot?.rejection || ['done','closed','resolved','published','rejected','cancelled'].includes(task.status) ||
           (['closed','resolved'].includes(info?.stage) && !task.review_snapshot?.legal_hold)) continue;
-      const label = task.kind === 'reply' ? openReplyLabels[task.status] :
-        task.kind === 'legal' ? 'Hukuk dosyası' : task.kind === 'complaint' ? 'Müşteri şikâyeti' : task.kind === 'branch' ? 'Şube görevi' : null;
+      const label = task.kind === 'reply' ? (task.status === 'reply_preserved' && task.review_snapshot?.google_reply_state === 'PENDING' ? 'Google onayı bekleniyor' : openReplyLabels[task.status]) :
+        task.kind === 'legal' ? 'Hukuk dosyası' : task.kind === 'complaint' ? 'Müşteri şikâyeti' : task.kind === 'branch' ? 'Şube görevi' :
+        task.kind === 'quality' ? 'Kalite incelemesi' : task.kind === 'crisis' ? 'Kriz incelemesi' : null;
       if (!label) continue;
       jobs.push({type:task.kind,label,task,info,urgent:task.kind === 'legal' || ['publish_failed','publish_unknown','draft_failed'].includes(task.status) || info?.severity === 'critical'});
     }
@@ -459,7 +460,8 @@
     if (quotaHeading()) quotaHeading().textContent = 'Kullanım ve senkronizasyon işleri';
     const jobs = state().jobs || [];
     set('quotaList', `<div class="pacts">${button('AI kullanımını yükle', 'analytics')}${button('Sistem kayıtlarını yenile', 'refresh')}</div>${analyticsSummary()}<p>Kota limiti üretilmez; sağlayıcının bildirdiği kullanım ve yapılandırılmış model fiyatıyla hesaplanan kayıtlı maliyet gösterilir.</p><h4>Genel merkez / Google bağlantısı işleri</h4><div class="tbl-wrap"><table><thead><tr><th>İş</th><th>Durum</th><th>İşlenen</th><th>Başarılı</th><th>Hata</th><th>Tarih</th></tr></thead><tbody>${jobs.map(job => `<tr><td>${esc(job.job_type)}</td><td>${esc(job.status)}</td><td>${Number(job.processed_count || 0)}/${job.total_count == null ? '—' : Number(job.total_count)}</td><td>${Number(job.success_count || 0)}</td><td>${Number(job.failure_count || 0)}</td><td>${esc(when(job.finished_at || job.started_at || job.created_at))}</td></tr>`).join('') || '<tr><td colspan="6">İş kaydı bulunmuyor.</td></tr>'}</tbody></table></div>`);
-    const problems = workItems().filter(item => ['publish_failed', 'publish_unknown', 'generation_failed', 'failed'].includes(item.status));
+    const problems = workItems().filter(item => ['publish_failed', 'publish_unknown', 'generation_failed', 'failed'].includes(item.status) ||
+      (item.kind === 'reply' && item.status === 'reply_preserved' && item.review_snapshot?.google_reply_state === 'PENDING'));
     byId('erpLiveIncidents')?.remove();
     byId('svcGrid')?.insertAdjacentHTML('beforeend', `<div class="card" id="erpLiveIncidents" style="grid-column:1/-1"><h4>İşlem uyarıları</h4>${problems.map(item => `<div class="watch-row"><div class="info"><b>${esc(item.review_snapshot?.reviewer_name || 'ERP görevi')}</b><small>${esc(item.status)} · ${esc(when(item.updated_at || item.created_at))}</small></div>${button('İlgili kaydı aç', 'open-error', `data-work="${esc(item.id)}"`)}</div>`).join('') || '<p>Alınan görevlerde başarısız veya sonucu belirsiz işlem bulunmuyor.</p>'}</div>`);
   }
@@ -698,7 +700,12 @@
     if (action === 'notifications') { renderNotifications(); byId('notifPanel')?.classList.add('on'); return; }
     if (action === 'open-task') return api().openTask(work);
     if (action === 'problem-review') return root.openReviewFromStore(Number(element.dataset.id));
-    if (action === 'open-error') { const item = itemById(work); if (item?.kind !== 'reply') return api().openTask(work); const review = root.OTOTRReviewLiveViews.scopedReviews().find(row => row.googleReviewId === item.review_id); if (review) { root.switchView('reviews'); return root.selectReview(review.id); } return root.toast('Kaynak yorum henüz alınmadı. Bursa yorumlarını yenileyin.', 'info'); }
+    if (action === 'open-error') {
+      const item = itemById(work);
+      if (!item) return root.toast('Kayıt bulunamadı. Listeyi yenileyin.', 'warn');
+      if (item.kind !== 'reply') return api().openTask(work);
+      return ai?.openItem ? ai.openItem(work) : root.toast('Yanıt ekranı yüklenemedi. Listeyi yenileyin.', 'warn');
+    }
     run(element, async () => {
       if (action === 'collection-save') return saveCollection();
       if (action === 'collection-refresh') return loadCollection();

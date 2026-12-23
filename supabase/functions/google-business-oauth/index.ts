@@ -866,7 +866,8 @@ async function publishWork(db: any, user: any, body: any, token: string) {
   const stalePublishing = item.status === 'publishing' && Date.now() - new Date(item.updated_at).getTime() > 90_000;
   if (item.status === 'publishing' && !stalePublishing) throw new RequestError('Yayın işlemi sürüyor. Sonucu biraz sonra kontrol edin.', 409);
   if (stalePublishing && !verifyOnly) throw new RequestError('Önce önceki yayının sonucunu kontrol edin.', 409);
-  const allowed = verifyOnly ? ['publish_unknown', 'publishing', ...(item.approved_by && item.approved_at ? ['publish_failed'] : [])] : ['approval_pending', 'publish_failed', 'publish_unknown'];
+  const pendingPreserved = item.status === 'reply_preserved' && item.review_snapshot?.google_reply_state === 'PENDING' && item.approved_by && item.approved_at;
+  const allowed = verifyOnly ? ['publish_unknown', 'publishing', ...(item.approved_by && item.approved_at ? ['publish_failed'] : []), ...(pendingPreserved ? ['reply_preserved'] : [])] : ['approval_pending', 'publish_failed', 'publish_unknown'];
   if (!allowed.includes(item.status)) throw new RequestError('Bu kaydın durumu bu işleme uygun değil.', 409);
   const attemptId = crypto.randomUUID(), now = new Date().toISOString();
   const claim = await db.from(workTable).update({ status: 'publishing', attempt_id: attemptId, updated_at: now, updated_by: user.id, ...(!verifyOnly ? { approved_by: user.id, approved_at: now } : {}) }).eq('connection_id', connectionId).eq('id', item.id).eq('version', item.version).eq('status', item.status).eq('updated_at', item.updated_at).select('*').maybeSingle();
@@ -963,6 +964,15 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     const currentReply = String(live.reviewReply?.comment || '');
     if (sameGoogleReply(currentReply, item.reply_text)) return await matchedReply(live.reviewReply, true);
     if (verifyOnly) {
+      if (currentReply.trim()) rememberReply(live.reviewReply);
+      if (['PENDING', 'REJECTED', 'REVIEW_REPLY_STATE_UNSPECIFIED'].includes(replySnapshot.google_reply_state)) {
+        const rejected = replySnapshot.google_reply_state === 'REJECTED';
+        return { item: await finishPublication(db, item, attemptId, {
+          status: rejected ? 'publish_failed' : pendingPreserved ? 'reply_preserved' : 'publish_unknown',
+          review_snapshot: { ...replySnapshot, google_reply_accepted: true, existing_reply_accepted: false },
+          last_error: rejected ? 'Google yanıtı reddetti. İnceleme gerekli.' : sentPendingMessage
+        }) };
+      }
       // A direct review GET can return 404 even while the paginated review
       // list contains this exact review with an approved existing reply. In
       // that case the reply is already on Google; preserve it and close the
@@ -1023,7 +1033,9 @@ async function publishWork(db: any, user: any, body: any, token: string) {
     return { item: await finishPublication(db, item, attemptId, { status: replySnapshot.google_reply_state === 'REJECTED' ? 'publish_failed' : 'publish_unknown', review_snapshot: replySnapshot, last_error: replySnapshot.google_reply_state === 'REJECTED' ? `Google yanıtı reddetti${replySnapshot.google_reply_policy_violation ? ` (${replySnapshot.google_reply_policy_violation})` : ''}. Taslağı inceleyip yeniden kaydedin.` : replySnapshot.google_reply_accepted ? sentPendingMessage : outcomePendingMessage }) };
   } catch (error) {
     const uncertain = !writeDefinitelyRejected && (writeStarted || verifyOnly || item.status === 'publish_unknown' || stalePublishing);
-    try { await finishPublication(db, item, attemptId, { status: uncertain ? 'publish_unknown' : 'publish_failed', review_snapshot: replySnapshot, last_error: uncertain ? replySnapshot.google_reply_accepted ? sentPendingMessage : outcomePendingMessage : String(error instanceof Error ? error.message : 'Yayın doğrulanamadı.').slice(0, 800) }); } catch (_) { /* Leave the claim intact; later verification recovers it. */ }
+    const verificationError = error instanceof GoogleApiError && error.code === 'REVIEW_NOT_CONFIRMED'
+      ? 'Yorum güncel Google listesinde bulunamadı. Yayın doğrulanamadı; yeniden gönderim yapılmadı.' : '';
+    try { await finishPublication(db, item, attemptId, { status: uncertain ? 'publish_unknown' : 'publish_failed', review_snapshot: replySnapshot, last_error: verificationError || (uncertain ? replySnapshot.google_reply_accepted ? sentPendingMessage : outcomePendingMessage : String(error instanceof Error ? error.message : 'Yayın doğrulanamadı.').slice(0, 800)) }); } catch (_) { /* Leave the claim intact for later verification. */ }
     throw error;
   }
 }
@@ -1138,6 +1150,17 @@ Deno.serve(async (req) => {
           await db.from(workTable).select('*').eq('connection_id',connectionId).eq('branch_id',automationBranch).eq('status','publish_unknown').not('approved_at','is',null).lt('updated_at',new Date(Date.now()-300000).toISOString()).limit(2);
         databaseFailure(claimed.error);
         const rows = claimed.data || [];
+        if (automationBranch === managementBranchId && !rows.length) {
+          // Older records can retain a Google PENDING state after the existing
+          // reply was preserved. Recheck through the verification path only.
+          const pending = await db.from(workTable).select('id,version').eq('connection_id',connectionId)
+            .eq('branch_id',automationBranch).eq('kind','reply').eq('status','reply_preserved')
+            .eq('review_snapshot->>google_reply_state','PENDING').not('approved_by','is',null)
+            .not('approved_at','is',null).lt('updated_at',new Date(Date.now()-900000).toISOString())
+            .order('updated_at',{ascending:true}).limit(1);
+          databaseFailure(pending.error);
+          rows.push(...(pending.data || []));
+        }
         if (rows.length) {
           const connection = await db.from('google_business_connections').select('connected_by,refresh_token_encrypted').eq('id',connectionId).single();
           databaseFailure(connection.error);

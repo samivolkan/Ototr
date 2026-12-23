@@ -2,6 +2,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { validateResource, savePayload, definitions, categorySummary, sameNameGroups } = require('../assets/google-review-live-features.js');
 
+test('quality, crisis and pending preserved replies remain visible in work tracking', () => {
+  const { openReviewWork } = require('../assets/google-review-live-features.js');
+  const jobs = openReviewWork([], [
+    { id: 'quality', kind: 'quality', status: 'open' },
+    { id: 'crisis', kind: 'crisis', status: 'open' },
+    { id: 'pending', kind: 'reply', status: 'reply_preserved', review_snapshot: { google_reply_state: 'PENDING' } },
+    { id: 'approved', kind: 'reply', status: 'reply_preserved', review_snapshot: { google_reply_state: 'APPROVED' } }
+  ], [], 24);
+  assert.deepEqual(jobs.map(job => job.task.id).sort(), ['crisis', 'pending', 'quality']);
+});
+
 test('all required modules have persisted resource schemas', () => {
   for (const key of ['templates', 'experiments', 'escalation_rules', 'notification_rules', 'store_groups', 'branch_settings', 'delegations', 'legal_cases', 'complaints', 'compensations', 'retention_policy', 'user_permissions', 'ai_config']) assert.ok(definitions[key]);
 });
