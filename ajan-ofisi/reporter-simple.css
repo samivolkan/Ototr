@@ -86,3 +86,23 @@ button:focus-visible,a:focus-visible,.more-nav>summary:focus-visible{outline:3px
 @media(max-width:780px){.module-panel{margin:19px 0 23px}.module-heading{padding:14px 15px}.module-panel>.cards{padding:0 10px}}
 @media(max-width:560px){.module-heading{min-height:67px;margin-bottom:10px}.module-heading h3{font-size:17px}.module-meta>b{font-size:20px}.module-meta>small{max-width:125px}.handoff-grid{grid-template-columns:1fr 1fr;gap:6px}.handoff-grid>div{padding:9px}.handoff-grid strong{font-size:11px}}
 .summary-card[aria-pressed=true] span,.summary-card[aria-pressed=true] small{color:#d8e8dc}.summary-card[aria-pressed=true] b{color:#fff}
+
+/* All sections remain visible in the decision desk. */
+.desk-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;color:var(--muted);font-size:13px}
+.desk-tools button{font-size:13px;font-weight:650;background:#fff}
+.summary-card{text-decoration:none}
+.summary-card[aria-pressed=true]{background:var(--pine)}
+.desk-modules{display:grid;gap:20px;margin-top:18px}
+main .desk-modules .desk-module{min-width:0;margin:0;padding:clamp(18px,3vw,30px);background:#fff;border:1px solid #dce6de;border-radius:18px;box-shadow:0 6px 22px #193d310a}
+.desk-module>h2{margin:0 0 5px;font-size:24px;letter-spacing:-.6px;color:var(--pine)}
+.desk-module>.muted{margin:0 0 16px;font-size:14px}
+.desk-module>[data-live-review]{margin:0 0 10px}
+.desk-module .module-panel{margin:15px 0 0}
+.desk-module .empty{padding:16px;margin:12px 0 0;text-align:left;border-style:solid;border-color:#e2e9e3;background:#f6f8f5}
+.report-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.report-index-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid var(--line);border-radius:10px;background:#f7f9f7}
+.report-index-item strong,.report-index-item small{display:block;overflow-wrap:anywhere}
+.report-index-item small{margin-top:5px;font-size:11px}
+.report-index-item button{white-space:nowrap;font-size:12px;padding:8px 10px}
+@media(max-width:800px){.report-index{grid-template-columns:1fr}}
+@media(max-width:560px){.desk-tools{align-items:flex-start}.desk-modules{gap:13px}.desk-module>h2{font-size:21px}.report-index-item{align-items:flex-start;flex-direction:column}}
