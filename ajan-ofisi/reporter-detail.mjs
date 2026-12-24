@@ -15,10 +15,9 @@ function metricCards(r,actions){
  if(current){for(const key of ['published','human','failed','unknown'])v['agent_'+key]=current[key];}
  const live=r.period==='live'&&row;
  const cards=live?[
-  ['Toplam iş kaydı',v.agent_records,'Yanıt operasyonunun kapsamı','report','neutral'],
-  ['Yayımlanmış yanıt',v.agent_published,'Birikimli kayıt toplamı','check','success'],
-  ['İnsan incelemesi',v.agent_human,'Yetkili değerlendirmesi bekliyor','people','amber'],
-  ['Hata durumundaki kayıt',v.agent_failed,'Geçmiş kayıtları da içerir','attention','red']
+  ['Yayın sonucu belirsiz',v.agent_unknown,'Tekrar göndermeden Google’da doğrula','attention',v.agent_unknown?'red':'success'],
+  ['İnsan incelemesi',v.agent_human,'Yetkili ekip değerlendirecek','people',v.agent_human?'amber':'success'],
+  ['Hata kaydı',v.agent_failed,'Teknik kontrol gerekiyor','attention',v.agent_failed?'red':'success']
  ]:[
   ['Rapor başlığı',r.snapshot.sections.length,'Bu raporun kapsamı','report','neutral'],
   ['Veri bulunan başlık',r.snapshot.sections.filter(s=>s.rows?.some(x=>x.fresh===true)).length,'En az bir güncel kaynak kaydı','source','success'],
@@ -37,7 +36,7 @@ function flow(r){
   ['Yönetim',presented?'Rapora erişim sunuldu':'Sunum bekleniyor',presented?'done':reviewed&&!returned?'current':'next',r.presented_at],
   ['Karar',r.status==='decided'?'Karar kaydedildi':r.status==='decision_pending'?'Kararın bekleniyor':r.reviewed_at&&!r.decision_question?'Karar gerekmiyor':'Gerekirse karar istenir',r.status==='decided'?'done':r.status==='decision_pending'?'current':'next',r.decided_at]
  ];
- return `<section class="rd-panel rd-flow"><div class="rd-section-head"><h3>Raporun yolculuğu</h3>${icon('arrow')}</div><ol>${stages.map(([label,note,state,time],i)=>`<li class="${state}" ${state==='current'?'aria-current="step"':''}><span class="rd-step">${state==='done'?icon('check'):i+1}</span><div><b>${label}</b><p>${note}</p>${time?`<time datetime="${e(time)}">${stamp(time)}</time>`:''}</div></li>`).join('')}</ol></section>`;
+ return `<details class="rd-panel rd-flow"><summary>Rapor hangi aşamada?</summary><ol>${stages.map(([label,note,state,time],i)=>`<li class="${state}" ${state==='current'?'aria-current="step"':''}><span class="rd-step">${state==='done'?icon('check'):i+1}</span><div><b>${label}</b><p>${note}</p>${time?`<time datetime="${e(time)}">${stamp(time)}</time>`:''}</div></li>`).join('')}</ol></details>`;
 }
 
 function measurements(r){return r.snapshot.sections.map(s=>{
@@ -52,8 +51,8 @@ function measurements(r){return r.snapshot.sections.map(s=>{
 
 function reviewControls(r,isOwner){
  let html='';
- if(['coordinator_pending','revision_requested'].includes(r.status))html+=`<details class="rd-editor rd-panel"><summary>${icon('report')}Koordinatör çalışma alanı<span>İncele ve yönlendir</span></summary><div class="rd-editor-body"><form data-review="${e(r.id)}"><label>Değerlendirme<textarea name="analysis" required minlength="10" maxlength="4000">${e(r.analysis||'')}</textarea></label><label>Yönlendirme ve sonraki adımlar<textarea name="directions" required minlength="5" maxlength="4000">${e(r.directions||'')}</textarea></label><label>Yönetime iletilecek karar sorusu <span class="rd-optional">İsteğe bağlı</span><textarea name="question" maxlength="2000" placeholder="Yönetim kararı gerekiyorsa soruyu ve seçenekleri belirtin.">${e(r.decision_question||'')}</textarea></label><button class="primary">Koordinatör incelemesini kaydet</button></form></div></details>`;
- if(r.status==='coordinator_pending'&&r.reviewed_at)html+=`<section class="rd-panel rd-publish"><div><h3>Yönetim sunumuna hazır</h3><p>Koordinatör incelemesi ${stamp(r.reviewed_at)} tarihinde kaydedildi.</p></div><button class="primary" data-present="${e(r.id)}">Yönetime sun${r.decision_question?' ve karar bekle':''}${icon('arrow')}</button></section>`;
+ if(['coordinator_pending','revision_requested'].includes(r.status))html+=`<details class="rd-editor rd-panel"><summary>${icon('report')}${r.reviewed_at?'İnceleme notlarını düzenle':'Nasıl karar veriyorum?'}<span>Yanıt veya yönlendirme değişikliği gerekirse</span></summary><div class="rd-editor-body"><p>Değerlendirme ve sonraki adımı aşağıdaki alanlarda gözden geçirebilirsin. CEO kararı gereken soruyu da burada düzenleyebilirsin.</p><form data-review="${e(r.id)}"><label>Değerlendirme<textarea name="analysis" required minlength="10" maxlength="4000">${e(r.analysis||'')}</textarea></label><label>Yönlendirme ve sonraki adımlar<textarea name="directions" required minlength="5" maxlength="4000">${e(r.directions||'')}</textarea></label><label>CEO’ya iletilecek karar sorusu <span class="rd-optional">Gerekiyorsa</span><textarea name="question" maxlength="2000" placeholder="Yönetim kararı gerekiyorsa soruyu ve seçenekleri belirtin.">${e(r.decision_question||'')}</textarea></label><button class="primary">İncelemeyi kaydet</button></form></div></details>`;
+ if(r.status==='coordinator_pending'&&r.reviewed_at)html+=`<section class="rd-panel rd-publish"><div><h3>${r.decision_question?'CEO kararına sunmaya hazır':'Yönetime sunmaya hazır'}</h3><p>${r.decision_question?'Bu işlem raporu CEO karar kuyruğuna taşır.':'Koordinatör incelemesi tamamlandı.'}</p></div><button class="primary" data-present="${e(r.id)}">${r.decision_question?'CEO kararı için sun':'Yönetime sun'} ${icon('arrow')}</button></section>`;
  if(r.status==='coordinator_pending')html+=`<details class="rd-editor rd-panel"><summary>${icon('arrow')}Düzeltme talebi<span>Gerekçe ile geri gönder</span></summary><div class="rd-editor-body"><form data-return="${e(r.id)}"><label>Düzeltme gerekçesi<textarea name="note" required minlength="5" maxlength="2000"></textarea></label><button>Düzeltme iste</button></form></div></details>`;
  if(r.status==='revision_requested'&&r.period!=='live')html+=`<button data-refresh-sources="${e(r.id)}">Kaynakları yeniden oku ve Koordinatöre sun</button>`;
  if(r.status==='decision_pending')html+=`<section class="rd-panel rd-decision"><p class="rd-eyebrow">YÖNETİM KARARI</p><h3>${e(r.decision_question||'Kararın bekleniyor')}</h3>${isOwner?`<form data-decide="${e(r.id)}"><label>Kararın ve gerekçen<textarea name="decision" required minlength="5" maxlength="4000"></textarea></label><button class="primary">Kararımı kaydet</button><p class="rd-table-note">Karar kaydı oluşturulur. Ödeme, yayın veya yetki işlemi çalıştırılmaz.</p></form>`:'<p>Karar, atanmış yönetim hesabının yanıtını bekliyor.</p>'}</section>`;

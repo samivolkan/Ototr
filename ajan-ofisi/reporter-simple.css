@@ -1,0 +1,29 @@
+.summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.summary-card{display:block;width:100%;min-height:118px;text-align:left;padding:18px 20px;border:1px solid #d6e1d9;border-radius:13px;background:#fff;color:#183e39}
+.summary-card[aria-pressed=true]{border-color:#73a692;box-shadow:0 0 0 2px #dcece4}
+.summary-card span,.summary-card small{display:block}
+.summary-card b{font-size:28px;margin:5px 0}
+.report-nav{align-items:center;padding:10px;background:#e9efe9;border-radius:12px}
+.report-nav button{border-color:transparent}
+.report-nav button[aria-pressed=true]{background:#235d4b;color:#fff}
+.report-nav #refresh{margin-left:auto;background:#fff;border-color:#cbd9d0}
+.more-nav{position:relative}
+.more-nav>summary{padding:10px 15px;border:1px solid #cbd9d0;border-radius:9px;background:#fff;color:#254e42;cursor:pointer;list-style:none}
+.more-nav>summary::-webkit-details-marker{display:none}
+.more-nav>div{position:absolute;z-index:5;top:calc(100% + 5px);left:0;display:grid;gap:5px;min-width:165px;padding:7px;background:white;border:1px solid #d8e1d9;border-radius:10px;box-shadow:0 8px 24px #183e391a}
+.more-nav>div button{text-align:left;white-space:nowrap}
+#content>h2{margin-bottom:3px}
+#content>.muted{margin-top:0}
+#content>[data-live-review]{margin:8px 0 18px}
+.queue-count{font-size:14px;color:#5d7166}
+.decision-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border-left:4px solid #8caa96}
+.decision-card:has(.badge.warning){border-left-color:#c29139}
+.decision-card-top{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px}
+.decision-card h3{margin:8px 0 2px}
+.decision-card p{margin:4px 0;line-height:1.5}
+.decision-card button{margin-top:auto}
+.show-all{display:block;margin:20px auto}
+.rd-flow>summary{cursor:pointer;font-weight:650}
+.rd-analysis-label{font-size:12px}
+@media(max-width:800px){.summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.summary-card{min-height:104px;padding:13px}.summary-card b{font-size:24px}.report-nav #refresh{margin-left:0}}
+@media(max-width:560px){.summary{grid-template-columns:1fr}.summary-card{min-height:0}.summary-card b{display:inline-block;margin:0 8px}.report-nav{gap:5px}.report-nav button,.more-nav>summary{padding:9px 11px;font-size:13px}}
