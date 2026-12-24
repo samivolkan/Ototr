@@ -26,7 +26,7 @@ function mount(){
   report.append(el('p','Sorgu satırları: '+p.coverage.currentRows+' / '+p.coverage.previousRows+(p.coverage.capped?' · Satır sınırına ulaşıldı.':'')+' · Google tüm sorguları sağlamayabilir.'));
   for(const f of p.findings||[]){
    const card=document.createElement('article');card.append(el('h3',f.page),el('p',f.reason),el('p',f.action));
-   const list=document.createElement('ul');for(const q of f.evidence)list.append(el('li',q.query+' · '+q.impressions+' gösterim · konum '+q.position.toFixed(1)));card.append(list);
+   const list=document.createElement('ul');for(const q of f.evidence)list.append(el('li',q.query+' · '+q.impressions+' gösterim · konum '+q.position.toFixed(1)+(q.previousClicks!=null?' · önceki tıklama '+q.previousClicks:'')+(q.otherPages?.length?' · diğer URL: '+q.otherPages.join(', '):'')));card.append(list);
    const b=el('button','Uygulanan değişikliği kaydet');b.onclick=async()=>{
     const note=window.prompt('Bu sayfada uygulanan değişikliği kısaca yazın.');
     if(!note?.trim())return;

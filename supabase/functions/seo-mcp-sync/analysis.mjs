@@ -9,7 +9,7 @@ export function analyze(current,previous){
  for(const r of rows){
   const [query,page]=r.keys;
   if(!page.startsWith('https://ototr.com/'))continue;
-  const set=urls.get(query)||new Set();set.add(page);urls.set(query,set);
+  const set=urls.get(query)||new Set();if(r.impressions>=30)set.add(page);urls.set(query,set);
   const list=pages.get(page)||[];list.push(r);pages.set(page,list);
  }
  const findings=[];
@@ -17,7 +17,8 @@ export function analyze(current,previous){
   const add=(kind,score,reason,action,subset)=>{
    const evidence=[...subset].sort((a,b)=>b.impressions-a.impressions).slice(0,5).map(r=>({
     query:r.keys[0],clicks:r.clicks,impressions:r.impressions,position:r.position,
-    previousClicks:old.get(JSON.stringify(r.keys))?.clicks??null
+    previousClicks:old.get(JSON.stringify(r.keys))?.clicks??null,
+    otherPages:kind==='overlap'?[...(urls.get(r.keys[0])||[])].filter(u=>u!==page):[]
    }));
    findings.push({page,kind,score,reason,action,evidence});
   };
@@ -27,7 +28,7 @@ export function analyze(current,previous){
   const ctr=list.filter(r=>r.position<=10&&r.impressions>=100&&r.clicks/r.impressions<0.03);
   if(ctr.length)add('ctr',70,'İlk 10 konumda bazı sorguların CTR değeri %3 altında.',
    'Başlık ve açıklamayı arama niyetiyle karşılaştır; değişikliği onaya sun.',ctr);
-  const overlap=list.filter(r=>(urls.get(r.keys[0])?.size||0)>1&&r.impressions>=30);
+  const overlap=list.filter(r=>!/(ototr|oto\s*tr|otorapor)/i.test(r.keys[0])&&(urls.get(r.keys[0])?.size||0)>1&&r.impressions>=30);
   if(overlap.length)add('overlap',60,'Aynı sorguda birden fazla URL gözleniyor.',
    'URL’lerin amaçlarını incele; çakışma doğrulanırsa içerik ayrımını değerlendir.',overlap);
   const loss=list.filter(r=>{const p=old.get(JSON.stringify(r.keys));return p&&p.clicks>=5&&r.clicks<p.clicks*0.7;});
