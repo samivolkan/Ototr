@@ -155,3 +155,12 @@ footer{margin-top:10px;padding-top:7px;font-size:10px}
 .desk-module .module-heading{background:#eff5ef;border:0;border-radius:6px;padding:5px 8px;margin:0 0 5px}
 .desk-module .module-panel>.cards{padding:0}
 .desk-module .module-meta>small{font-size:9px}
+
+@media(min-width:851px){
+ .desk-module>.muted{display:none}
+ #coordinator-panel{position:relative}
+ #coordinator-panel>h2{padding-right:160px}
+ #coordinator-panel>[data-live-review]{position:absolute;top:6px;right:10px;z-index:3;margin:0}
+ .desk-module .card-analysis{display:none}
+ .desk-module .decision-card .card-next{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
