@@ -9,9 +9,9 @@ document.head.append(style);
 function mount(){
   const main=document.querySelector('main.sc.sd'),nav=main?.querySelector('nav'),body=main?.querySelector('.sc-body');
   if(!main||!nav||!body||nav.querySelector('[data-mcp-pilot]'))return;
-  const tab=document.createElement('button');tab.type='button';tab.dataset.mcpPilot='1';tab.textContent='GSC MCP test';tab.setAttribute('aria-pressed','false');nav.append(tab);
+  const tab=document.createElement('button');tab.type='button';tab.dataset.mcpPilot='1';tab.textContent='GSC MCP';tab.setAttribute('aria-pressed','false');nav.append(tab);
   const panel=document.createElement('section');panel.id='mcp-pilot';panel.hidden=true;
-  panel.innerHTML='<h2>Google Search Console MCP denemesi</h2><article><p>Mevcut Google bağlantısının salt okunur yetkisiyle Google MCP sunucusunu test eder. Üretim SEO bağlantısı değişmez.</p><button type="button" data-run>Bağlantıyı test et</button><p role="status" data-status></p><div data-result></div></article><p>Test, OTOTR mülkünü listeler ve son tamamlanmış 7 günlük dönemden en fazla 5 sayfayı sorgular. Bağlantı sahibi oturumu gerekir.</p>';
+  panel.innerHTML='<h2>Google Search Console MCP</h2><article><p>Mevcut Google bağlantısının salt okunur yetkisiyle Google MCP sunucusunu test eder. Üretim SEO bağlantısı değişmez.</p><button type="button" data-run>Bağlantıyı test et</button><p role="status" data-status></p><div data-result></div></article><p>Test, OTOTR mülkünü listeler ve son tamamlanmış 7 günlük dönemden en fazla 5 sayfayı sorgular. Bağlantı sahibi oturumu gerekir.</p>';
   body.append(panel);
   const button=panel.querySelector('[data-run]'),status=panel.querySelector('[data-status]'),result=panel.querySelector('[data-result]');
   tab.addEventListener('click',()=>{
