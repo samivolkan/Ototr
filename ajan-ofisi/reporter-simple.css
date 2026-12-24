@@ -85,3 +85,4 @@ button:focus-visible,a:focus-visible,.more-nav>summary:focus-visible{outline:3px
 .decision-card .card-analysis{margin-top:4px}.decision-card .card-next{padding:9px 11px;border-radius:8px;background:#f4f7f4;color:#52675b;font-size:12px}.action-card form{width:100%;margin-top:8px;padding-top:12px;border-top:1px solid #e7ece8}.action-card form textarea{min-height:78px}.action-card form button{margin-top:9px}
 @media(max-width:780px){.module-panel{margin:19px 0 23px}.module-heading{padding:14px 15px}.module-panel>.cards{padding:0 10px}}
 @media(max-width:560px){.module-heading{min-height:67px;margin-bottom:10px}.module-heading h3{font-size:17px}.module-meta>b{font-size:20px}.module-meta>small{max-width:125px}.handoff-grid{grid-template-columns:1fr 1fr;gap:6px}.handoff-grid>div{padding:9px}.handoff-grid strong{font-size:11px}}
+.summary-card[aria-pressed=true] span,.summary-card[aria-pressed=true] small{color:#d8e8dc}.summary-card[aria-pressed=true] b{color:#fff}
