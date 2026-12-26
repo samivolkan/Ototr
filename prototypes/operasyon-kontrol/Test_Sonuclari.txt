@@ -1,0 +1,78 @@
+OtoTR · 26 Aralık 2026
+Yerel test · Node v24.24.0 · PGlite 0.6.4
+
+✔ Hata, gecikme ve güncel girdi aynı anda (1.65188ms)
+✔ Başarılı ajan, eski Google kaynağı (0.191028ms)
+✔ Hata varken veri kullanım süresi dolmamış olabilir (0.200852ms)
+✔ İlk çalışma için tolerans (0.134803ms)
+✔ İlk başlatma kaçtı (0.156216ms)
+✔ İlk hata başarı bekliyor mesajıyla kaybolmaz (0.301104ms)
+✔ Açık deneme önceki başarıyı korur (0.105239ms)
+✔ Önceki başarısız deneme yeni başlangıçla kapanmaz (0.151389ms)
+✔ Toparlanma eski hatayı açık saymaz (0.175665ms)
+✔ Takılan çalışma (0.709429ms)
+✔ Planlı duruş ayrı tutulur (3.442107ms)
+✔ Zamanlayıcı belirsiz (0.120101ms)
+✔ Sınırın tam üzerinde güncel (0.098038ms)
+✔ Sınırdan bir saniye sonra eski (0.090065ms)
+✔ Gelecek kaynak zamanı (0.072769ms)
+✔ Ofsetsiz saat geçersiz (0.078088ms)
+✔ Kısmi kapsam güncel olsa da bekletilir (0.087572ms)
+✔ Cron başardı fakat çıktı üretilmedi (0.090055ms)
+✔ Beklenen takvim gelmedi (0.089004ms)
+✔ Başarı sınırında gecikme yok (0.065769ms)
+✔ Bozuk başarı kaydı (1.033527ms)
+✔ Gelecekteki bitiş (0.048023ms)
+✔ Geçersiz kontrol anında güvenli durum (0.095754ms)
+✔ Örtüşen uyarılar tekil ajan sayısını değiştirmez (0.463338ms)
+✔ Sunum için güncel veri, risk, sorumlu, soru ve inceleme gerekir (0.246291ms)
+✔ Kararı yalnız atanmış kişi doğrulanmış açık kayıtta verir (0.160512ms)
+✔ Tek dosyalı prototip sınanan modeli içerir (3.062255ms)
+▶ Geçici PostgreSQL · dış bağlantı yok
+  ✔ Devam eden çalışma, hata ve son başarı korunur (7.907607ms)
+  ✔ Yeni rapor önceki eksik dönemi gizlemez (8.252858ms)
+  ✔ En eski bağımlılık, eksik kaynak, gelecek saat ve duraklama (17.276186ms)
+  ✔ Eski hata toparlanma sonrasında geçmişte kalır (1.427381ms)
+  ✔ JavaScript ve PostgreSQL sonuçları aynı (2.546538ms)
+  ✔ İstanbul gece sınırı, ISO haftası ve geçmiş ay (5.687161ms)
+  ✔ Tekil çalışma kimliği ve tutarsız zaman geri çevrilir (3.94747ms)
+✔ Geçici PostgreSQL · dış bağlantı yok (3033.610461ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3275.919685
+
+Chromium · Koordinatör ve CEO etkileşim akışı
+OK 1440 px
+OK 1024 px
+OK 768 px
+OK 390 px
+OK 320 px
+OK · JavaScript hatası yok · HTTP isteği yok
+
+Depo · fce4744f93c881213da012db3bcf4cd1d780529d
+reporter-live (sahte fetch), reporter-model, reporter-handoff
+✔ report review, return, resubmission and presentation have exactly one waiting owner (2.113305ms)
+✔ live reports have titles without adding a recurring schedule (2.955224ms)
+✔ live capture sends only request identity to protected RPC, no caller metrics (1.48657ms)
+✔ all 16 reporting areas have unique measures and three schedules (7.140241ms)
+✔ Istanbul clock and valid weekly/monthly days are required (0.636028ms)
+✔ empty report scope and unknown dimensions are rejected (0.423759ms)
+✔ goals are scoped by metric, period, dimension and entity (3.61616ms)
+✔ foreign metrics, negative goals and unknown goal periods are rejected (0.948439ms)
+✔ missing actual or target never becomes zero, zero target never divides by zero (1.750878ms)
+✔ decisions only follow pending decision state and final reports cannot be re-reviewed (0.568427ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 271.408424
+
+Gerçek RPC, yetkiler, cron ve üretim verisi sınanmadı.

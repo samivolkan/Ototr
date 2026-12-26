@@ -1,8 +1,12 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raportör · OTOTR</title><link rel="stylesheet" href="reporter.css"><link rel="stylesheet" href="reporter-simple.css?v=decision-desk-9"><script type="module" src="reporter-ui.mjs?v=decision-desk-9"></script><link rel="stylesheet" href="reporter-detail.css?v=decision-desk-2"><script type="module" src="review-operations.mjs?v=2"></script></head><body>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Raportör · OTOTR</title><link rel="stylesheet" href="reporter.css"><link rel="stylesheet" href="reporter-simple.css?v=decision-desk-9"><script type="module" src="reporter-ui.mjs?v=decision-desk-10"></script><link rel="stylesheet" href="reporter-detail.css?v=decision-desk-2"><script type="module" src="review-operations.mjs?v=3"></script><link rel="stylesheet" href="operations-panel.css?v=1"></head><body>
 <header><a href="./"><img src="assets/ototr-official-logo.png" alt="OTOTR" width="150"></a><a href="./">Ajan Ofisi →</a><a href="kpi-performance.html">KPI ve Performans →</a></header>
 <main class="decision-desk"><section class="desk-hero"><div><p class="eyebrow">OTOTR <span>·</span> GENEL MERKEZ</p><h1>Karar masası</h1><p class="intro">Önce bekleyen işe bak. Gerekli adımı seç, CEO kararlarını ayrı takip et.</p></div><div class="hero-mark" aria-hidden="true"><span>OTR</span><i></i></div></section>
 <div id="summary" class="summary"></div><p id="message" role="status" aria-live="polite">Rapor kaynağına bağlanılıyor…</p>
 <div class="desk-tools"><span>Karar masası · Tüm bölümler açık</span><button id="refresh">↻ Güncelle</button></div>
+<details id="ops-panel"><summary>Operasyon kontrolü <span id="ops-brief"></span></summary>
+<div id="ops-status"></div><p id="ops-note"></p>
+<p><a href="../prototypes/operasyon-kontrol/OtoTR_Kontrol.html" target="_blank" rel="noopener noreferrer">CEO ve koordinatör ekranlarını örnek verilerle dene ↗</a></p>
+</details>
 <div class="desk-modules">
 <section class="desk-module" id="coordinator-panel"><h2>İşlem sırası</h2><p class="muted">Koordinatör incelemesi ve sunum bekleyen kayıtlar.</p><button class="primary" data-live-review>Güncel yorum durumunu al</button><div id="coordinator-content" aria-live="polite"><p class="empty">Kayıtlar yükleniyor…</p></div></section>
 <section class="desk-module" id="decisions-panel"><h2>CEO kararları</h2><p class="muted">CEO kararı bekleyen raporlar.</p><div id="decisions-content" aria-live="polite"><p class="empty">Kayıtlar yükleniyor…</p></div></section>

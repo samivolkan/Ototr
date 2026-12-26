@@ -1,3 +1,4 @@
+import {observeReviews, reviewSignals} from './operations-panel.mjs?v=1';
 import { officeRpc } from './reporter-api.mjs?v=review-operations-1';
 
 export const reasonLabels = {
@@ -34,12 +35,7 @@ export function reviewTime(value) {
   return Number.isFinite(Date.parse(value)) ? date.format(new Date(value)) : 'Kayıt yok';
 }
 export function operationsHealth(health, checkedAt) {
-  if (!health || !Number.isFinite(Date.parse(checkedAt))) return 'Durum doğrulanamadı';
-  if (!health.enabled) return 'Otomatik takip duraklatıldı';
-  if (!Number.isFinite(Date.parse(health.last_success_at)) ||
-      Date.parse(checkedAt) - Date.parse(health.last_success_at) > 15 * 60_000) return 'Son çalışma gecikti';
-  if (health.status === 'failed') return 'Son çalışmada hata var';
-  return 'Otomatik takip çalışıyor';
+  return reviewSignals(health,checkedAt).summary;
 }
 export async function reviewOperations(action = 'read', entry, note) {
   const data = await officeRpc('office_review_operations', {
@@ -105,6 +101,7 @@ function mount(host) {
     reading = true;
     try {
       const data = await reviewOperations();
+      observeReviews(data);
       entries = data.cases;
       const management = data.is_management === true;
       const myCases = entries.filter(entry => entry.state === (management ? 'management' : 'coordinator'));
@@ -116,6 +113,7 @@ function mount(host) {
         ${renderDailyReport(data.daily)}`;
       if (!writing) feedback.textContent = '';
     } catch (error) {
+      observeReviews(null);
       content.replaceChildren();
       feedback.textContent = error.message;
     } finally {

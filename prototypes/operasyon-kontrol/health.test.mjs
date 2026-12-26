@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspect,rollup,canPresent,canDecide} from './health.mjs';
+import {sample,ago,clock} from './demo.mjs';
+import {readFileSync} from 'node:fs';
+const [rap,review,seo,sales,task,field,ops]=sample();
+const check=(obj,extra={})=>inspect({...obj,...extra},clock);
+const fixture=(name,row,expected,extra={})=>test(name,()=>{
+ const result=check(row,extra);
+ for(const [k,v] of Object.entries(expected))assert.deepEqual(result[k],v,k);
+});
+fixture('Hata, gecikme ve güncel girdi aynı anda',rap,{error:true,timing:'late',freshness:'fresh',output:'missing',blocked:true});
+fixture('Başarılı ajan, eski Google kaynağı',review,{execution:'succeeded',freshness:'stale',blocked:true,clear:false});
+fixture('Hata varken veri kullanım süresi dolmamış olabilir',seo,{error:true,timing:'on_time',blocked:false});
+fixture('İlk çalışma için tolerans',sales,{timing:'waiting',execution:'never',freshness:'unknown',clear:false});
+fixture('İlk başlatma kaçtı',sales,{timing:'late'},{first_due_at:ago(3)});
+fixture('İlk hata başarı bekliyor mesajıyla kaybolmaz',seo,{error:true,timing:'late'},{last_success_at:null});
+fixture('Açık deneme önceki başarıyı korur',task,{execution:'running',clear:true,error:false});
+fixture('Önceki başarısız deneme yeni başlangıçla kapanmaz',task,{error:true,clear:false},{last_completed_result:'failed',last_failure_at:ago(6),last_success_at:ago(9)});
+fixture('Toparlanma eski hatayı açık saymaz',field,{error:false,clear:true});
+fixture('Takılan çalışma',ops,{timing:'late',reasons:['runtime','success']});
+fixture('Planlı duruş ayrı tutulur',ops,{timing:'paused',clear:false},{enabled:false});
+fixture('Zamanlayıcı belirsiz',ops,{timing:'unknown',clear:false},{enabled:null});
+fixture('Sınırın tam üzerinde güncel',review,{freshness:'fresh'},{source_at:ago(1440)});
+fixture('Sınırdan bir saniye sonra eski',review,{freshness:'stale'},{source_at:ago(1440+1/60)});
+fixture('Gelecek kaynak zamanı',review,{freshness:'unknown',blocked:true},{source_at:ago(-1)});
+fixture('Ofsetsiz saat geçersiz',field,{freshness:'unknown'},{source_at:'2026-12-26T10:30:00'});
+fixture('Kısmi kapsam güncel olsa da bekletilir',field,{blocked:true,clear:false},{coverage:'partial'});
+fixture('Cron başardı fakat çıktı üretilmedi',field,{output:'missing',blocked:true},{output_required:true,output_due_at:ago(10)});
+fixture('Beklenen takvim gelmedi',field,{output:'unknown',blocked:true},{expects_delivery:true});
+fixture('Başarı sınırında gecikme yok',task,{timing:'on_time'},{last_success_at:ago(12),last_completed_at:ago(12)});
+fixture('Bozuk başarı kaydı',field,{execution:'unknown',clear:false},{last_success_at:null});
+fixture('Gelecekteki bitiş',field,{execution:'unknown',clear:false},{last_completed_at:ago(-1)});
+test('Geçersiz kontrol anında güvenli durum',()=>assert.equal(inspect(field,null).clear,false));
+test('Örtüşen uyarılar tekil ajan sayısını değiştirmez',()=>assert.deepEqual(rollup(sample().map(r=>({...r,...check(r)}))),{total:7,clear:2,errors:2,late:2,unreliable:3,stale:1,unknown:1,pending:1}));
+test('Sunum için güncel veri, risk, sorumlu, soru ve inceleme gerekir',()=>{
+ const ready={...ops,...check(ops),reviewed:true,owner:'Operasyon'};
+ assert.ok(canPresent(ready,true));
+ for(const patch of [{reviewed:false},{risk:false},{blocked:true},{owner:null},{question:' '},{stage:'decision_pending'}])assert.equal(canPresent({...ready,...patch},true),false);
+ assert.equal(canPresent(ready,false),false);
+});
+test('Kararı yalnız atanmış kişi doğrulanmış açık kayıtta verir',()=>{
+ const row={...seo,...check(seo)};
+ assert.ok(canDecide(row,true,true));
+ for(const [read,owner] of [[false,true],[true,false]])assert.equal(canDecide(row,read,owner),false);
+ for(const patch of [{blocked:true},{stage:'decided'},{reviewed:false}])assert.equal(canDecide({...row,...patch},true,true),false);
+});
+test('Tek dosyalı prototip sınanan modeli içerir',()=>{
+ const read=n=>readFileSync(new URL(n,import.meta.url),'utf8');
+ for(const n of ['health.mjs','demo.mjs'])assert.ok(read('OtoTR_Kontrol.html').includes(read(n).replaceAll('export ','')));
+});
