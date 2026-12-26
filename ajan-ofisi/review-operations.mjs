@@ -1,4 +1,4 @@
-import {observeReviews, reviewSignals} from './operations-panel.mjs?v=1';
+import {observeReviews, reviewSignals} from './operations-panel.mjs?v=2';
 import { officeRpc } from './reporter-api.mjs?v=review-operations-1';
 
 export const reasonLabels = {
